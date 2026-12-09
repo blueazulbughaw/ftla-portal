@@ -1565,3 +1565,42 @@ begin
   return 'deleted';
 end $$;
 grant execute on function public.delete_user_account(uuid) to authenticated;
+
+-- ---------- Platform admin (supabase/updates/2026-12-platform-admin.sql) ----------
+-- A community's team: its owners, admins and leads, and site admins.
+create or replace function public.is_org_member(o uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.has_role('admin')
+    or exists (select 1 from public.org_members m where m.org_id = o and m.user_id = auth.uid() and m.role <> 'member');
+$$;
+
+-- A community's admins, and site admins.
+create or replace function public.is_org_admin(o uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.has_role('admin')
+    or exists (select 1 from public.org_members m where m.org_id = o and m.user_id = auth.uid() and m.role in ('owner', 'admin'));
+$$;
+
+-- An event's team, and site admins.
+create or replace function public.manages_event(event_key text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return public.has_role('admin') or exists (
+    select 1 from public.events e join public.org_members m on m.org_id = e.org_id
+    where e.id::text = event_key and m.user_id = auth.uid() and m.role <> 'member'
+  );
+exception when undefined_table then
+  return false;
+end $$;
+
+-- Whoever starts a community becomes its admin, except site admins, who manage it from /admin.
+create or replace function public.handle_new_org() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.has_role('admin') then
+    insert into public.org_members (org_id, user_id, role) values (new.id, auth.uid(), 'admin') on conflict do nothing;
+  end if;
+  insert into public.org_secrets (org_id) values (new.id) on conflict do nothing;
+  return new;
+end $$;
+

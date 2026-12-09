@@ -138,10 +138,6 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
 
           <div className="side-foot">
             {/* Starting an organization is for community leaders: site admins only. */}
-            {/* Site admins: every account across all communities. */}
-            {siteAdmin && (
-              <Link href="/manage/users" className={`hub-link ${path === "/manage/users" ? "on" : ""}`} onClick={close}><Icon name="users" /> <span>All users</span></Link>
-            )}
             {siteAdmin && !orgs.length && (
               <Link href="/manage/new" className={`hub-link ${path === "/manage/new" ? "on" : ""}`} onClick={close}><Icon name="plus" /> <span>Create an organization</span></Link>
             )}

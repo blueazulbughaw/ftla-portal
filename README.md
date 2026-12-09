@@ -137,11 +137,14 @@ Files: `app/hub/prayer/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButto
   Members page, with their titles from the Leads page and their profile photos. Nobody types names by hand.
 - **Leaders' email domain** (Community Settings, or when starting a community): with one set, like `faithtech.com`,
   only members signed in with that kind of email can be ticked as Lead and shown as leaders.
-- **All users** (site admins, in the admin menu): find any account and delete it for good.
+- **Site admin** at `/ch-admin` (site admins only, also linked from the top bar): every community, with a way into each one's admin,
+  all users (find and delete accounts for good), and **My sign-in** to set a password so the platform account can sign in without Google.
+  The platform account belongs to no community and is never added to one automatically.
 
 1. Run `supabase/updates/2026-12-leaders-and-users.sql` in the Supabase SQL Editor.
-2. Deleting users needs the admin role on your account in the database. If All users shows nobody, run the two
-   lines at the end of that file with your email.
+2. Run `supabase/updates/2026-12-platform-admin.sql`. First check who has the admin role (the query at the top of that file):
+   everyone with it can manage every community.
+3. Give the platform account the admin role with the two lines at the end of that file, using its email.
 
 ## Running it on your own computer (optional)
 

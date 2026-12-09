@@ -1,5 +1,5 @@
 /** Web addresses the site itself uses, so no organization can take them. */
-export const RESERVED_SLUGS = ["admin", "api", "auth", "c", "events", "hub", "join", "login", "logout", "manage", "new", "o", "orgs", "privacy", "terms", "settings", "signup", "welcome", "help", "about", "_next", "static", "public", "favicon-ico", "robots-txt", "sitemap-xml"];
+export const RESERVED_SLUGS = ["admin", "api", "auth", "c", "ch-admin", "events", "hub", "join", "login", "logout", "manage", "new", "o", "orgs", "privacy", "terms", "settings", "signup", "welcome", "help", "about", "_next", "static", "public", "favicon-ico", "robots-txt", "sitemap-xml"];
 
 /** The organization a page belongs to, from its path (/ftla/events/x gives "ftla"). */
 export function orgFromPath(path: string): string | null {

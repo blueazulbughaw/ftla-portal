@@ -303,10 +303,20 @@ export async function myOrgs(): Promise<(Org & { my_role: string })[]> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return [];
-  const { data } = await supabase.from("org_members").select("role, organizations(*)").eq("user_id", auth.user.id).neq("role", "member");
-  return ((data ?? []) as unknown as { role: string; organizations: Org }[])
+  const [{ data }, { data: profile }] = await Promise.all([
+    supabase.from("org_members").select("role, organizations(*)").eq("user_id", auth.user.id).neq("role", "member"),
+    supabase.from("profiles").select("roles").eq("id", auth.user.id).maybeSingle(),
+  ]);
+  const mine = ((data ?? []) as unknown as { role: string; organizations: Org }[])
     .filter((m) => m.organizations)
     .map((m) => ({ ...m.organizations, my_role: m.role }));
+  // Site admins (the platform account) manage every community, member or not.
+  if (((profile?.roles as string[] | undefined) ?? []).includes("admin")) {
+    const { data: all } = await supabase.from("organizations").select("*").order("name");
+    const roleOf = new Map(mine.map((o) => [o.id, o.my_role]));
+    return ((all ?? []) as Org[]).map((o) => ({ ...o, my_role: roleOf.get(o.id) ?? "site admin" }));
+  }
+  return mine;
 }
 
 export const todayLA = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());

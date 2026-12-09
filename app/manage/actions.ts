@@ -1088,10 +1088,23 @@ export async function addTeamMember(formData: FormData) {
 export async function deleteUserAccount(formData: FormData) {
   const { supabase } = await signedIn();
   const q = str(formData, "q", 100);
-  const page = `/manage/users${q ? `?q=${encodeURIComponent(q)}` : ""}`;
+  const page = `/ch-admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`;
   if (!(await isSiteAdmin())) back("/manage", "Only site admins can delete users.", "error");
   if (formData.get("confirm") !== "yes") back(page, "Tick the box to confirm.", "error");
   const { error } = await supabase.rpc("delete_user_account", { target: str(formData, "user_id", 60) });
   if (error) back(page, error.message.includes("Could not find") ? "This needs a database update. Run supabase/updates/2026-12-leaders-and-users.sql in the Supabase SQL Editor." : error.message, "error");
   back(page, "Account deleted.");
+}
+
+/** The site admin sets a password on their account, so they can sign in without Google. */
+export async function setAdminPassword(formData: FormData) {
+  const { supabase } = await signedIn();
+  const page = "/ch-admin/account";
+  if (!(await isSiteAdmin())) back("/hub", "Only site admins can use this page.", "error");
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 12) back(page, "Use at least 12 characters.", "error");
+  if (password !== String(formData.get("password2") ?? "")) back(page, "The two passwords don't match.", "error");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) back(page, error.message, "error");
+  back(page, "Password saved. You can now sign in with your email and this password.");
 }
