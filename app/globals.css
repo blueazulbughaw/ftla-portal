@@ -511,3 +511,13 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .speaker-pick select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 999px; border: 1.5px dashed var(--line); background: var(--surface); color: var(--fg); }
 .agenda-grid > label, .speaker-row > label { min-width: 0; }
 .agenda-grid input, .agenda-grid select, .speaker-row input { width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* ---------- Admin event cards ---------- */
+.admin-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin: 10px 0 18px; }
+.admin-card { display: grid; gap: 12px; padding: 16px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.admin-card-main { display: flex; gap: 14px; align-items: flex-start; color: inherit; text-decoration: none; }
+.admin-card-main:hover b { text-decoration: underline; }
+.admin-card-body { display: grid; gap: 4px; min-width: 0; }
+.admin-card .date-tile { flex: none; }
+.settings-jump { margin-bottom: 4px; }
+.event-tabs a[target=_blank] { margin-left: auto; }

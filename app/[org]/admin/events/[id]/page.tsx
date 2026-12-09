@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import EventForm from "@/components/manage/EventForm";
 import Notice from "@/components/hub/Notice";
-import { copyEvent } from "@/app/manage/actions";
+import { copyEvent, deleteEvent } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
 import type { EventRow } from "@/lib/data";
 import type { FeatureKey } from "@/lib/features";
@@ -17,6 +17,11 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
   return (
     <>
       <Notice ok={ok} error={error} />
+      <nav className="chips settings-jump" aria-label="Jump to a section">
+        {[["basics", "Details"], ["agenda", "Agenda and speakers"], ["food", "Food"], ["getting-here", "Getting here"], ["on-the-day", "On the day"], ["links", "Slides and links"]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="chip">{label}</a>
+        ))}
+      </nav>
       <details className="block copy-event">
         <summary><strong>Use as a template</strong> <span className="soft small">Copy this event, with all its sections, to a new date.</span></summary>
         <form action={copyEvent} className="form">
@@ -31,6 +36,15 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
         </form>
       </details>
       <EventForm org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} />
+      <details className="block danger">
+        <summary><strong>Remove this event</strong></summary>
+        <form action={deleteEvent} className="row">
+          <input type="hidden" name="org_slug" value={org.slug} />
+          <input type="hidden" name="event_id" value={event.id} />
+          <label className="inline small"><input type="checkbox" name="confirm" value="yes" required /> Yes, remove this event and its registrations</label>
+          <button className="btn ghost small">Remove</button>
+        </form>
+      </details>
     </>
   );
 }

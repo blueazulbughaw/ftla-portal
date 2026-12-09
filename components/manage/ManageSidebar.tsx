@@ -60,7 +60,6 @@ export default function ManageSidebar({ orgs, events }: { orgs: SideOrg[]; event
           icon: "calendar",
           match: `${base}/events`,
           exact: true,
-          children: [...mine.map((e) => ({ href: `${base}/events/${e.id}`, label: e.title })), { href: `${base}/events/new`, label: "+ Add an event" }],
         },
         { href: "/hub/profile", label: "My Profile", icon: "user" },
         {
