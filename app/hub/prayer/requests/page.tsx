@@ -12,7 +12,7 @@ import { laTime } from "@/lib/time";
 
 export const metadata = { title: "Prayer Requests" };
 
-// Everyone's prayer requests in my communities. Tap Pray to pray; your words go only to the requester.
+// Everyone's prayer requests in my communities. Tap Send My Prayers; your words go only to the requester.
 export default async function PrayerBank({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { user, supabase } = await hubBasics("/hub/prayer/requests");
@@ -31,7 +31,7 @@ export default async function PrayerBank({ searchParams }: { searchParams: Promi
       <Hero
         kicker="Pray for one another"
         title="Prayer Requests."
-        intro="Prayer requests from your community. Tap Pray to let them know you prayed, and add a prayer if you like. Others see only who prayed; only the requester reads what you write."
+        intro="Prayer requests from your community. Tap Send My Prayers to let them know you prayed, and add a prayer if you like. Others see only who prayed; only the requester reads what you write."
       />
       <div className="hub-body">
         <PrayerTabs />

@@ -126,7 +126,7 @@ Files: `public/sw.js` (shows notifications), `app/manifest.ts`, `public/icons/`,
 
 **Community Prayers** in the hub has two tabs. **My Requests**: share a request (with or without your name), read the prayers
 people send you (only you can), thank them (with or without your name) and mark a request as an answered prayer. **Prayer Requests**:
-other members' requests with who prayed (names only); tap Pray to pray and add a prayer only the requester reads.
+other members' requests with who prayed (names only); tap Send My Prayers and add a prayer only the requester reads.
 The **bell** at the top lists notifications: someone prayed for you, a prayer you prayed for was answered ("Your prayers for a
 <Community> member: <Name> has been marked as answered."), and thank-you notes. They also go out as push notifications.
 
