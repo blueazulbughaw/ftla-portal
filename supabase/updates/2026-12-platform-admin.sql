@@ -3,7 +3,7 @@
 -- without being a member of any community.
 --
 --   * Site admins (accounts with the admin role) see the list of communities,
---     can delete a community, and can give a community its admin.
+--     can delete a community, and can give a community its admin. They don't start communities.
 --   * They can't open or manage a community's own admin, and can't see its
 --     members' pages or prayer requests. Only a community's own admins and
 --     leads manage it.
@@ -41,8 +41,7 @@ exception when undefined_table then
   return false;
 end $$;
 
--- Whoever starts a community becomes its admin. (When a site admin starts one, the site
--- hands it to the leader's account right away and takes the site admin off it.)
+-- Whoever starts a community (a community admin, at /start) becomes its admin.
 create or replace function public.handle_new_org() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

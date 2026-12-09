@@ -1593,8 +1593,7 @@ exception when undefined_table then
   return false;
 end $$;
 
--- Whoever starts a community becomes its admin. (When a site admin starts one, the site
--- hands it to the leader's account right away and takes the site admin off it.)
+-- Whoever starts a community (a community admin, at /start) becomes its admin.
 create or replace function public.handle_new_org() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
