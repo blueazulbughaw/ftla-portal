@@ -12,6 +12,19 @@ const Head = ({ s }: { s: Section }) => (
   </>
 );
 
+/**
+ * The big "Access My <Community> Portal" button. Signed-in members go straight to their hub;
+ * anyone else signs in (or signs up) first and joins this community on the way.
+ */
+function PortalButton({ org }: { org: Org }) {
+  const href = `/login?org=${org.slug}&next=${encodeURIComponent("/hub/events")}`;
+  return (
+    <Link href={href} className="portal-btn">
+      Access My {org.name} Portal <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
 /** A member ticked as Lead, as the homepage shows them. */
 export type Leader = { name: string; title: string | null; avatar: string | null };
 
@@ -24,6 +37,10 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
 
   return (
     <main>
+      {/* No banner on this homepage: the portal button still comes first. */}
+      {!sections.some((s) => s.type === "hero" && !s.hidden) && (
+        <section className="wrap portal-top"><PortalButton org={org} /></section>
+      )}
       {sections.filter((s) => !s.hidden).map((s) => {
         switch (s.type) {
           case "hero":
@@ -37,6 +54,7 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
                   )}
                   <h1>{s.title || org.name}</h1>
                   {s.body && <p className="intro" style={{ whiteSpace: "pre-line" }}>{s.body}</p>}
+                  <PortalButton org={org} />
                   {s.extra && next && (
                     <Link href={eventHref(next)} className="next-chip">
                       <span className="sq">→</span>

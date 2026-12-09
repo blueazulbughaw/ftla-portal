@@ -1316,3 +1316,14 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 .site-actions { display: grid; gap: 6px; justify-items: end; }
 .make-admin summary { color: var(--link); }
 @media (max-width: 640px) { .site-actions { justify-items: start; } }
+
+/* The big "Access My <Community> Portal" button on a community's homepage. */
+.portal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; justify-self: start; min-height: 68px; padding: 18px 34px; border-radius: 999px; background: var(--btn); color: var(--on-btn); font-size: clamp(19px, 2.4vw, 24px); font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.portal-btn span { font-size: 1.2em; }
+.portal-btn:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24); }
+.portal-btn:active { transform: scale(0.98); }
+.portal-btn:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+.portal-top { padding-top: 28px; display: grid; }
+@media (max-width: 640px) { .portal-btn { justify-self: stretch; width: 100%; padding: 18px 20px; } }
+@media (prefers-reduced-motion: reduce) { .portal-btn { transition: none; } .portal-btn:active { transform: none; } }
+.hero .portal-btn { background: var(--deep-bg); color: var(--deep-fg); }
