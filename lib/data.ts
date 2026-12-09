@@ -262,7 +262,7 @@ export async function myOrgs(): Promise<(Org & { my_role: string })[]> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return [];
-  const { data } = await supabase.from("org_members").select("role, organizations(*)").eq("user_id", auth.user.id);
+  const { data } = await supabase.from("org_members").select("role, organizations(*)").eq("user_id", auth.user.id).neq("role", "member");
   return ((data ?? []) as unknown as { role: string; organizations: Org }[])
     .filter((m) => m.organizations)
     .map((m) => ({ ...m.organizations, my_role: m.role }));

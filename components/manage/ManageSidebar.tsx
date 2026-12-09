@@ -68,7 +68,7 @@ export default function ManageSidebar({ orgs, events }: { orgs: SideOrg[]; event
           icon: "shield",
           children: [
             { href: `${base}/settings`, label: "Organization Details" },
-            { href: `${base}/community`, label: "Community" },
+            { href: `${base}/community`, label: "Members" },
             { href: `${base}/theme`, label: "Look and feel" },
             { href: `${base}/types`, label: "Event types" },
             { href: `${base}/addons`, label: "Add-ons" },
@@ -96,7 +96,7 @@ export default function ManageSidebar({ orgs, events }: { orgs: SideOrg[]; event
           >
             {!org && !path.startsWith("/manage/new") && <option value="">Choose one</option>}
             {orgs.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
-            <option value="__new">+ Create an organization</option>
+            {!org && <option value="__new">+ Create an organization</option>}
           </select>
         </div>
 

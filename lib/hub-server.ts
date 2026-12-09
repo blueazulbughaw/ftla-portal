@@ -49,7 +49,7 @@ export async function hubContext(nextPath = "/hub") {
   let orgTeam = false;
   if (full.org.id) {
     const { data: m } = await supabase.from("org_members").select("role").eq("org_id", full.org.id).eq("user_id", user.id).maybeSingle();
-    orgTeam = Boolean(m);
+    orgTeam = Boolean(m) && m?.role !== "member";
   }
   const isStaff = isAdmin || roles.includes("organizer") || orgTeam;
   return {

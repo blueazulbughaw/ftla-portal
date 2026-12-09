@@ -1,5 +1,7 @@
 "use server";
 
+import { RESERVED_SLUGS } from "@/lib/slugs";
+
 // Organization tools: create an organization, manage its event types and events,
 // team, add-ons and integrations. The database rules check that you're on the team.
 
@@ -59,7 +61,6 @@ function donationLinks(f: FormData) {
 // ---------- Organizations ----------
 
 // Organizations live at /<slug>, so these addresses are kept for the site's own pages.
-const RESERVED_SLUGS = ["admin", "api", "auth", "c", "events", "hub", "login", "logout", "manage", "new", "o", "orgs", "privacy", "terms", "settings", "signup", "help", "about", "_next", "static", "public", "favicon-ico", "robots-txt", "sitemap-xml"];
 
 export async function createOrg(formData: FormData) {
   const { user, supabase } = await signedIn();
@@ -150,7 +151,20 @@ export async function removeTeammate(formData: FormData) {
   const { supabase } = await signedIn();
   const slug = str(formData, "org_slug", 60);
   await supabase.from("org_members").delete().match({ org_id: str(formData, "org_id", 60), user_id: str(formData, "user_id", 60) }).neq("role", "owner");
-  back(`/${slug}/admin/community`, "Teammate removed.");
+  back(`/${slug}/admin/community`, "Removed from the organization.");
+}
+
+/** Admins make a member an organizer or admin, or move someone back to member. */
+export async function setOrgRole(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const { error } = await supabase.rpc("set_org_role", {
+    o: str(formData, "org_id", 60),
+    target: str(formData, "user_id", 60),
+    new_role: str(formData, "role", 20),
+  });
+  if (error) back(`/${slug}/admin/community`, error.message, "error");
+  back(`/${slug}/admin/community`, "Role updated.");
 }
 
 // ---------- Event types ----------
