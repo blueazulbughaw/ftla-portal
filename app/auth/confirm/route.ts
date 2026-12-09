@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { cleanOrgSlug } from "@/lib/slugs";
 
 // The link in the sign-up email lands here. We swap its code for a signed-in session.
 export async function GET(request: NextRequest) {
@@ -10,8 +11,12 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // They signed up through an organization's page: make them one of its members.
+      const org = cleanOrgSlug(request.cookies.get("join_org")?.value);
+      if (org) await supabase.rpc("join_org", { org_slug: org });
       const res = NextResponse.redirect(`${origin}${next}`);
       res.cookies.delete("after_login");
+      res.cookies.delete("join_org");
       return res;
     }
   }

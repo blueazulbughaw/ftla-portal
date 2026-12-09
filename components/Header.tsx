@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
+import LoginLink from "./LoginLink";
 
 export default async function Header() {
   const user = await getUser();
@@ -12,8 +13,8 @@ export default async function Header() {
         {/* Signed in, every link lives in the sidebar (admin and hub). */}
         {!user && (
           <nav className="nav">
-            <Link href="/manage/new">Create an organization</Link>
-            <Link href="/login" className="btn small">Log in</Link>
+            {/* Creating an organization is only offered on the main landing page. */}
+            <LoginLink />
           </nav>
         )}
       </div>

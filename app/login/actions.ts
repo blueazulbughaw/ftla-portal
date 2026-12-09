@@ -3,9 +3,13 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
+import { cleanOrgSlug } from "@/lib/slugs";
 
-function back(message: string, kind: "error" | "info" = "error"): never {
-  redirect(`/login?${kind}=${encodeURIComponent(message)}`);
+function back(message: string, kind: "error" | "info" = "error", formData?: FormData): never {
+  // Keep the organization and the page to return to, so a retry still joins the right one.
+  const org = formData ? cleanOrgSlug(formData.get("org")) : null;
+  const keep = formData ? `&next=${encodeURIComponent(nextPath(formData))}${org ? `&org=${org}` : ""}` : "";
+  redirect(`/login?${kind}=${encodeURIComponent(message)}${keep}`);
 }
 
 /**
@@ -13,7 +17,13 @@ function back(message: string, kind: "error" | "info" = "error"): never {
  * redirect URL exactly, so the page to return to is kept in a short-lived cookie instead.
  */
 async function rememberNext(formData: FormData) {
-  (await cookies()).set("after_login", nextPath(formData), { path: "/", maxAge: 60 * 30, sameSite: "lax", httpOnly: true });
+  const jar = await cookies();
+  const opts = { path: "/", maxAge: 60 * 60 * 24, sameSite: "lax" as const, httpOnly: true };
+  jar.set("after_login", nextPath(formData), opts);
+  // The organization they signed up through. /auth/confirm makes them a member of it.
+  const org = cleanOrgSlug(formData.get("org"));
+  if (org) jar.set("join_org", org, opts);
+  else jar.delete("join_org");
 }
 
 /** Where to go after signing in: a page on this site, or the hub. */
@@ -25,24 +35,26 @@ function nextPath(formData: FormData): string {
 function readForm(formData: FormData) {
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
-  if (!email || !password) back("Enter your email and a password.");
+  if (!email || !password) back("Enter your email and a password.", "error", formData);
   return { email, password };
 }
 
 export async function signIn(formData: FormData) {
-  if (!supabaseConfigured()) back("Sign in isn't set up yet.");
+  if (!supabaseConfigured()) back("Sign in isn't set up yet.", "error", formData);
   const { email, password } = readForm(formData);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) back(error.message);
+  if (error) back(error.message, "error", formData);
+  const org = cleanOrgSlug(formData.get("org"));
+  if (org) await supabase.rpc("join_org", { org_slug: org });
   redirect(nextPath(formData));
 }
 
 export async function signUp(formData: FormData) {
-  if (!supabaseConfigured()) back("Sign up isn't set up yet.");
+  if (!supabaseConfigured()) back("Sign up isn't set up yet.", "error", formData);
   await rememberNext(formData);
   const { email, password } = readForm(formData);
-  if (password.length < 8) back("Use a password with at least 8 characters.");
+  if (password.length < 8) back("Use a password with at least 8 characters.", "error", formData);
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -50,12 +62,12 @@ export async function signUp(formData: FormData) {
     password,
     options: { emailRedirectTo: `${origin}/auth/confirm` },
   });
-  if (error) back(error.message);
-  back("Check your email for a link to confirm your account.", "info");
+  if (error) back(error.message, "error", formData);
+  back("Check your email for a link to confirm your account.", "info", formData);
 }
 
 export async function signInWithGoogle(formData: FormData) {
-  if (!supabaseConfigured()) back("Sign in isn't set up yet.");
+  if (!supabaseConfigured()) back("Sign in isn't set up yet.", "error", formData);
   await rememberNext(formData);
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
@@ -63,7 +75,7 @@ export async function signInWithGoogle(formData: FormData) {
     provider: "google",
     options: { redirectTo: `${origin}/auth/confirm` },
   });
-  if (error || !data.url) back(error?.message ?? "Google sign in didn't start. Try again.");
+  if (error || !data.url) back(error?.message ?? "Google sign in didn't start. Try again.", "error", formData);
   // Send the person to Google's sign-in page. Google sends them back to /auth/confirm.
   redirect(data.url);
 }
