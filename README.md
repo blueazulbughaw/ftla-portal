@@ -121,6 +121,16 @@ announcement with **Show now**, it goes to that event's registered attendees and
 Files: `public/sw.js` (shows notifications), `app/manifest.ts`, `public/icons/`, `components/InstallBanner.tsx`,
 `components/NotificationsPanel.tsx`, `app/hub/push-actions.ts`, `lib/push.ts`.
 
+### 7. Prayer bank
+
+Members share prayer requests with their community (with or without their name) under **Prayer** in the hub,
+tap 🙏 to pray for others and can add a prayer only the requester reads. Requesters see who prayed, read the
+prayers and can send a thank-you, with or without their name. The community's team can remove a request.
+
+1. Run `supabase/updates/2026-12-prayer-bank.sql` in the Supabase SQL Editor.
+
+Files: `app/hub/prayer/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButton.tsx`, `lib/prayer.ts`.
+
 ## Running it on your own computer (optional)
 
 ```bash
