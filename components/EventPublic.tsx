@@ -91,7 +91,7 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
               </a>
             )}
             {full.hubEnabled && !past && (
-              <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Add to my upcoming events</Link>
+              <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Visit my Community Portal</Link>
             )}
             {past && <span className="pill soon dark">This event has ended</span>}
             {full.surveyHref && event.date <= todayLA() && (

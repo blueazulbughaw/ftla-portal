@@ -1,5 +1,23 @@
 import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
+import SectionCard from "./SectionCard";
+import type { AnyIcon } from "@/components/Icon";
+
+/** A picture and a colour for each section, like the Homepage sections editor. */
+const SECTION_LOOK: Record<FeatureKey, { icon: AnyIcon; tint: string }> = {
+  location: { icon: "pin", tint: "t-links" },
+  parking: { icon: "car", tint: "t-links" },
+  registration: { icon: "ticket", tint: "t-events" },
+  agenda: { icon: "calendar", tint: "t-events" },
+  speakers: { icon: "users", tint: "t-people" },
+  food: { icon: "food", tint: "t-donate" },
+  hackathon: { icon: "laptop", tint: "t-html" },
+  perks: { icon: "gift", tint: "t-people" },
+  on_the_day: { icon: "help", tint: "t-hero" },
+  announcements: { icon: "megaphone", tint: "t-hero" },
+  activity_forms: { icon: "message", tint: "t-cards" },
+  connect_cards: { icon: "card", tint: "t-text" },
+};
 import { DEFAULT_FEATURES, DEFAULT_PUBLIC, FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
 import type { EventDetails, EventRow, Org } from "@/lib/data";
 import { DEFAULT_SESSION_KINDS, SPEAKER_KINDS } from "@/lib/hub";
@@ -42,32 +60,27 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
   const feature = (k: FeatureKey) => FEATURES.find((f) => f.key === k)!;
   const mapOn = d.showMap !== false;
 
-  /** One section: its switch, then its settings right below while it is on. */
+  /** One section: a card with its switch; Edit opens its settings. */
   const publicNow = d.publicSections ?? DEFAULT_PUBLIC;
+  const PublicTick = ({ k }: { k: FeatureKey }) => (
+    <label className="inline public-tick">
+      <input type="checkbox" name="public_sections" value={k} defaultChecked={publicNow.includes(k)} /> Show on the public event page
+      <span className="soft small hint">Off: only people in the attendee hub see it.</span>
+    </label>
+  );
   const Section = ({ k, id, children }: { k: FeatureKey; id?: string; children?: React.ReactNode }) => {
     const f = feature(k);
     const canPublic = PUBLIC_SECTIONS.includes(k);
+    const look = SECTION_LOOK[k];
     return (
-      <div className="sec" id={id}>
-        <label className="section-toggle">
-          <span className="switch">
-            <input type="checkbox" role="switch" name="features" value={f.key} defaultChecked={onNow.includes(f.key)} />
-            <span aria-hidden="true" />
-          </span>
-          <span><b>{f.label}</b><br /><span className="soft small">{f.help}</span></span>
-        </label>
-        {(children || canPublic) && (
-          <div className="sec-body">
-            {canPublic && (
-              <label className="inline">
-                <input type="checkbox" name="public_sections" value={k} defaultChecked={publicNow.includes(k)} /> Show on the public event page
-                <span className="soft small hint">Off: only people in the attendee hub see it.</span>
-              </label>
-            )}
+      <SectionCard k={k} id={id} label={f.label} help={f.help} icon={look.icon} tint={look.tint} defaultOn={onNow.includes(f.key)}>
+        {canPublic || children ? (
+          <>
+            {canPublic && <PublicTick k={k} />}
             {children}
-          </div>
-        )}
-      </div>
+          </>
+        ) : null}
+      </SectionCard>
     );
   };
 
@@ -152,19 +165,13 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
 
       <fieldset className="block" id="sections">
         <legend className="h3">Sections</legend>
-        <p className="soft small">Switch on what this event needs. Its settings open right below the switch, and its tab shows in the attendee hub.</p>
+        <p className="soft small">Switch on what this event needs, then press Edit to fill it in. Each section shows in the attendee hub.</p>
         <input type="hidden" name="features_field" value="1" />
         <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
 
         {/* Know before you go is always on: it shows in the hub (and on the public page, if ticked) once it has an item. */}
-        <div className="sec" id="on-the-day">
-          <input type="hidden" name="features" value="on_the_day" />
-          <p className="know-head"><b>Know before you go</b><br /><span className="soft small">Parking tips, what to wear or bring, costs and what the day looks like. Shows at the top of the attendee hub once you add an item.</span></p>
-          <div className="sec-body always">
-            <label className="inline">
-              <input type="checkbox" name="public_sections" value="on_the_day" defaultChecked={publicNow.includes("on_the_day")} /> Show on the public event page
-              <span className="soft small hint">Off: only people in the attendee hub see it.</span>
-            </label>
+        <SectionCard k="on_the_day" id="on-the-day" always defaultOpen label="Know before you go" help="Parking tips, what to wear or bring, costs and what the day looks like." icon="help" tint="t-hero">
+          <PublicTick k="on_the_day" />
             <RowsField name="d_on_the_day" label="Items" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
             <p className="soft small">To add a link inside the details, write [the words](https://the-link).</p>
             <details>
@@ -175,8 +182,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
               </div>
               <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
             </details>
-          </div>
-        </div>
+        </SectionCard>
 
         <Section k="registration">
           <label>What to know<textarea name="d_reg_body" rows={2} defaultValue={d.registration?.body} /></label>

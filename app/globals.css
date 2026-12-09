@@ -1365,3 +1365,15 @@ body:has(.event-form):not(:has(.event-form input[name="features"][value="hackath
 /* Know before you go: always open at the top of Sections. */
 .event-form .sec-body.always { display: grid; }
 .event-form .know-head { margin: 0 0 8px; }
+
+/* Event sections as cards, like the Homepage sections editor. */
+.event-form .ev-sec-card { margin-top: 10px; }
+.event-form .ev-sec-card:not(.is-open) > .he-body { display: none; }
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) { background: var(--surface); }
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) > .he-body,
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) .he-edit { display: none; }
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) .he-ico,
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) .he-name { opacity: 0.55; }
+.event-form .ev-sec-card .he-name .small { white-space: normal; }
+.event-form .ev-sec-card .switch input { padding: 0; border: 0; }
+.event-form .public-tick { padding: 8px 10px; border-radius: 10px; background: var(--surface); }

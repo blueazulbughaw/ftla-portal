@@ -94,7 +94,7 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
           {!past && <Countdown to={eventStartIso(event.date, event.time)} />}
           <div className="hero-facts">
             {event.registerUrl && !past && <a className="btn dark" href={event.registerUrl} target="_blank" rel="noopener">{event.registerLabel ?? "Register"} →</a>}
-            {full.hubEnabled && !past && <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Add to my upcoming events</Link>}
+            {full.hubEnabled && !past && <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Visit my Community Portal</Link>}
           </div>
         </div>
       </section>
