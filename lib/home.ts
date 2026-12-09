@@ -32,7 +32,7 @@ export const SECTION_TYPES: { type: SectionType; name: string; help: string }[] 
   { type: "text", name: "Text (about us)", help: "A heading and a few paragraphs." },
   { type: "cards", name: "Cards", help: "A row of short cards, like steps or values." },
   { type: "links", name: "Links", help: "Buttons to your Slack, newsletter, forms or socials." },
-  { type: "people", name: "Team", help: "Names and roles of your leaders." },
+  { type: "people", name: "Team", help: "Your leads and their titles, filled in from Members automatically." },
   { type: "donate", name: "Donate", help: "Your donate links from Settings (nonprofits)." },
   { type: "html", name: "Custom HTML", help: "Paste your own HTML, like an embed or a styled block." },
 ];

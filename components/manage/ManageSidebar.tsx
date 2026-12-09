@@ -38,8 +38,8 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
     { href: "/hub/events", label: "My Events", icon: "calendar" },
     // My contacts and Member directory are tabs on the Community page, not a sub-menu.
     { href: "/hub/contacts", label: "Community", icon: "users", also: ["/hub/directory"] },
-    // Prayer bank and My prayer requests are tabs on one page.
-    { href: "/hub/prayer", label: "Prayer", icon: "heart" },
+    // My Requests and Prayer Requests are tabs on one page.
+    { href: "/hub/prayer", label: "Community Prayers", icon: "heart" },
     // Notifications is a card on the My Settings page, not a menu item. "also" keeps My Settings highlighted there.
     { href: "/hub/settings", label: "My Settings", icon: "settings", also: ["/hub/settings/notifications"] },
     { href: "/hub/guide", label: "Hub Guide", icon: "book" },
@@ -137,10 +137,6 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
           )}
 
           <div className="side-foot">
-            {/* Starting an organization is for community leaders: site admins only. */}
-            {siteAdmin && !orgs.length && (
-              <Link href="/manage/new" className={`hub-link ${path === "/manage/new" ? "on" : ""}`} onClick={close}><Icon name="plus" /> <span>Create an organization</span></Link>
-            )}
             <SignOut />
           </div>
         </nav>

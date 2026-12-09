@@ -59,7 +59,7 @@ export default async function Members({ params, searchParams }: { params: Promis
         <h2 className="h3">Members</h2>
         <p className="soft small">
           {everyone.length} {everyone.length === 1 ? "person" : "people"}, {memberCount} {memberCount === 1 ? "member" : "members"}.
-          Anyone who signs up from your pages joins as a member. Tick Admin, Lead or both; a change saves right away. Admins can change settings and roles. Leads can add and edit events.
+          Anyone who signs up from your pages joins as a member. Tick Community Admin, Lead or both; a change saves right away. Community Admins can change settings and roles. Leads can add and edit events.
           Untick both to make someone a regular member again. Leads and their titles are on the <Link href={`/${org.slug}/admin/leads`}>Leads</Link> page.
         </p>
         <form className="row" role="search">
@@ -71,7 +71,7 @@ export default async function Members({ params, searchParams }: { params: Promis
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th>Name</th><th>Location</th><th>Admin</th><th>Lead</th><th>Joined</th><th></th></tr>
+              <tr><th>Name</th><th>Location</th><th>Community Admin</th><th>Lead</th><th>Joined</th><th></th></tr>
             </thead>
             <tbody>
               {people.map((m) => {
@@ -97,7 +97,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                       <MemberName name={name} token={m.share_token} /></td>
                     <td className="small">{m.region ?? <span className="soft">Not answered yet</span>}</td>
                     <td>
-                      <AutoSubmitCheckbox form={rolesForm} name="is_admin" defaultChecked={isAdminRow} label={`${name} is an admin`} disabled={!editable} />
+                      <AutoSubmitCheckbox form={rolesForm} name="is_admin" defaultChecked={isAdminRow} label={`${name} is a Community Admin`} disabled={!editable} />
                     </td>
                     <td>
                       <AutoSubmitCheckbox form={rolesForm} name="is_organizer" defaultChecked={isOrganizer} label={`${name} is a lead`} disabled={!leadEditable} />
@@ -123,7 +123,7 @@ export default async function Members({ params, searchParams }: { params: Promis
             {hidden}
             <label>Add someone to the team by email<input name="email" type="email" required placeholder="They need to have signed in once" /></label>
             <div className="row">
-              <label className="inline"><input type="checkbox" name="is_admin" /> Admin</label>
+              <label className="inline"><input type="checkbox" name="is_admin" /> Community Admin</label>
               <label className="inline"><input type="checkbox" name="is_organizer" defaultChecked /> Lead</label>
             </div>
             <p><button className="btn small">Add to team</button></p>

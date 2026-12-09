@@ -1505,3 +1505,259 @@ language sql stable security definer set search_path = public as $$
   where p.id = prayer and r.user_id = auth.uid();
 $$;
 grant execute on function public.thanks_push_targets(uuid) to authenticated;
+
+-- ---------- Leaders from members, leaders email domain, deleting users (supabase/updates/2026-12-leaders-and-users.sql) ----------
+alter table public.organizations add column if not exists leader_email_domain text;
+
+-- The leads shown on a community's homepage: name, title and photo only (never emails).
+-- Anyone can see them, signed in or not, like the rest of the homepage.
+-- With a leaders' email domain set, only leads with that kind of email show.
+create or replace function public.org_leaders(org_slug text)
+returns table (name text, title text, avatar text)
+language sql stable security definer set search_path = public as $$
+  select coalesce(p.display_name, 'A leader'), nullif(m.title, ''), p.avatar_url
+  from public.organizations o
+  join public.org_members m on m.org_id = o.id and m.organizer
+  join public.profiles p on p.id = m.user_id
+  where o.slug = org_slug
+    and (coalesce(o.leader_email_domain, '') = '' or lower(p.email) like '%@' || lower(o.leader_email_domain))
+  order by (coalesce(m.title, '') = ''), p.display_name;
+$$;
+grant execute on function public.org_leaders(text) to anon, authenticated;
+
+-- ---------- Site admins: every user ----------
+
+-- Find users by name or email, with the communities they belong to. Site admins only.
+create or replace function public.site_users(q text)
+returns table (id uuid, email text, display_name text, created_at timestamptz, communities text)
+language sql stable security definer set search_path = public as $$
+  select u.id, u.email::text, p.display_name, u.created_at,
+    (select string_agg(o.name, ', ' order by o.name) from public.org_members m join public.organizations o on o.id = m.org_id where m.user_id = u.id)
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  where public.has_role('admin')
+    and (coalesce(q, '') = '' or u.email ilike '%' || q || '%' or p.display_name ilike '%' || q || '%')
+  order by u.created_at desc
+  limit 200;
+$$;
+grant execute on function public.site_users(text) to authenticated;
+
+-- Deletes a user's account for good: their sign-in, profile, memberships, prayer requests,
+-- saved contacts and devices. Site admins only. You can't delete yourself, or the last
+-- admin of a community (make someone else its admin first).
+create or replace function public.delete_user_account(target uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare stuck text;
+begin
+  if not public.has_role('admin') then raise exception 'Only site admins can delete users'; end if;
+  if target = auth.uid() then raise exception 'You can''t delete your own account here'; end if;
+  select string_agg(o.name, ', ') into stuck
+  from public.org_members m join public.organizations o on o.id = m.org_id
+  where m.user_id = target and m.role in ('owner', 'admin')
+    and not exists (
+      select 1 from public.org_members x
+      where x.org_id = m.org_id and x.user_id <> target and x.role in ('owner', 'admin')
+    );
+  if stuck is not null then
+    raise exception 'They are the only admin of %. Make someone else an admin there first.', stuck;
+  end if;
+  delete from auth.users where id = target;
+  return 'deleted';
+end $$;
+grant execute on function public.delete_user_account(uuid) to authenticated;
+
+-- ---------- Platform admin (supabase/updates/2026-12-platform-admin.sql) ----------
+-- ---------- Community access: only a community's own team ----------
+
+-- A community's team: its admins and leads ("organizer"). Plain members don't count.
+create or replace function public.is_org_member(o uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.org_members m where m.org_id = o and m.user_id = auth.uid() and m.role <> 'member');
+$$;
+
+-- A community's admins.
+create or replace function public.is_org_admin(o uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.org_members m where m.org_id = o and m.user_id = auth.uid() and m.role in ('owner', 'admin'));
+$$;
+
+-- An event's team.
+create or replace function public.manages_event(event_key text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return exists (
+    select 1 from public.events e join public.org_members m on m.org_id = e.org_id
+    where e.id::text = event_key and m.user_id = auth.uid() and m.role <> 'member'
+  );
+exception when undefined_table then
+  return false;
+end $$;
+
+-- Whoever starts a community (a community admin, at /start) becomes its admin.
+create or replace function public.handle_new_org() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null then
+    insert into public.org_members (org_id, user_id, role) values (new.id, auth.uid(), 'admin') on conflict do nothing;
+  end if;
+  insert into public.org_secrets (org_id) values (new.id) on conflict do nothing;
+  return new;
+end $$;
+
+-- ---------- Site admins ----------
+
+-- Every community, with how many people, admins and leads it has. Counts only, no names.
+create or replace function public.site_communities()
+returns table (id uuid, slug text, name text, created_at timestamptz, people int, admins int, leads int)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.slug, o.name, o.created_at,
+    (select count(*) from public.org_members m where m.org_id = o.id)::int,
+    (select count(*) from public.org_members m where m.org_id = o.id and m.role in ('owner', 'admin'))::int,
+    (select count(*) from public.org_members m where m.org_id = o.id and m.organizer)::int
+  from public.organizations o
+  where public.has_role('admin')
+  order by o.name;
+$$;
+grant execute on function public.site_communities() to authenticated;
+
+-- Deletes a community for good, with its events, members, prayer requests and everything else.
+-- Site admins only. People's accounts stay.
+create or replace function public.delete_community(o uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.has_role('admin') then raise exception 'Only site admins can delete a community'; end if;
+  delete from public.organizations where id = o;
+end $$;
+grant execute on function public.delete_community(uuid) to authenticated;
+
+-- Makes someone a community's admin by their email (they must have signed in once).
+-- Site admins only: to hand a new community to its leader, or when a community has no admin left.
+create or replace function public.site_set_community_admin(o uuid, admin_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare target uuid;
+begin
+  if not public.has_role('admin') then raise exception 'Only site admins can do this'; end if;
+  select id into target from public.profiles where lower(email) = lower(trim(admin_email)) limit 1;
+  if target is null then return 'not_found'; end if;
+  insert into public.org_members (org_id, user_id, role) values (o, target, 'admin')
+    on conflict (org_id, user_id) do update set role = 'admin';
+  return 'ok';
+end $$;
+grant execute on function public.site_set_community_admin(uuid, text) to authenticated;
+
+
+-- ---------- Notifications and answered prayers (supabase/updates/2026-12-notifications.sql) ----------
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null,
+  title text not null,
+  body text,
+  link text,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+
+alter table public.notifications enable row level security;
+-- People read, mark read and clear only their own. New ones are only made by the functions below.
+drop policy if exists "own notifications read" on public.notifications;
+create policy "own notifications read" on public.notifications for select using (user_id = auth.uid());
+drop policy if exists "own notifications update" on public.notifications;
+create policy "own notifications update" on public.notifications for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "own notifications delete" on public.notifications;
+create policy "own notifications delete" on public.notifications for delete using (user_id = auth.uid());
+
+-- Marks all of my notifications read.
+create or replace function public.read_all_notifications() returns void
+language sql security definer set search_path = public as $$
+  update public.notifications set read_at = now() where user_id = auth.uid() and read_at is null;
+$$;
+grant execute on function public.read_all_notifications() to authenticated;
+
+-- ---------- Community Prayers, now with notifications ----------
+
+-- "Prayed for you": records that I prayed, with my optional prayer, and lets the requester know.
+create or replace function public.pray_for(request uuid, prayer_message text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.prayer_requests; me_name text; words text; was_there boolean;
+begin
+  select * into r from public.prayer_requests where id = request;
+  if r.id is null or not public.belongs_to_org(r.org_id) then raise exception 'Prayer request not found'; end if;
+  if r.user_id = auth.uid() then raise exception 'This is your own request'; end if;
+  words := nullif(left(trim(coalesce(prayer_message, '')), 1000), '');
+  select exists (select 1 from public.prayers where request_id = request and user_id = auth.uid()) into was_there;
+  insert into public.prayers (request_id, user_id, message)
+    values (request, auth.uid(), words)
+    on conflict (request_id, user_id) do update set message = excluded.message;
+  select coalesce(nullif(trim(display_name), ''), 'Someone') into me_name from public.profiles where id = auth.uid();
+  if not was_there then
+    insert into public.notifications (user_id, kind, title, body, link)
+      values (r.user_id, 'prayed', coalesce(me_name, 'Someone') || ' prayed for you', 'Someone in your community is praying for you.', '/hub/prayer');
+  end if;
+  if words is not null then
+    insert into public.notifications (user_id, kind, title, body, link)
+      values (r.user_id, 'prayer_words', coalesce(me_name, 'Someone') || ' wrote a prayer for you', 'Open My Requests to read it. Only you can see it.', '/hub/prayer');
+  end if;
+end $$;
+grant execute on function public.pray_for(uuid, text) to authenticated;
+
+-- The requester marks a prayer answered (or not yet). Marking it answered lets everyone who prayed know.
+create or replace function public.set_prayer_answered(request uuid, answered boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.prayer_requests; org_name text; who text;
+begin
+  select * into r from public.prayer_requests where id = request and user_id = auth.uid();
+  if r.id is null then return; end if;
+  update public.prayer_requests
+    set answered_at = case when answered then coalesce(answered_at, now()) end
+  where id = request;
+  -- Only the first time it's marked answered.
+  if answered and r.answered_at is null then
+    select name into org_name from public.organizations where id = r.org_id;
+    select nullif(trim(display_name), '') into who from public.profiles where id = r.user_id;
+    insert into public.notifications (user_id, kind, title, body, link)
+      select p.user_id, 'answered', 'Answered prayer',
+        case when r.show_name and who is not null
+          then 'Your prayers for a ' || org_name || ' member: ' || who || ' has been marked as answered.'
+          else 'Your prayers for a ' || org_name || ' member have been marked as answered.'
+        end,
+        '/hub/prayer/requests'
+      from public.prayers p where p.request_id = request;
+  end if;
+end $$;
+grant execute on function public.set_prayer_answered(uuid, boolean) to authenticated;
+
+-- The requester thanks someone who prayed, with or without their name, and it lands in their notifications.
+create or replace function public.thank_prayer(prayer uuid, thanks_message text, show_my_name boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare target uuid; from_name text; note text;
+begin
+  note := nullif(left(trim(coalesce(thanks_message, '')), 1000), '');
+  update public.prayers p
+    set thanks = note,
+        thanks_named = coalesce(show_my_name, true),
+        thanked_at = now()
+  from public.prayer_requests r
+  where p.id = prayer and r.id = p.request_id and r.user_id = auth.uid()
+  returning p.user_id into target;
+  if target is null or note is null then return; end if;
+  if coalesce(show_my_name, true) then
+    select nullif(trim(display_name), '') into from_name from public.profiles where id = auth.uid();
+  end if;
+  insert into public.notifications (user_id, kind, title, body, link)
+    values (target, 'thanks', coalesce(from_name, 'The person you prayed for') || ' said thank you', note, '/hub/prayer/requests');
+end $$;
+grant execute on function public.thank_prayer(uuid, text, boolean) to authenticated;
+
+-- The devices of everyone who prayed for my request, to tell them it was answered. Only the requester can ask.
+create or replace function public.answered_push_targets(request uuid)
+returns table (id uuid, endpoint text, p256dh text, auth text)
+language sql stable security definer set search_path = public as $$
+  select distinct s.id, s.endpoint, s.p256dh, s.auth
+  from public.prayer_requests r
+  join public.prayers p on p.request_id = r.id
+  join public.push_subscriptions s on s.user_id = p.user_id
+  where r.id = request and r.user_id = auth.uid();
+$$;
+grant execute on function public.answered_push_targets(uuid) to authenticated;

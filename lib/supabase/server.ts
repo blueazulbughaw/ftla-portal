@@ -39,9 +39,13 @@ export async function getUser() {
   return data.user ?? null;
 }
 
+/**
+ * The site admin (platform) account, by email: PLATFORM_OWNER_EMAILS. ADMIN_EMAILS no longer makes
+ * anyone the site admin, so a community leader listed there stays an ordinary member of their community.
+ */
 export function isAdminEmail(email?: string | null): boolean {
   if (!email) return false;
-  const admins = (process.env.ADMIN_EMAILS || "")
+  const admins = (process.env.PLATFORM_OWNER_EMAILS || "")
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);

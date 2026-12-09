@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Prayer in the menu is one page with two tabs: everyone's requests, and the ones I shared. */
+/** Community Prayers is one page with two tabs: My Requests, then everyone else's Prayer Requests. */
 export default function PrayerTabs() {
   const path = usePathname();
   const tabs = [
-    { href: "/hub/prayer", label: "Prayer bank" },
-    { href: "/hub/prayer/mine", label: "My prayer requests" },
+    { href: "/hub/prayer", label: "My Requests" },
+    { href: "/hub/prayer/requests", label: "Prayer Requests" },
   ];
   return (
-    <nav className="folder-tabs community-tabs" aria-label="Prayer">
+    <nav className="folder-tabs community-tabs" aria-label="Community Prayers">
       {tabs.map((t) => {
         const on = path === t.href;
         return (

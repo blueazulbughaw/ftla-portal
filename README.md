@@ -66,7 +66,8 @@ The site works without Supabase or Luma keys. Sign in and guest numbers just sho
 4. In Vercel, open your project → **Settings → Environment Variables** and add:
    - `NEXT_PUBLIC_SUPABASE_URL` = the Project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the anon key
-   - `ADMIN_EMAILS` = your email (separate several with commas)
+   - `PLATFORM_OWNER_EMAILS` = the site admin (platform) account's email. It runs the site from `/ch-admin` and belongs to no community.
+     (`ADMIN_EMAILS` is no longer used to pick the site admin.)
 5. In Vercel, go to **Deployments**, open the menu on the latest one, and click **Redeploy**.
 
 ### 3. Turn on "Continue with Google" (about 10 minutes)
@@ -88,7 +89,7 @@ Do step 2 first. Google needs to know your Supabase project before it will let p
 
 **Back in Supabase:** paste the Client ID and Client secret into the Google provider and click **Save**.
 
-That's it, with no redeploy needed. The **Continue with Google** button on `/login` now works. To make yourself an admin, put the same Google email (for example your FaithTech email) in `ADMIN_EMAILS` in Vercel.
+That's it, with no redeploy needed. The **Continue with Google** button on `/login` now works. The site admin is the email in `PLATFORM_OWNER_EMAILS`. Community admins are set on each community's Members page.
 
 ### 4. Create the hub's database tables (about 3 minutes)
 
@@ -121,15 +122,32 @@ announcement with **Show now**, it goes to that event's registered attendees and
 Files: `public/sw.js` (shows notifications), `app/manifest.ts`, `public/icons/`, `components/InstallBanner.tsx`,
 `components/NotificationsPanel.tsx`, `app/hub/push-actions.ts`, `lib/push.ts`.
 
-### 7. Prayer bank
+### 7. Community Prayers and notifications
 
-Members share prayer requests with their community (with or without their name) under **Prayer** in the hub,
-tap 🙏 to pray for others and can add a prayer only the requester reads. Requesters see who prayed, read the
-prayers and can send a thank-you, with or without their name. The community's team can remove a request.
+**Community Prayers** in the hub has two tabs. **My Requests**: share a request (with or without your name), read the prayers
+people send you (only you can), thank them (with or without your name) and mark a request as an answered prayer. **Prayer Requests**:
+other members' requests with who prayed (names only); tap Send My Prayers and add a prayer only the requester reads.
+The **bell** at the top lists notifications: someone prayed for you, a prayer you prayed for was answered ("Your prayers for a
+<Community> member: <Name> has been marked as answered."), and thank-you notes. They also go out as push notifications.
 
-1. Run `supabase/updates/2026-12-prayer-bank.sql` in the Supabase SQL Editor.
+1. Run `supabase/updates/2026-12-prayer-bank.sql`, then `supabase/updates/2026-12-notifications.sql`, in the Supabase SQL Editor.
 
-Files: `app/hub/prayer/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButton.tsx`, `lib/prayer.ts`.
+Files: `app/hub/prayer/`, `app/hub/notifications/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButton.tsx`, `components/Bell.tsx`, `lib/prayer.ts`.
+
+### 8. Leaders, leaders' email domain and deleting users
+
+- **Meet our leaders** (the Team section on a community's homepage) lists the members ticked as Lead on the
+  Members page, with their titles from the Leads page and their profile photos. Nobody types names by hand.
+- **Leaders' email domain** (Community Settings, or when starting a community): with one set, like `faithtech.com`,
+  only members signed in with that kind of email can be ticked as Lead and shown as leaders.
+- **Site admin** at `/ch-admin` (site admins only; not linked anywhere, type the address). The platform account belongs to no
+  community and has no member hub. It lists every community (counts only), starts a community and hands it to its leader's
+  account, gives a community an admin, deletes a community, finds and deletes users, and sets its own password under **My sign-in**.
+  Only a community's own admins and leads manage the community.
+
+1. Run `supabase/updates/2026-12-leaders-and-users.sql` in the Supabase SQL Editor.
+2. Run `supabase/updates/2026-12-platform-admin.sql`.
+3. Give the platform account the admin role with the two lines at the end of that file, using its email.
 
 ## Running it on your own computer (optional)
 

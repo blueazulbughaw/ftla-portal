@@ -14,6 +14,7 @@ export async function manageContext(orgSlug: string) {
   const { data: me } = await supabase.from("org_members").select("role").eq("org_id", org.id).eq("user_id", user.id).maybeSingle();
   const { data: profile } = await supabase.from("profiles").select("roles").eq("id", user.id).maybeSingle();
   const siteAdmin = ((profile?.roles as string[] | undefined) ?? []).includes("admin");
+  // Only the community's own admins and leads. Site admins don't manage communities from inside.
   if (!me || me.role === "member") redirect(`/${orgSlug}`);
   const role = me.role as string;
   // FaithTech LA's built-in events (like DevFest) become ordinary, removable events the first time.

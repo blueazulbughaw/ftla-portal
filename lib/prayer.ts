@@ -46,4 +46,4 @@ export function prayedNames(people: Prayer[]): string {
 }
 
 export const PRAYER_SETUP =
-  "The prayer bank needs a database update. Ask your admin to run supabase/updates/2026-12-prayer-bank.sql in the Supabase SQL Editor.";
+  "Community Prayers needs a database update. Ask your admin to run supabase/updates/2026-12-prayer-bank.sql in the Supabase SQL Editor.";

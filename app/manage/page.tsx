@@ -12,7 +12,9 @@ export default async function ManageHome({ searchParams }: { searchParams: Promi
   const { error } = await searchParams;
   if (!supabaseConfigured()) redirect("/login");
   if (!(await getUser())) redirect("/login?next=/manage");
-  const [orgs, canStart] = await Promise.all([myOrgs(), isSiteAdmin()]);
+  const [orgs, siteAdmin] = await Promise.all([myOrgs(), isSiteAdmin()]);
+  // The platform account works from the Site admin, not here.
+  if (siteAdmin) redirect("/ch-admin");
   if (orgs.length === 1 && !error) redirect(`/${orgs[0].slug}/admin`);
   return (
     <div className="manage">
@@ -29,7 +31,7 @@ export default async function ManageHome({ searchParams }: { searchParams: Promi
             </Link>
           ))}
         </div>
-        {canStart && <p><Link href="/manage/new" className="btn">Start an organization</Link></p>}
+        <p className="soft small">Starting a new community? <Link href="/start">Sign up as its admin</Link>.</p>
       </div>
     </div>
   );

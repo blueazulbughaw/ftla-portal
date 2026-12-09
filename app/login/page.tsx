@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { createClient, getUser, supabaseConfigured } from "@/lib/supabase/server";
 import { getOrg } from "@/lib/data";
 import { cleanOrgSlug } from "@/lib/slugs";
-import { signIn, signInWithGoogle, signUp } from "./actions";
+import { signIn, signInWithGoogle, signOut, signUp } from "./actions";
+import Link from "next/link";
+import { isSiteAdmin } from "@/lib/site-admin";
 import { afterSignIn, joinPendingOrg } from "@/lib/join";
 
 export const metadata = { title: "Sign in" };
@@ -18,9 +20,30 @@ export default async function LoginPage({
   const org = cleanOrgSlug(orgParam) ? await getOrg(cleanOrgSlug(orgParam)!) : null;
   const user = await getUser();
   if (user) {
-    // Already signed in (for example, opening an invite link): join and go straight there.
-    const joined = await joinPendingOrg(await createClient(), user, org?.slug);
-    redirect(afterSignIn(goTo, joined));
+    const siteAdmin = await isSiteAdmin();
+    // A member opening an invite link: join and go straight there.
+    if (org && !siteAdmin) {
+      const joined = await joinPendingOrg(await createClient(), user, org.slug);
+      redirect(afterSignIn(goTo, joined));
+    }
+    // Otherwise say who is signed in, and let them switch to another account.
+    const here = `/login?${new URLSearchParams({ next: goTo, ...(org ? { org: org.slug } : {}) }).toString()}`;
+    return (
+      <main className="wrap narrow section">
+        <div className="block">
+          <p className="label">{org ? org.name : "Signed in"}</p>
+          <h1 className="h2">You&apos;re signed in as {user.email}</h1>
+          {siteAdmin && <p className="soft">This is the site admin account. To use a member&apos;s account, sign out first.</p>}
+          <div className="row">
+            <Link href={siteAdmin ? "/ch-admin" : goTo} className="btn">Continue as {user.email}</Link>
+            <form action={signOut}>
+              <input type="hidden" name="then" value={here} />
+              <button className="btn ghost">Sign out and use another account</button>
+            </form>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (

@@ -1303,3 +1303,39 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 .prayer-reply-body { display: grid; gap: 4px; min-width: 0; }
 .prayer-words { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; font-style: italic; }
 .thank summary { cursor: pointer; color: var(--link); font-weight: 600; padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
+.avatar-photo { object-fit: cover; padding: 0; }
+
+/* ---------- Site admin: all users ---------- */
+.user-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.user-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding: 16px; }
+.user-list li > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.user-delete summary { cursor: pointer; color: #b42318; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.user-delete form { margin-top: 8px; }
+.btn.danger { background: #b42318; border-color: #b42318; color: #fff; }
+.site-admin { display: grid; gap: 16px; }
+.site-actions { display: grid; gap: 6px; justify-items: end; }
+.make-admin summary { color: var(--link); }
+@media (max-width: 640px) { .site-actions { justify-items: start; } }
+
+/* The big "Access My <Community> Portal" button on a community's homepage. */
+.portal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; justify-self: start; min-height: 68px; padding: 18px 34px; border-radius: 999px; background: var(--btn); color: var(--on-btn); font-size: clamp(19px, 2.4vw, 24px); font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.portal-btn span { font-size: 1.2em; }
+.portal-btn:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24); }
+.portal-btn:active { transform: scale(0.98); }
+.portal-btn:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+.portal-top { padding-top: 28px; display: grid; }
+@media (max-width: 640px) { .portal-btn { justify-self: stretch; width: 100%; padding: 18px 20px; } }
+@media (prefers-reduced-motion: reduce) { .portal-btn { transition: none; } .portal-btn:active { transform: none; } }
+.hero .portal-btn { background: var(--deep-bg); color: var(--deep-fg); }
+.start-link { padding-bottom: 32px; }
+
+/* ---------- Notifications: the bell and its list ---------- */
+.bell { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: inherit; text-decoration: none; }
+.bell:hover { background: var(--surface); }
+.bell-badge { position: absolute; top: 3px; right: 1px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #b42318; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.notif-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.notif-card { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.notif-card p { margin: 0; overflow-wrap: anywhere; }
+a.notif-card:hover b { text-decoration: underline; }
+.notif-list .is-unread .notif-card { border-left: 4px solid var(--yellow); }
+.notif-list .is-read .notif-card { opacity: 0.65; }

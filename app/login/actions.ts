@@ -77,17 +77,20 @@ export async function signInWithGoogle(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${origin}/auth/confirm` },
+    // Always let people pick which Google account, instead of reusing the last one.
+    options: { redirectTo: `${origin}/auth/confirm`, queryParams: { prompt: "select_account" } },
   });
   if (error || !data.url) back(error?.message ?? "Google sign in didn't start. Try again.", "error", formData);
   // Send the person to Google's sign-in page. Google sends them back to /auth/confirm.
   redirect(data.url);
 }
 
-export async function signOut() {
+/** Signs out, then goes home, or to the page the form names (like back to sign in as someone else). */
+export async function signOut(formData?: FormData) {
   if (supabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
   }
-  redirect("/");
+  const to = String(formData?.get("then") ?? "");
+  redirect(to.startsWith("/") && !to.startsWith("//") ? to : "/");
 }
