@@ -313,7 +313,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
 .people { display: grid; }
 .people li { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .people .links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.avatar-img { border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-img { border-radius: 50%; object-fit: cover; flex: none; aspect-ratio: 1; max-width: none; }
 .photo-field { display: grid; gap: 4px; }
 .form.two { grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 720px) { .form.two { grid-template-columns: 1fr 1fr; } }
@@ -521,3 +521,18 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .admin-card .date-tile { flex: none; }
 .settings-jump { margin-bottom: 4px; }
 .event-tabs a[target=_blank] { margin-left: auto; }
+
+/* Event settings: a switch per section (Food & drinks, Agenda...). */
+.section-toggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 20px; }
+.form .section-toggle { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); font-weight: 400; }
+.form .section-toggle .switch input { padding: 0; border: 0; }
+
+/* Profile photo cropper: a round window you drag and zoom the photo in. */
+.cropper { display: grid; gap: 10px; }
+.cropper-ui { display: grid; gap: 8px; justify-items: start; }
+.cropper-frame { position: relative; overflow: hidden; border-radius: 50%; background: var(--surface-2); cursor: grab; touch-action: none; box-shadow: 0 0 0 3px var(--yellow); }
+.cropper-frame:active { cursor: grabbing; }
+.cropper-frame img { position: absolute; top: 0; left: 0; max-width: none; user-select: none; pointer-events: none; }
+.cropper-zoom { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.cropper-zoom input { width: 180px; }
+.hub-line { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }

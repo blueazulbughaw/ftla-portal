@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
-import Hero from "./Hero";
 import { SetupNotice } from "./Notice";
 import SaveButton from "./SaveButton";
 import { hubContext } from "@/lib/hub-server";
@@ -9,10 +8,17 @@ import { formatLong } from "@/lib/events";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// Shared by the Agenda page (all sessions) and My Schedule (saved only).
-export default async function Sessions({ mine, kind }: { mine: boolean; kind?: string }) {
-  const base = mine ? "/hub/schedule" : "/hub/agenda";
-  const { supabase, user, needsSetup, event, eventKey, hub } = await hubContext(base);
+// An event's Agenda tab: all sessions, or only the ones saved to My schedule.
+export default async function Sessions({ mine, kind, eventKey: key }: { mine: boolean; kind?: string; eventKey: string }) {
+  const agenda = `/hub/events/${key}/agenda`;
+  const q = (m: boolean, k?: string) => {
+    const p = new URLSearchParams();
+    if (m) p.set("mine", "1");
+    if (k) p.set("kind", k);
+    const qs = p.toString();
+    return qs ? `${agenda}?${qs}` : agenda;
+  };
+  const { supabase, user, needsSetup, event, eventKey, hub } = await hubContext(agenda, key);
 
   let savedIds: string[] = [];
   if (!needsSetup) {
@@ -26,24 +32,20 @@ export default async function Sessions({ mine, kind }: { mine: boolean; kind?: s
 
   return (
     <>
-      <Hero
-        kicker={mine ? "Your day" : "Build your day"}
-        title={mine ? "My schedule." : "The agenda."}
-        intro={`${formatLong(event.date)}. All times Pacific Time.${mine ? " Your saved sessions in time order." : " Add the sessions you want to catch."}`}
-      />
       <div className="hub-body">
+        <p className="soft small">{formatLong(event.date)}. All times Pacific Time.{mine ? " Your saved sessions in time order." : " Add the sessions you want to catch."}</p>
         {needsSetup && <SetupNotice />}
         <div className="seg" role="tablist">
-          <Link href={`/hub/agenda${kind ? `?kind=${kind}` : ""}`} className={!mine ? "on" : ""} role="tab" aria-selected={!mine}>
+          <Link href={q(false, kind)} className={!mine ? "on" : ""} role="tab" aria-selected={!mine}>
             All sessions <span>{all.length}</span>
           </Link>
-          <Link href={`/hub/schedule${kind ? `?kind=${kind}` : ""}`} className={mine ? "on" : ""} role="tab" aria-selected={mine}>
+          <Link href={q(true, kind)} className={mine ? "on" : ""} role="tab" aria-selected={mine}>
             My schedule <span>{savedCount}</span>
           </Link>
         </div>
         <div className="chips">
           {KINDS.map((k) => (
-            <Link key={k.label} href={k.value ? `${base}?kind=${encodeURIComponent(k.value)}` : base} className={`chip ${(kind ?? "") === k.value ? "on" : ""}`}>
+            <Link key={k.label} href={q(mine, k.value || undefined)} className={`chip ${(kind ?? "") === k.value ? "on" : ""}`}>
               {k.label}
             </Link>
           ))}
@@ -63,7 +65,7 @@ export default async function Sessions({ mine, kind }: { mine: boolean; kind?: s
             <div className="empty">
               <span className="card-ico"><Icon name="calendar" /></span>
               <b>{mine ? "Nothing saved yet." : "No sessions of this kind."}</b>
-              {mine && <p className="soft small">Open <Link href="/hub/agenda">All sessions</Link> and press Add to Schedule.</p>}
+              {mine && <p className="soft small">Open <Link href={q(false)}>All sessions</Link> and press Add to Schedule.</p>}
             </div>
           ) : (
             <ul className="sessions">

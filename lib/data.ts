@@ -16,7 +16,7 @@ import {
   type Speaker,
   type Hackathon,
 } from "./hub";
-import { ALL_FEATURES, type FeatureKey } from "./features";
+import { ALL_FEATURES, DEFAULT_FEATURES, type FeatureKey } from "./features";
 import type { Theme } from "./themes";
 
 export const HOME_ORG_SLUG = "ftla";
@@ -89,6 +89,8 @@ export type EventRow = {
   details: EventDetails;
   organizations?: Org;
   event_types?: { id: string; name: string; features: FeatureKey[] } | null;
+  /** The sections this event switched on. Null means it uses its event type's. */
+  features?: FeatureKey[] | null;
 };
 
 /** An event with everything the pages need, whether it came from the database or lib/events.ts. */
@@ -124,7 +126,7 @@ function builtIn(e: PortalEvent): FullEvent {
 
 export function fromRow(r: EventRow): FullEvent {
   const org = r.organizations!;
-  const features = (r.event_types?.features ?? ["location", "registration", "announcements", "connect_cards"]) as FeatureKey[];
+  const features = (r.features ?? r.event_types?.features ?? DEFAULT_FEATURES) as FeatureKey[];
   const typeName = r.event_types?.name ?? "Event";
   const d = r.details ?? {};
   const has = (f: FeatureKey) => features.includes(f);

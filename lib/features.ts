@@ -23,7 +23,7 @@ export const FEATURES: { key: FeatureKey; label: string; help: string }[] = [
   { key: "registration", label: "Registration", help: "Ticket link and check-in steps." },
   { key: "agenda", label: "Agenda", help: "Sessions people can save to My Schedule." },
   { key: "speakers", label: "Speakers", help: "Speaker names, titles and short bios." },
-  { key: "food", label: "Food options", help: "Meals, plus attendees' dietary preferences." },
+  { key: "food", label: "Food & drinks", help: "Meals, plus attendees' dietary preferences." },
   { key: "hackathon", label: "Hackathon", help: "Tracks, team size, rules, judging and submissions." },
   { key: "perks", label: "Perks", help: "Credits, swag and giveaways." },
   { key: "on_the_day", label: "On the day", help: "What to bring, Wi-Fi and day-of notes." },
@@ -33,6 +33,9 @@ export const FEATURES: { key: FeatureKey; label: string; help: string }[] = [
 ];
 
 export const ALL_FEATURES = FEATURES.map((f) => f.key);
+
+/** Sections an event starts with when its type doesn't say. */
+export const DEFAULT_FEATURES: FeatureKey[] = ["location", "registration", "announcements", "connect_cards"];
 
 /** The hub features every type had before they became switchable. */
 const HUB_BASICS: FeatureKey[] = ["announcements", "connect_cards"];
