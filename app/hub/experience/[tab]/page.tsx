@@ -234,6 +234,24 @@ export default async function ExperiencePage({
             )}
           </Card>
         )}
+
+        {tab === "activities" && (
+          <Card title={title} sub={`Sign-ups and forms for ${event.title}.`} icon="message">
+            {(hub.activities ?? []).length === 0 ? (
+              <p className="soft">No activities have been posted yet. Check back closer to the event.</p>
+            ) : (
+              <div className="grid3">
+                {hub.activities!.map((a) => (
+                  <div key={a.url + a.title} className="mini">
+                    <b><Icon name="message" size={18} /> {a.title}</b>
+                    {a.note && <p className="soft">{a.note}</p>}
+                    <a className="cta" href={a.url} target="_blank" rel="noopener">Open form <Icon name="external" size={14} /></a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
       </div>
     </>
   );

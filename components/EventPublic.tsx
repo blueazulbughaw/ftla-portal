@@ -133,6 +133,21 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
+        {has("activity_forms") && (hub.activities ?? []).length > 0 && (
+          <div className="block">
+            <p className="label">Get involved</p>
+            <h2 className="h2">Activities</h2>
+            <div className="grid">
+              {hub.activities!.map((a) => (
+                <a key={a.url + a.title} href={a.url} className="qlink" target="_blank" rel="noopener">
+                  <b>{a.title} →</b>
+                  {a.note && <span>{a.note}</span>}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {full.org.is_nonprofit && full.org.donation_links.length > 0 && (
           <div className="block">
             <p className="label">Support {full.org.name}</p>

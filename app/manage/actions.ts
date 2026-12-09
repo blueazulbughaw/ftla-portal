@@ -23,6 +23,7 @@ import {
   parseSessions,
   parseSpeakers,
   parseArtifacts,
+  parseActivities,
 } from "@/lib/details-format";
 
 async function signedIn() {
@@ -290,6 +291,7 @@ export async function saveEvent(formData: FormData) {
     };
   if (has("perks")) details.perks = parsePairs(text("perks")).map((p) => ({ title: p.name, body: p.body }));
   if (has("artifacts")) details.artifacts = parseArtifacts(text("artifacts"));
+  if (has("activities")) details.activities = parseActivities(text("activities"));
   if (has("on_the_day")) details.onTheDay = parsePairs(text("on_the_day")).map((p) => ({ title: p.name, body: p.body }));
 
   const row = {
@@ -319,20 +321,59 @@ export async function saveEvent(formData: FormData) {
     : await supabase.from("events").insert(row).select("id").single();
   if (res.error) {
     const taken = res.error.code === "23505";
-    back(formPath, taken ? `Another event already uses the address "${slug}".` : `Couldn't save: ${res.error.message}`, "error");
+    back(formPath, taken ? `Another event already uses the address "${slug}". If you deleted it, restore it or delete it forever from Recently deleted.` : `Couldn't save: ${res.error.message}`, "error");
   }
   revalidatePath("/", "layout");
   back(`/${orgSlug}/admin/events/${res.data!.id}`, id ? "Event saved." : "Event created. Fill in the sections below, then tick Published.");
 }
 
+/**
+ * Moves an event to Recently deleted. It disappears from public pages and the hub right away,
+ * but nothing is lost: registrations, planning and announcements stay until it is deleted forever.
+ */
 export async function deleteEvent(formData: FormData) {
   const { supabase } = await signedIn();
   const orgSlug = str(formData, "org_slug", 60);
-  if (formData.get("confirm") !== "yes") back(`/${orgSlug}/admin`, "Tick the box to confirm before removing an event.", "error");
-  const { error } = await supabase.from("events").delete().eq("id", str(formData, "event_id", 60));
-  if (error) back(`/${orgSlug}/admin`, `Couldn't remove it: ${error.message}`, "error");
+  const id = str(formData, "event_id", 60);
+  const from = formData.get("from") === "event" ? `/${orgSlug}/admin/events/${id}` : `/${orgSlug}/admin`;
+  if (formData.get("confirm") !== "yes") back(from, "Tick the box to confirm before deleting an event.", "error");
+  const { data, error } = await supabase.from("events").update({ deleted_at: new Date().toISOString() }).eq("id", id).select("title");
+  if (error) back(from, `Couldn't delete it: ${error.message}`, "error");
+  if (!data?.length) back(from, "Couldn't delete it. Only your organization's team can delete its events.", "error");
   revalidatePath("/", "layout");
-  back(`/${orgSlug}/admin`, "Event removed.");
+  back(`/${orgSlug}/admin`, `"${data[0].title}" moved to Recently deleted. You can restore it from the bottom of this page.`);
+}
+
+/** Brings an event back from Recently deleted, exactly as it was. */
+export async function restoreEvent(formData: FormData) {
+  const { supabase } = await signedIn();
+  const orgSlug = str(formData, "org_slug", 60);
+  const id = str(formData, "event_id", 60);
+  const { error } = await supabase.from("events").update({ deleted_at: null }).eq("id", id);
+  if (error) back(`/${orgSlug}/admin`, `Couldn't restore it: ${error.message}`, "error");
+  revalidatePath("/", "layout");
+  back(`/${orgSlug}/admin/events/${id}`, "Event restored.");
+}
+
+/**
+ * Deletes an event for good, with its registrations, planning, announcements and saved schedules.
+ * Only events already in Recently deleted, and only after typing DELETE.
+ */
+export async function purgeEvent(formData: FormData) {
+  const { supabase } = await signedIn();
+  const orgSlug = str(formData, "org_slug", 60);
+  const page = `/${orgSlug}/admin`;
+  if (str(formData, "confirm_text", 20).toUpperCase() !== "DELETE") back(page, "Type DELETE to confirm deleting forever.", "error");
+  const { data, error } = await supabase
+    .from("events")
+    .delete()
+    .eq("id", str(formData, "event_id", 60))
+    .not("deleted_at", "is", null)
+    .select("id");
+  if (error) back(page, `Couldn't delete it: ${error.message}`, "error");
+  if (!data?.length) back(page, "Nothing was deleted. Move the event to Recently deleted first.", "error");
+  revalidatePath("/", "layout");
+  back(page, "Event deleted forever.");
 }
 
 /** Copies FaithTech LA's built-in events (lib/events.ts and lib/hub.ts) into the database. */
@@ -378,7 +419,7 @@ export async function syncLuma(formData: FormData) {
   const orgId = str(formData, "org_id", 60);
   const { data: secret } = await supabase.from("org_secrets").select("luma_api_key").eq("org_id", orgId).single();
   if (!secret?.luma_api_key) back(`/${slug}/admin/integrations`, "Add your Luma API key first.", "error");
-  const { data: events } = await supabase.from("events").select("id,title,luma_event_id").eq("org_id", orgId).not("luma_event_id", "is", null);
+  const { data: events } = await supabase.from("events").select("id,title,luma_event_id").eq("org_id", orgId).is("deleted_at", null).not("luma_event_id", "is", null);
   let total = 0;
   const failed: string[] = [];
   for (const e of events ?? []) {
@@ -445,7 +486,7 @@ export async function copyEvent(formData: FormData) {
   const { id: _id, created_at: _c, ...rest } = src;
   const title = str(formData, "title", 160) || src.title;
   const base = (await slugify(`${title}-${date}`)).slice(0, 80);
-  const res = await supabase.from("events").insert({ ...rest, title, slug: base, starts_on: date, published: false }).select("id").single();
+  const res = await supabase.from("events").insert({ ...rest, title, slug: base, starts_on: date, published: false, deleted_at: null }).select("id").single();
   if (res.error) back(`/${orgSlug}/admin/events/${id}`, res.error.code === "23505" ? "There's already a copy on that date." : `Couldn't copy: ${res.error.message}`, "error");
   if (formData.get("copy_plan") === "on") {
     const { data: items } = await supabase.from("plan_items").select("tool,position,data").eq("event_id", id).in("tool", ["tasks", "budget", "promotion", "shopping"]);

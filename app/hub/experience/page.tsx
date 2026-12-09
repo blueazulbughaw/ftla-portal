@@ -5,5 +5,5 @@ import { EXPERIENCE_TABS } from "@/lib/hub-tabs";
 export default async function ExperienceIndex() {
   const { features } = await hubContext("/hub/experience");
   const first = EXPERIENCE_TABS.find((t) => !t.feature || features.includes(t.feature));
-  redirect(`/hub/experience/${first?.slug ?? "registration"}`);
+  redirect(first ? `/hub/experience/${first.slug}` : "/hub");
 }

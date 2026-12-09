@@ -26,7 +26,23 @@ export const FORMATS = {
   perks: "Perk name | Details",
   onTheDay: "Title | Details",
   artifacts: "Title | Link | Short description | team (only your team sees it)",
+  activities: "Title | Form link | Short note",
 };
+
+/** Activity forms: "Title | Form link | Short note", like "Potluck dish sign-up | https://forms.gle/... | Bring enough for 6". */
+export function parseActivities(text: string): { title: string; url: string; note?: string }[] {
+  return lines(text)
+    .map((l) => {
+      const [title = "", link = "", note = ""] = parts(l);
+      const url = link && !/^https?:\/\//i.test(link) ? `https://${link}` : link;
+      return { title: title || "Activity", url, note: note || undefined };
+    })
+    .filter((a) => a.url)
+    .slice(0, 30);
+}
+
+export const activitiesToText = (a: { title: string; url: string; note?: string }[] = []) =>
+  a.map((x) => [x.title, x.url, x.note ?? ""].join(" | ").replace(/( \| )+$/, "")).join("\n");
 
 export function parseSessions(text: string, kinds: string[] = DEFAULT_SESSION_KINDS): EventDetails["sessions"] {
   return lines(text).map((l, i) => {

@@ -59,6 +59,8 @@ export type EventDetails = {
   onTheDay?: HubInfo["onTheDay"];
   /** Slides, recordings and links shown on the event page. adminOnly ones only show to the team. */
   artifacts?: Artifact[];
+  /** Activity forms: sign-up links like a potluck list or gift exchange. */
+  activities?: { title: string; url: string; note?: string }[];
 };
 
 export type EventRow = {
@@ -80,6 +82,8 @@ export type EventRow = {
   chapter_id?: string | null;
   series_id?: string | null;
   published: boolean;
+  /** Set when the event was moved to Recently deleted. It can be restored until it is deleted forever. */
+  deleted_at?: string | null;
   /** Whether people can sign in and add this event to their hub. Off means a public landing page only. */
   hub_enabled?: boolean;
   details: EventDetails;
@@ -120,7 +124,7 @@ function builtIn(e: PortalEvent): FullEvent {
 
 export function fromRow(r: EventRow): FullEvent {
   const org = r.organizations!;
-  const features = (r.event_types?.features ?? ["location", "registration"]) as FeatureKey[];
+  const features = (r.event_types?.features ?? ["location", "registration", "announcements", "connect_cards"]) as FeatureKey[];
   const typeName = r.event_types?.name ?? "Event";
   const d = r.details ?? {};
   const has = (f: FeatureKey) => features.includes(f);
@@ -151,8 +155,12 @@ export function fromRow(r: EventRow): FullEvent {
   if (has("agenda")) checklist.push({ id: "schedule", title: "Build your schedule", body: "Save the sessions you want to attend.", icon: "calendar", cta: "Browse agenda", href: "/hub/agenda" });
   if (has("location")) checklist.push({ id: "arrival", title: "Plan your arrival", body: "Check the venue address and open directions.", icon: "car", cta: "Getting here", href: "/hub/experience/getting-here" });
   if (has("hackathon")) checklist.push({ id: "team", title: "Find a team", body: "Read the tracks and think about who to build with.", icon: "users", cta: "Hackathon", href: "/hub/experience/hackathon" });
+  if (has("activity_forms"))
+    for (const [i, a] of (d.activities ?? []).entries())
+      checklist.push({ id: `activity-${i}`, title: a.title, body: a.note || "Fill in this quick form.", icon: "message", cta: "Open form", href: a.url, external: true });
   if (d.survey?.url) checklist.push({ id: "survey", title: d.survey.label || "Share your feedback", body: d.survey.note || "A short survey about the event.", icon: "message", cta: "Open survey", href: d.survey.url, external: true });
-  checklist.push({ id: "profile", title: "Set up your profile", body: "Choose what to share when you meet people.", icon: "user", cta: "My profile", href: "/hub/profile" });
+  if (has("connect_cards"))
+    checklist.push({ id: "profile", title: "Set up your connect card", body: "Choose what to share when you meet people.", icon: "user", cta: "My profile", href: "/hub/profile" });
 
   const hub: HubInfo = {
     checklist,
@@ -176,6 +184,7 @@ export function fromRow(r: EventRow): FullEvent {
     faqs: DEFAULT_FAQS,
     speakers: has("speakers") ? d.speakers ?? [] : undefined,
     hackathon: has("hackathon") ? d.hackathon ?? { tracks: [] } : undefined,
+    activities: has("activity_forms") ? d.activities ?? [] : [],
   };
 
   return {
@@ -197,7 +206,8 @@ const EVENT_SELECT = "*, organizations(*), event_types(id,name,features)";
 async function dbEvents(filter?: { orgSlug?: string }): Promise<FullEvent[] | null> {
   if (!supabaseConfigured()) return null;
   const supabase = await createClient();
-  let q = supabase.from("events").select(EVENT_SELECT).order("starts_on", { ascending: true });
+  // Events in Recently deleted never show outside the admin.
+  let q = supabase.from("events").select(EVENT_SELECT).is("deleted_at", null).order("starts_on", { ascending: true });
   if (filter?.orgSlug) {
     const { data: org } = await supabase.from("organizations").select("id").eq("slug", filter.orgSlug).maybeSingle();
     if (!org) return [];
