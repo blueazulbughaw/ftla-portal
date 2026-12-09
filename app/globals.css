@@ -1344,3 +1344,12 @@ a.notif-card:hover b { text-decoration: underline; }
 .know-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .know-list li { display: grid; gap: 4px; }
 .know-list p { margin: 0; }
+
+/* Event essentials on the hub Overview: small shortcut rows, not big stat tiles. */
+.ess-tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 10px; }
+.ess-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: inherit; text-decoration: none; }
+.ess-tile:hover { box-shadow: inset 0 0 0 2px var(--yellow); }
+.ess-tile .card-ico { width: 32px; height: 32px; }
+.ess-tile .card-ico svg { width: 18px; height: 18px; }
+.ess-tile b { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.ess-tile p { margin: 1px 0 0; font-size: 13px; line-height: 1.3; }

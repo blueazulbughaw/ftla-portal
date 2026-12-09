@@ -150,9 +150,9 @@ export default async function EventOverview({ eventKey: key }: { eventKey: strin
         {essentials.length > 0 && <section>
           <h2 className="h3">Event essentials</h2>
           <p className="soft small">Quick access to what you need most.</p>
-          <div className="tiles">
+          <div className="ess-tiles">
             {essentials.map((e) => (
-              <Link key={e.href} href={e.href} className="tile">
+              <Link key={e.href} href={e.href} className="ess-tile">
                 <span className="card-ico"><Icon name={e.icon} /></span>
                 <div>
                   <b>{e.title}</b>
