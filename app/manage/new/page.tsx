@@ -42,6 +42,11 @@ export default async function NewOrg({ searchParams }: { searchParams: Promise<{
         <label>About<textarea name="about" rows={3} maxLength={2000} placeholder="Who you are and who your events are for." /></label>
         <label>Website<input name="website" placeholder="https://" /></label>
         <label>Contact email<input name="contact_email" type="email" /></label>
+        <label>
+          Leaders' email domain <span className="soft small">(optional)</span>
+          <input name="leader_email_domain" placeholder="faithtech.com" maxLength={100} />
+          <span className="soft small hint">Only members who sign in with an email at this domain (like name@faithtech.com) can be ticked as Lead and shown in Meet our leaders. Leave empty to allow any email.</span>
+        </label>
         <DonationFields />
         <button className="btn">Create organization</button>
       </form>

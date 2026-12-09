@@ -139,7 +139,14 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
                   {s.type !== "html" && (
                     <label>{s.type === "text" ? "Text" : "Intro"}<textarea rows={s.type === "text" ? 6 : 3} value={s.body ?? ""} maxLength={5000} onChange={(e) => update(i, { body: e.target.value })} /></label>
                   )}
-                  {ITEM_COLS[s.type] && <Items type={s.type} items={s.items ?? []} onChange={(items) => update(i, { items })} />}
+                  {s.type === "people" ? (
+                    <p className="notice">
+                      This section lists the members ticked as <b>Lead</b>, with their titles and photos, automatically.
+                      Tick Lead on the <a href={`/${orgSlug}/admin/community`}>Members</a> page and pick titles on the <a href={`/${orgSlug}/admin/leads`}>Leads</a> page.
+                    </p>
+                  ) : (
+                    ITEM_COLS[s.type] && <Items type={s.type} items={s.items ?? []} onChange={(items) => update(i, { items })} />
+                  )}
                   {s.type === "html" && (
                     <label>
                       HTML

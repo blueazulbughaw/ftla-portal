@@ -53,6 +53,26 @@ const url = (f: FormData, k: string) => {
   if (!s) return null;
   return /^https?:\/\//i.test(s) ? s : `https://${s}`;
 };
+/** "@FaithTech.com", "https://www.faithtech.com/" -> "faithtech.com". Empty when blank or not a domain. */
+function emailDomain(raw: unknown): string {
+  const d = String(raw ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/^.*@/, "").replace(/\/.*$/, "");
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) ? d.slice(0, 100) : "";
+}
+
+/** Saves a community's leaders' email domain. Fails quietly before its database update is run. */
+async function saveLeaderDomain(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string, formData: FormData) {
+  if (!formData.has("leader_email_domain")) return;
+  await supabase.from("organizations").update({ leader_email_domain: emailDomain(formData.get("leader_email_domain")) || null }).eq("id", orgId);
+}
+
+/** When a community has a leaders' email domain, a lead's email must be at it. Returns the message to show, or null. */
+async function leadDomainProblem(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string, email: string | null | undefined): Promise<string | null> {
+  const { data } = await supabase.from("organizations").select("leader_email_domain").eq("id", orgId).maybeSingle();
+  const domain = (data as { leader_email_domain?: string | null } | null)?.leader_email_domain;
+  if (!domain) return null;
+  return (email ?? "").toLowerCase().endsWith(`@${domain}`) ? null : `Leads must sign in with an @${domain} email. Ask them to sign in with their ${domain} account, or change the leaders' email domain in Community Settings.`;
+}
+
 export async function slugify(s: string) {
   return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
@@ -110,6 +130,7 @@ export async function createOrg(formData: FormData) {
     back("/manage/new", taken ? `The web address "${slug}" is taken. Try another.` : `Couldn't create it: ${error?.message ?? "unknown error"}. Has the database been set up?`, "error");
   }
   await supabase.from("event_types").insert(STARTER_TYPES.map((t) => ({ org_id: org.id, name: t.name, features: t.features })));
+  await saveLeaderDomain(supabase, org.id, formData);
   redirect(`/${org.slug}/admin?ok=${encodeURIComponent("Your organization is ready. Add your first event.")}`);
 }
 
@@ -130,6 +151,7 @@ export async function updateOrg(formData: FormData) {
     })
     .eq("id", id);
   if (error) back(`/${slug}/admin/settings`, `Couldn't save: ${error.message}`, "error");
+  await saveLeaderDomain(supabase, id, formData);
   revalidatePath(`/${slug}`);
   back(`/${slug}/admin/settings`, "Saved.");
 }
@@ -1009,6 +1031,16 @@ export async function setMemberRoles(formData: FormData) {
   const { data: mine } = self
     ? await supabase.from("org_members").select("role").eq("org_id", str(formData, "org_id", 60)).eq("user_id", user.id).maybeSingle()
     : { data: null };
+  // Ticking Lead: with a leaders' email domain set, their email must be at it.
+  if (formData.get("is_organizer") === "on") {
+    const { data: people } = await supabase.rpc("org_people", { o: str(formData, "org_id", 60) });
+    const target = ((people ?? []) as { user_id: string; email: string | null; organizer?: boolean | null }[]).find((x) => x.user_id === str(formData, "user_id", 60));
+    // Someone already a lead keeps their box; only newly ticked leads are checked.
+    if (target && !target.organizer) {
+      const problem = await leadDomainProblem(supabase, str(formData, "org_id", 60), target.email);
+      if (problem) back(`/${slug}/admin/community`, problem, "error");
+    }
+  }
   const { error } = await supabase.rpc("set_org_roles", {
     o: str(formData, "org_id", 60),
     target: str(formData, "user_id", 60),
@@ -1035,6 +1067,10 @@ export async function setMemberRoles(formData: FormData) {
 export async function addTeamMember(formData: FormData) {
   const { supabase } = await signedIn();
   const slug = str(formData, "org_slug", 60);
+  if (formData.get("is_organizer") === "on") {
+    const problem = await leadDomainProblem(supabase, str(formData, "org_id", 60), str(formData, "email", 200));
+    if (problem) back(`/${slug}/admin/community`, problem, "error");
+  }
   const { data, error } = await supabase.rpc("add_team_member", {
     o: str(formData, "org_id", 60),
     member_email: str(formData, "email", 200),
@@ -1044,4 +1080,18 @@ export async function addTeamMember(formData: FormData) {
   if (error) back(`/${slug}/admin/community`, error.message, "error");
   if (data === "not_found") back(`/${slug}/admin/community`, "No account with that email yet. Ask them to sign in to the portal once, then try again.", "error");
   back(`/${slug}/admin/community`, "Teammate added.");
+}
+
+// ---------- Site admins: delete a user ----------
+
+/** Deletes a user's account for good. The database checks that you are a site admin. */
+export async function deleteUserAccount(formData: FormData) {
+  const { supabase } = await signedIn();
+  const q = str(formData, "q", 100);
+  const page = `/manage/users${q ? `?q=${encodeURIComponent(q)}` : ""}`;
+  if (!(await isSiteAdmin())) back("/manage", "Only site admins can delete users.", "error");
+  if (formData.get("confirm") !== "yes") back(page, "Tick the box to confirm.", "error");
+  const { error } = await supabase.rpc("delete_user_account", { target: str(formData, "user_id", 60) });
+  if (error) back(page, error.message.includes("Could not find") ? "This needs a database update. Run supabase/updates/2026-12-leaders-and-users.sql in the Supabase SQL Editor." : error.message, "error");
+  back(page, "Account deleted.");
 }

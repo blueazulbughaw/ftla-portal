@@ -1,3 +1,4 @@
+import { ensureCommunity } from "@/lib/join";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient, getUser, isAdminEmail, supabaseConfigured } from "./supabase/server";
@@ -99,6 +100,8 @@ export async function hubBasics(nextPath = "/hub") {
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   const supabase = await createClient();
+  // Everyone in the hub belongs to a community: the home one when they joined none.
+  await ensureCommunity(supabase, user.id);
   const [{ data: profile, error }, { data: memberships }, hubEvents] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("org_members").select("role, organizations(slug,name)").eq("user_id", user.id),

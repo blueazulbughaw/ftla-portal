@@ -12,8 +12,12 @@ const Head = ({ s }: { s: Section }) => (
   </>
 );
 
+/** A member ticked as Lead, as the homepage shows them. */
+export type Leader = { name: string; title: string | null; avatar: string | null };
+
 // An organization's homepage, drawn section by section in the order its team chose.
-export default function OrgHome({ org, sections, events }: { org: Org; sections: Section[]; events: FullEvent[] }) {
+// `leaders`: the members ticked as Lead, for the Team section (null before its database update).
+export default function OrgHome({ org, sections, events, leaders = null }: { org: Org; sections: Section[]; events: FullEvent[]; leaders?: Leader[] | null }) {
   const up = upcomingOf(events);
   const done = pastOf(events);
   const next = up[0];
@@ -104,21 +108,30 @@ export default function OrgHome({ org, sections, events }: { org: Org; sections:
                 </div>
               </section>
             );
-          case "people":
+          case "people": {
+            // The members ticked as Lead, with their titles. Names typed by hand only before the database update.
+            const people = leaders ? leaders.map((l) => ({ name: l.name, role: l.title, avatar: l.avatar })) : (s.items ?? []).map((l) => ({ name: l.title, role: l.body ?? null, avatar: null }));
+            if (!people.length) return null;
             return (
               <section key={s.id} className="wrap section">
                 <Head s={s} />
                 <ul className="leaders">
-                  {(s.items ?? []).map((l, i) => (
+                  {people.map((l, i) => (
                     <li key={i}>
-                      <span className="avatar">{l.title.split(" ").map((p) => p[0]).slice(0, 2).join("")}</span>
-                      <b>{l.title}</b>
-                      {l.body && <span className="soft">{l.body}</span>}
+                      {l.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={l.avatar} alt="" className="avatar avatar-photo" width={48} height={48} />
+                      ) : (
+                        <span className="avatar">{l.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</span>
+                      )}
+                      <b>{l.name}</b>
+                      {l.role && <span className="soft">{l.role}</span>}
                     </li>
                   ))}
                 </ul>
               </section>
             );
+          }
           case "donate":
             if (!org.is_nonprofit || !org.donation_links.length) return null;
             return (

@@ -131,6 +131,18 @@ prayers and can send a thank-you, with or without their name. The community's te
 
 Files: `app/hub/prayer/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButton.tsx`, `lib/prayer.ts`.
 
+### 8. Leaders, leaders' email domain and deleting users
+
+- **Meet our leaders** (the Team section on a community's homepage) lists the members ticked as Lead on the
+  Members page, with their titles from the Leads page and their profile photos. Nobody types names by hand.
+- **Leaders' email domain** (Community Settings, or when starting a community): with one set, like `faithtech.com`,
+  only members signed in with that kind of email can be ticked as Lead and shown as leaders.
+- **All users** (site admins, in the admin menu): find any account and delete it for good.
+
+1. Run `supabase/updates/2026-12-leaders-and-users.sql` in the Supabase SQL Editor.
+2. Deleting users needs the admin role on your account in the database. If All users shows nobody, run the two
+   lines at the end of that file with your email.
+
 ## Running it on your own computer (optional)
 
 ```bash

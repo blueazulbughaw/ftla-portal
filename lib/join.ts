@@ -1,5 +1,17 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { cleanOrgSlug } from "@/lib/slugs";
+import { HOME_ORG_SLUG } from "@/lib/data";
+
+/**
+ * Someone who signed in without a community's invite link belongs to none, yet the site shows
+ * them the home community. Make them a member of it, so the hub (prayer, directory) works for them.
+ */
+export async function ensureCommunity(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  const { count, error } = await supabase.from("org_members").select("org_id", { count: "exact", head: true }).eq("user_id", userId);
+  if (error || (count ?? 0) > 0) return false;
+  await supabase.rpc("join_org", { org_slug: HOME_ORG_SLUG });
+  return true;
+}
 
 /**
  * Makes the person a member of the community they signed up through, and returns its slug.
@@ -9,7 +21,10 @@ import { cleanOrgSlug } from "@/lib/slugs";
 export async function joinPendingOrg(supabase: SupabaseClient, user: User | null, fromRequest?: unknown): Promise<string | null> {
   const saved = cleanOrgSlug(user?.user_metadata?.join_org);
   const org = cleanOrgSlug(fromRequest) ?? saved;
-  if (!org) return null;
+  if (!org) {
+    if (user) await ensureCommunity(supabase, user.id);
+    return null;
+  }
   await supabase.rpc("join_org", { org_slug: org });
   // Done once: clear it, so leaving the community later doesn't rejoin them at their next sign in.
   if (user?.user_metadata?.join_org) await supabase.auth.updateUser({ data: { join_org: null } });

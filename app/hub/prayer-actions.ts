@@ -9,8 +9,8 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { pushEnabled, sendPush, type Sub } from "@/lib/push";
 import { cleanOrgSlug } from "@/lib/slugs";
 
-const MINE = "/hub/prayer/mine";
-const BANK = "/hub/prayer";
+const MINE = "/hub/prayer";
+const BANK = "/hub/prayer/bank";
 
 async function signedIn() {
   const user = await getUser();
