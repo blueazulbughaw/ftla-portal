@@ -60,6 +60,8 @@ export type EventDetails = {
   perks?: HubInfo["perks"];
   hackathon?: Hackathon;
   onTheDay?: HubInfo["onTheDay"];
+  /** Sections the organizers ticked to also show on the public event page. */
+  publicSections?: FeatureKey[];
   /** Slides, recordings and links shown on the event page. adminOnly ones only show to the team. */
   artifacts?: Artifact[];
   /** Activity forms: sign-up links like a potluck list or gift exchange. */
@@ -131,6 +133,8 @@ export type FullEvent = {
   showMap?: boolean;
   /** The richer event page parts. */
   page?: import("./event-page").EventPage;
+  /** Sections that also show on the public event page. */
+  publicSections?: FeatureKey[];
 };
 
 const slugWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
@@ -205,7 +209,7 @@ export function fromRow(r: EventRow): FullEvent {
     perks: has("perks") ? d.perks ?? [] : [],
     onTheDay: has("on_the_day")
       ? [
-          ...(d.wifi?.network ? [{ title: "Wi-Fi", body: [`Network: ${d.wifi.network}`, d.wifi.password ? `Password: ${d.wifi.password}` : "", d.wifi.note ?? ""].filter(Boolean).join(" · "), icon: "wifi" as const }] : []),
+          ...(d.wifi?.network ? [{ title: "Wi-Fi", body: [`Network: ${d.wifi.network}`, d.wifi.password ? `Password: ${d.wifi.password}` : "", d.wifi.note ?? ""].filter(Boolean).join(" · "), icon: "wifi" as const, public: false }] : []),
           ...(d.onTheDay ?? []),
           ...(survey?.url ? [{ title: survey.label || "Feedback survey", body: survey.note || "Tell us how it went. It helps us plan the next one.", icon: "message" as const, items: [survey.url] }] : []),
         ]
@@ -237,6 +241,7 @@ export function fromRow(r: EventRow): FullEvent {
     surveyHref: survey?.url,
     showMap: d.showMap !== false,
     page: d.page,
+    publicSections: d.publicSections,
     orgWebsite: org.website ?? undefined,
   };
 }

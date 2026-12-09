@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
-import { DEFAULT_FEATURES, FEATURES, type FeatureKey } from "@/lib/features";
+import { DEFAULT_FEATURES, DEFAULT_PUBLIC, FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
 import type { EventDetails, EventRow, Org } from "@/lib/data";
 import { DEFAULT_SESSION_KINDS, SPEAKER_KINDS } from "@/lib/hub";
 import AgendaEditor, { AgendaProvider, SpeakersEditor } from "./AgendaEditor";
@@ -43,8 +43,10 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
   const mapOn = d.showMap !== false;
 
   /** One section: its switch, then its settings right below while it is on. */
+  const publicNow = d.publicSections ?? DEFAULT_PUBLIC;
   const Section = ({ k, id, children }: { k: FeatureKey; id?: string; children?: React.ReactNode }) => {
     const f = feature(k);
+    const canPublic = PUBLIC_SECTIONS.includes(k);
     return (
       <div className="sec" id={id}>
         <label className="section-toggle">
@@ -54,7 +56,17 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
           </span>
           <span><b>{f.label}</b><br /><span className="soft small">{f.help}</span></span>
         </label>
-        {children && <div className="sec-body">{children}</div>}
+        {(children || canPublic) && (
+          <div className="sec-body">
+            {canPublic && (
+              <label className="inline">
+                <input type="checkbox" name="public_sections" value={k} defaultChecked={publicNow.includes(k)} /> Show on the public event page
+                <span className="soft small hint">Off: only people in the attendee hub see it.</span>
+              </label>
+            )}
+            {children}
+          </div>
+        )}
       </div>
     );
   };
@@ -66,6 +78,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
       {event && <input type="hidden" name="event_id" value={event.id} />}
       {/* Location is always on: every event has a date, time and place. */}
       <input type="hidden" name="features" value="location" />
+      <input type="hidden" name="public_sections_field" value="1" />
 
       {/* When editing, the title, date, time and place are in the Details card at the top of the page (same form). */}
       <fieldset className="block" id={detailsOutside ? "about" : "basics"}>
@@ -182,7 +195,8 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
             <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
           </div>
           <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
-          <RowsField name="d_on_the_day" label="Day-of checklist and notes" addLabel="Add a note" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring your laptop" }, { label: "Details", placeholder: "And a charger. Outlets are limited.", type: "long" }]} />
+          <RowsField name="d_on_the_day" label="Know before you go" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
+          <p className="soft small">Shows on the event page and at the top of the attendee hub. To add a link inside the details, write [the words](https://the-link).</p>
         </Section>
 
         <Section k="activity_forms" id="activities">
@@ -254,7 +268,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
         <p className="soft small">
           Fill in any of these to turn the event page into a full participant hub, with quick links, parking maps, tracks,
           how teams build, rules, demos, judging, worship, slides and giving. Leave a part empty to hide it.
-          The agenda, tracks, food, on the day and survey come from the sections above.
+          The agenda, tracks, food, know before you go and survey come from the sections above.
         </p>
         {(() => {
           const P = pageText(d.page);

@@ -28,7 +28,8 @@ export type Session = {
   speakers?: string[];
 };
 
-export type InfoCard = { title: string; body: string; icon?: IconName; items?: string[] };
+/** public: false keeps an item in the attendee hub only, off the public event page. */
+export type InfoCard = { title: string; body: string; icon?: IconName; items?: string[]; public?: boolean };
 
 export type IconName =
   | "ticket" | "food" | "calendar" | "car" | "laptop" | "pin" | "wifi" | "gift" | "users"
