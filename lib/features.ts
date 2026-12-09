@@ -34,6 +34,12 @@ export const FEATURES: { key: FeatureKey; label: string; help: string }[] = [
 
 export const ALL_FEATURES = FEATURES.map((f) => f.key);
 
+/** Sections that can also show on the public event page (the rest only live in the attendee hub). */
+export const PUBLIC_SECTIONS: FeatureKey[] = ["registration", "parking", "agenda", "speakers", "food", "hackathon", "perks", "on_the_day", "activity_forms"];
+
+/** Which of those show publicly until an organizer changes it: what the event page always showed. */
+export const DEFAULT_PUBLIC: FeatureKey[] = ["agenda", "hackathon", "on_the_day"];
+
 /** Sections an event starts with when its type doesn't say. */
 export const DEFAULT_FEATURES: FeatureKey[] = ["location", "registration", "announcements", "connect_cards"];
 

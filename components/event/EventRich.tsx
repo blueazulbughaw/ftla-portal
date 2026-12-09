@@ -5,6 +5,7 @@ import LinkText from "@/components/LinkText";
 import { formatLong, mapsUrl } from "@/lib/events";
 import { eventStartIso } from "@/lib/time";
 import { isPastEvent, type FullEvent } from "@/lib/data";
+import { DEFAULT_PUBLIC } from "@/lib/features";
 import type { EventPage } from "@/lib/event-page";
 import { LiveAgenda, LiveStatus } from "./LiveAgenda";
 import ParkingTabs from "./ParkingTabs";
@@ -32,17 +33,29 @@ function Head({ id, label, title, lead }: { id?: string; label: string; title: s
 export default function EventRich({ full, page, admin }: { full: FullEvent; page: EventPage; admin: boolean }) {
   const { event, hub, features } = full;
   const has = (f: string) => features.includes(f as never);
+  // A section shows here only when it's on for the event and ticked for the public page.
+  const shown = full.publicSections ?? DEFAULT_PUBLIC;
+  const pub = (f: string) => has(f) && shown.includes(f as never);
   const past = isPastEvent(full);
-  const sessions = has("agenda") ? [...hub.sessions].sort((a, b) => a.start.localeCompare(b.start)) : [];
-  const hack = has("hackathon") ? hub.hackathon : undefined;
+  const regSteps = pub("registration") ? hub.registration.steps ?? [] : [];
+  const parking = pub("parking") ? hub.gettingHere.parking ?? [] : [];
+  const meals = pub("food") ? hub.food.meals : [];
+  const speakers = pub("speakers") ? hub.speakers ?? [] : [];
+  const perks = pub("perks") ? hub.perks : [];
+  const activities = pub("activity_forms") ? hub.activities ?? [] : [];
+  const sessions = pub("agenda") ? [...hub.sessions].sort((a, b) => a.start.localeCompare(b.start)) : [];
+  const hack = pub("hackathon") ? hub.hackathon : undefined;
   const tracks = hack?.tracks ?? [];
   const brand = [full.org.name, ...(full.partners ?? []).map((p) => p.name)].join(" × ");
   const files = (event.artifacts ?? []).filter((a) => !a.adminOnly || admin);
-  const onTheDay = hub.onTheDay.filter((x) => x.title !== "Feedback survey" && x.title !== hub.survey?.label);
+  // Only the Know before you go items the organizers ticked for the public page.
+  const onTheDay = (pub("on_the_day") ? hub.onTheDay : []).filter((x) => x.public !== false && x.title !== "Feedback survey" && x.title !== hub.survey?.label);
 
   const nav = [
     ["know", "Know before you go", onTheDay.length],
     ["day", "The day", sessions.length],
+    ["speakers", "Speakers", speakers.length],
+    ["food", "Food", meals.length],
     ["where", "Where", event.place || event.address],
     ["parking", "Parking", page.parkingMaps?.length],
     ["tracks", "Tracks", tracks.length],
@@ -147,6 +160,72 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
                   <ul className="ev-checks">{page.bring!.map((b) => <li key={b}>{b}</li>)}</ul>
                 </div>
               )}
+            </div>
+          </section>
+        )}
+
+        {regSteps.length > 0 && (
+          <section className="ev-sec">
+            <Head id="registration" label="Registration" title="Registration and check-in" lead={hub.registration.body} />
+            <ul className="ev-checks">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>
+          </section>
+        )}
+
+        {parking.length > 0 && (
+          <section className="ev-sec">
+            <Head id="park" label="Parking" title="How to park" />
+            <div className="ev-grid3">
+              {parking.map((p) => (
+                <div key={p.name} className="ev-card"><b>{p.name}{p.price ? ` · ${p.price}` : ""}</b><p className="soft"><LinkText text={p.body} /></p></div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {speakers.length > 0 && (
+          <section className="ev-sec">
+            <Head id="speakers" label="Speakers" title="Who's speaking" />
+            <div className="ev-grid3">
+              {speakers.map((s) => (
+                <div key={s.name} className="ev-card">
+                  <b>{s.url ? <a href={s.url} target="_blank" rel="noopener">{s.name}</a> : s.name}</b>
+                  {s.title && <p className="soft small">{s.title}</p>}
+                  {s.bio && <p className="soft">{s.bio}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {meals.length > 0 && (
+          <section className="ev-sec">
+            <Head id="food" label="Food & drinks" title="What we're eating" />
+            <div className="ev-grid3">
+              {meals.map((m) => (
+                <div key={m.time + m.title} className="ev-card"><b>{m.title}</b>{m.time && <p className="soft small">{m.time}</p>}{m.body && <p className="soft"><LinkText text={m.body} /></p>}</div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {perks.length > 0 && (
+          <section className="ev-sec">
+            <Head id="perks" label="Perks" title="Perks" />
+            <div className="ev-grid3">
+              {perks.map((p) => (
+                <div key={p.title} className="ev-card"><b>{p.title}</b><p className="soft"><LinkText text={p.body} /></p></div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activities.length > 0 && (
+          <section className="ev-sec">
+            <Head id="activities" label="Sign-ups" title="Sign-ups and forms" />
+            <div className="ev-grid3">
+              {activities.map((a) => (
+                <a key={a.url + a.title} href={a.url} target="_blank" rel="noopener" className="ev-card"><b>{a.title} ↗</b>{a.note && <p className="soft">{a.note}</p>}</a>
+              ))}
             </div>
           </section>
         )}

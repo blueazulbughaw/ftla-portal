@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
-import { STARTER_TYPES, ALL_FEATURES, DEFAULT_FEATURES, type FeatureKey } from "@/lib/features";
+import { STARTER_TYPES, ALL_FEATURES, DEFAULT_FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
 import { HOME_ORG_SLUG, type EventDetails } from "@/lib/data";
 import { copyBuiltins } from "@/lib/builtins";
 import { readSections } from "@/lib/home";
@@ -350,6 +350,10 @@ export async function saveEvent(formData: FormData) {
   const has = (k: string) => formData.has(`d_${k}`);
   const text = (k: string) => String(formData.get(`d_${k}`) ?? "");
   if (formData.has("d_status_field")) Object.assign(details, readStatus(formData));
+  if (formData.has("public_sections_field")) {
+    const picked = formData.getAll("public_sections").map(String);
+    details.publicSections = PUBLIC_SECTIONS.filter((k) => picked.includes(k));
+  }
   if (has("transit")) Object.assign(details, { transit: text("transit") || undefined, carpool: text("carpool") || undefined, rideshare: text("rideshare") || undefined });
   if (has("parking")) details.parking = parseParking(text("parking"));
   if (has("reg_body")) details.registration = { body: text("reg_body") || undefined, steps: parseList(text("reg_steps")) };
