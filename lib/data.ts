@@ -16,7 +16,7 @@ import {
   type Speaker,
   type Hackathon,
 } from "./hub";
-import { ALL_FEATURES, DEFAULT_FEATURES, type FeatureKey } from "./features";
+import { ALL_FEATURES, DEFAULT_FEATURES, DEFAULT_PUBLIC, type FeatureKey } from "./features";
 import type { Theme } from "./themes";
 
 export const HOME_ORG_SLUG = "ftla";
@@ -315,6 +315,9 @@ export async function myOrgs(): Promise<(Org & { my_role: string })[]> {
 }
 
 export const todayLA = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+/** Whether a section is on for the event and ticked to also show on its public page. */
+export const showsPublicly = (e: FullEvent, f: FeatureKey) => e.features.includes(f) && (e.publicSections ?? DEFAULT_PUBLIC).includes(f);
+
 export const isPastEvent = (e: FullEvent) => e.event.date < todayLA();
 export const upcoming = (list: FullEvent[]) => list.filter((e) => !isPastEvent(e)).sort((a, b) => a.event.date.localeCompare(b.event.date));
 export const past = (list: FullEvent[]) => list.filter(isPastEvent).sort((a, b) => b.event.date.localeCompare(a.event.date));

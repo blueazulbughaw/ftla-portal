@@ -19,7 +19,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
     <>
       <Notice ok={ok} error={error} />
       <nav className="chips settings-jump" aria-label="Jump to a section">
-        {[["basics", "Details"], ["about", "About"], ["sections", "Sections"], ["agenda-block", "Agenda"], ["hosts", "Hosts"], ["links", "Slides and links"], ["page", "Event page"], ["survey", "Survey"]].map(([id, label]) => (
+        {[["basics", "Details"], ["about", "About"], ["sections", "Sections"], ["agenda-block", "Agenda"], ["hosts", "Hosts"], ["links", "Slides and links"], ["page", "Hackathon details"], ["survey", "Survey"]].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="chip">{label}</a>
         ))}
       </nav>

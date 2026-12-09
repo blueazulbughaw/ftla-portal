@@ -263,13 +263,9 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
         <RowsField name="d_artifacts" label="Links" addLabel="Add a link" initial={artifactsToText(d.artifacts)} cols={[{ label: "Title", placeholder: "Opening slides" }, { label: "Link", placeholder: "https://docs.google.com/...", type: "url" }, { label: "Short description", placeholder: "From the welcome talk", span: 2 }, { label: "Team only", type: "check", checkValue: "team" }]} />
       </fieldset>
 
-      <fieldset className="block" id="page">
-        <legend className="h3">Event page</legend>
-        <p className="soft small">
-          Fill in any of these to turn the event page into a full participant hub, with quick links, parking maps, tracks,
-          how teams build, rules, demos, judging, worship, slides and giving. Leave a part empty to hide it.
-          The agenda, tracks, food, know before you go and survey come from the sections above.
-        </p>
+      <fieldset className="block hack-only" id="page">
+        <legend className="h3">Hackathon details</legend>
+        <p className="soft small">Extra parts for a hackathon&apos;s event page. Leave a part empty to hide it.</p>
         {(() => {
           const P = pageText(d.page);
           const T = ({ k, label, rows = 4, ph }: { k: string; label: string; rows?: number; ph?: string }) => (
@@ -282,10 +278,9 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
           const I = ({ k, label, ph }: { k: string; label: string; ph?: string }) => <label>{label}<input name={`p_${k}`} defaultValue={P[k]} placeholder={ph} /></label>;
           return (
             <>
-              <details className="page-part" open={Boolean(P.quick_links || P.bring)}>
-                <summary><b>Quick links and what to bring</b></summary>
+              <details className="page-part" open={Boolean(P.quick_links)}>
+                <summary><b>Quick links</b></summary>
                 <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #agenda." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
-                <L k="bring" label="What to bring" add="Add an item" ph="Laptop and charger" />
                 <I k="host_about" label="About the host (page footer)" />
               </details>
               <details className="page-part" open={Boolean(P.parking_maps)}>
