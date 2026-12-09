@@ -63,6 +63,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
 
   /** One section: a card with its switch; Edit opens its settings. */
   const publicNow = d.publicSections ?? DEFAULT_PUBLIC;
+  const PM = pageText(d.page);
   const PublicTick = ({ k }: { k: FeatureKey }) => (
     <label className="inline public-tick">
       <input type="checkbox" name="public_sections" value={k} defaultChecked={publicNow.includes(k)} /> Show on the public event page
@@ -190,6 +191,20 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
 
         <Section k="parking">
           <RowsField name="d_parking" label="Parking options" addLabel="Add a parking option" initial={parkingToText(d.parking)} cols={[{ label: "Lot name", placeholder: "North parking structure" }, { label: "Price", placeholder: "Free", span: 1 }, { label: "Details", placeholder: "Enter on Main St. Take a ticket.", type: "long" }]} />
+                <details className="page-part" open={Boolean(PM.parking_maps)}>
+                  <summary><b>Parking maps</b></summary>
+                  <label>Parking in one line<textarea name="p_parking_intro" rows={2} defaultValue={PM.parking_intro} /></label>
+                  <GroupsField
+                    name="p_parking_maps"
+                    label="Maps"
+                    hint="One card per map. Each map has its lots, and an optional note under it."
+                    initial={PM.parking_maps}
+                    groupName="Map"
+                    head={[{ label: "Tab name", placeholder: "On site · 75 spots" }, { label: "Map picture link", placeholder: "/events/my-event/map.jpg", type: "url" }, { label: "Larger picture link (optional)", placeholder: "/events/my-event/map-large.jpg", type: "url", span: 3 }]}
+                    row={{ name: "Lot", cols: [{ label: "Letter", placeholder: "A", span: 1 }, { label: "Lot name", placeholder: "North lot" }, { label: "Details", placeholder: "Free after 6 PM", span: 2 }, { label: "Walk time", placeholder: "2 min walk", span: 1 }] }}
+                    note={{ label: "Note under the map", placeholder: "Carpool if you can. Spots fill by 9 AM." }}
+                  />
+                </details>
         </Section>
 
 
@@ -229,20 +244,6 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
                   <summary><b>Quick links</b></summary>
                   <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #agenda." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
                   <I k="host_about" label="About the host (page footer)" />
-                </details>
-                <details className="page-part" open={Boolean(P.parking_maps)}>
-                  <summary><b>Parking maps</b></summary>
-                  <T k="parking_intro" label="Parking in one line" rows={2} />
-                  <GroupsField
-                    name="p_parking_maps"
-                    label="Maps"
-                    hint="One card per map. Each map has its lots, and an optional note under it."
-                    initial={P.parking_maps}
-                    groupName="Map"
-                    head={[{ label: "Tab name", placeholder: "On site · 75 spots" }, { label: "Map picture link", placeholder: "/events/my-event/map.jpg", type: "url" }, { label: "Larger picture link (optional)", placeholder: "/events/my-event/map-large.jpg", type: "url", span: 3 }]}
-                    row={{ name: "Lot", cols: [{ label: "Letter", placeholder: "A", span: 1 }, { label: "Lot name", placeholder: "North lot" }, { label: "Details", placeholder: "Free after 6 PM", span: 2 }, { label: "Walk time", placeholder: "2 min walk", span: 1 }] }}
-                    note={{ label: "Note under the map", placeholder: "Carpool if you can. Spots fill by 9 AM." }}
-                  />
                 </details>
                 <details className="page-part" open={Boolean(P.spot_title)}>
                   <summary><b>Partner spotlight</b></summary>

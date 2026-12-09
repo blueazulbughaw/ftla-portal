@@ -6,6 +6,7 @@ import { eventStartIso } from "@/lib/time";
 import { to12 } from "@/lib/hub";
 import { isPastEvent, showsPublicly, todayLA, type FullEvent } from "@/lib/data";
 import LinkText from "@/components/LinkText";
+import ParkingTabs from "@/components/event/ParkingTabs";
 import { getUser, isAdminEmail } from "@/lib/supabase/server";
 import EventRich from "@/components/event/EventRich";
 
@@ -55,6 +56,9 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
       ] as const).filter(([, , body]) => body)
     : [];
   const parking = pub("parking") ? hub.gettingHere.parking ?? [] : [];
+  // Parking maps (set in How to park) show whenever How to park is on and has maps.
+  const parkingMaps = has("parking") ? full.page?.parkingMaps ?? [] : [];
+  const parkingIntro = has("parking") ? full.page?.parkingIntro : undefined;
 
   return (
     <main>
@@ -151,6 +155,15 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
                 />}
               </>
             )}
+          </div>
+        )}
+
+        {(parkingIntro || parkingMaps.length > 0) && (
+          <div className="block" id="parking">
+            <p className="label">Parking</p>
+            <h2 className="h2">Where to park</h2>
+            {parkingIntro && <p>{parkingIntro}</p>}
+            {parkingMaps.length > 0 && <ParkingTabs maps={parkingMaps} />}
           </div>
         )}
 
