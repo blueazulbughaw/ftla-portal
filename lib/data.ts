@@ -156,9 +156,11 @@ function builtIn(e: PortalEvent): FullEvent {
 export function fromRow(r: EventRow): FullEvent {
   const org = r.organizations!;
   // Location (date, time, place) is always on; the rest are switched per event.
-  const features = [...new Set(["location", ...((r.features ?? r.event_types?.features ?? DEFAULT_FEATURES) as FeatureKey[])])] as FeatureKey[];
-  const typeName = r.event_types?.name ?? "Event";
   const d = r.details ?? {};
+  // Know before you go is on whenever it has something in it, even if its old switch was off.
+  const knowOn = (d.onTheDay?.length ?? 0) > 0 || Boolean(d.wifi?.network) ? ["on_the_day"] : [];
+  const features = [...new Set(["location", ...knowOn, ...((r.features ?? r.event_types?.features ?? DEFAULT_FEATURES) as FeatureKey[])])] as FeatureKey[];
+  const typeName = r.event_types?.name ?? "Event";
   const has = (f: FeatureKey) => features.includes(f);
   // A survey built in the admin is answered on the event's own survey page; otherwise an outside link.
   const survey = d.surveyQuestions?.length

@@ -127,11 +127,11 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
-        {regSteps.length > 0 && (
+        {pub("registration") && (
           <div className="block">
             <p className="label">Registration</p>
             {hub.registration.body && <p>{hub.registration.body}</p>}
-            <ul className="bullets">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>
+            {regSteps.length > 0 && <ul className="bullets">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>}
           </div>
         )}
 

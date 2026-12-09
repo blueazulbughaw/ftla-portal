@@ -1361,3 +1361,7 @@ a.notif-card:hover b { text-decoration: underline; }
 /* Hackathon details only show while the Hackathon section is switched on. */
 .event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .hack-only { display: none; }
 body:has(.event-form):not(:has(.event-form input[name="features"][value="hackathon"]:checked)) a[href="#page"] { display: none; }
+
+/* Know before you go: always open at the top of Sections. */
+.event-form .sec-body.always { display: grid; }
+.event-form .know-head { margin: 0 0 8px; }

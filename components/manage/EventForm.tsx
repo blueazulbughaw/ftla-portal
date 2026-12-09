@@ -156,6 +156,28 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
         <input type="hidden" name="features_field" value="1" />
         <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
 
+        {/* Know before you go is always on: it shows in the hub (and on the public page, if ticked) once it has an item. */}
+        <div className="sec" id="on-the-day">
+          <input type="hidden" name="features" value="on_the_day" />
+          <p className="know-head"><b>Know before you go</b><br /><span className="soft small">Parking tips, what to wear or bring, costs and what the day looks like. Shows at the top of the attendee hub once you add an item.</span></p>
+          <div className="sec-body always">
+            <label className="inline">
+              <input type="checkbox" name="public_sections" value="on_the_day" defaultChecked={publicNow.includes("on_the_day")} /> Show on the public event page
+              <span className="soft small hint">Off: only people in the attendee hub see it.</span>
+            </label>
+            <RowsField name="d_on_the_day" label="Items" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
+            <p className="soft small">To add a link inside the details, write [the words](https://the-link).</p>
+            <details>
+              <summary className="small">Wi-Fi (shows in the hub only)</summary>
+              <div className="form two">
+                <label>Wi-Fi network<input name="d_wifi_network" defaultValue={d.wifi?.network} /></label>
+                <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
+              </div>
+              <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
+            </details>
+          </div>
+        </div>
+
         <Section k="registration">
           <label>What to know<textarea name="d_reg_body" rows={2} defaultValue={d.registration?.body} /></label>
           <RowsField name="d_reg_steps" label="Check-in steps" addLabel="Add a step" initial={listToText(d.registration?.steps)} cols={[{ label: "Step", placeholder: "Show your QR code at the front desk" }]} />
@@ -189,15 +211,6 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
           <RowsField name="d_perks" label="Perks" addLabel="Add a perk" initial={pairsToText(d.perks)} cols={[{ label: "Perk", placeholder: "Free T-shirt" }, { label: "Details", placeholder: "Pick it up at check-in", type: "long" }]} />
         </Section>
 
-        <Section k="on_the_day" id="on-the-day">
-          <div className="form two">
-            <label>Wi-Fi network<input name="d_wifi_network" defaultValue={d.wifi?.network} /></label>
-            <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
-          </div>
-          <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
-          <RowsField name="d_on_the_day" label="Know before you go" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
-          <p className="soft small">Shows on the event page and at the top of the attendee hub. To add a link inside the details, write [the words](https://the-link).</p>
-        </Section>
 
         <Section k="activity_forms" id="activities">
           <p className="soft small">Sign-up forms attendees fill in, like a potluck dish list, a gift exchange or a carpool sheet. Make the form in Google Forms, Tally or similar, then paste its link here.</p>

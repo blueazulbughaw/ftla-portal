@@ -162,10 +162,10 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
           </section>
         )}
 
-        {regSteps.length > 0 && (
+        {pub("registration") && (
           <section className="ev-sec">
             <Head id="registration" label="Registration" title="Registration and check-in" lead={hub.registration.body} />
-            <ul className="ev-checks">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>
+            {regSteps.length > 0 && <ul className="ev-checks">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>}
           </section>
         )}
 
