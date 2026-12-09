@@ -100,6 +100,10 @@ export async function hubBasics(nextPath = "/hub") {
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   const supabase = await createClient();
+  // The platform account has no member portal: it works from the Site admin.
+  if (isAdminEmail(user.email)) redirect("/ch-admin");
+  const { data: who } = await supabase.from("profiles").select("roles").eq("id", user.id).maybeSingle();
+  if (((who?.roles as string[] | undefined) ?? []).includes("admin")) redirect("/ch-admin");
   // Everyone in the hub belongs to a community: the home one when they joined none.
   await ensureCommunity(supabase, user);
   const [{ data: profile, error }, { data: memberships }, hubEvents] = await Promise.all([

@@ -103,13 +103,18 @@ export async function checkOrgSlug(raw: string): Promise<{ slug: string; ok: boo
 export async function createOrg(formData: FormData) {
   const { user, supabase } = await signedIn();
   // Starting an organization is for community leaders, set up by a site admin.
-  if (!(await isSiteAdmin())) back("/manage/new", "Only site admins can start an organization. Ask a FaithTech LA admin to set one up for your community.", "error");
+  if (!(await isSiteAdmin())) back("/ch-admin/new", "Only site admins can start an organization. Ask a FaithTech LA admin to set one up for your community.", "error");
   const name = str(formData, "name", 120);
-  if (!name) back("/manage/new", "Give your organization a name.", "error");
+  if (!name) back("/ch-admin/new", "Give your organization a name.", "error");
   const slug = (await slugify(str(formData, "slug", 60) || name)) || `org-${Date.now()}`;
-  if (RESERVED_SLUGS.includes(slug)) back("/manage/new", `"${slug}" is used by the site itself. Pick another web address.`, "error");
+  if (RESERVED_SLUGS.includes(slug)) back("/ch-admin/new", `"${slug}" is used by the site itself. Pick another web address.`, "error");
   const { data: existing } = await supabase.from("organizations").select("id").eq("slug", slug).maybeSingle();
-  if (existing) back("/manage/new", `The web address "${slug}" is already taken by another community. Try another.`, "error");
+  if (existing) back("/ch-admin/new", `The web address "${slug}" is already taken by another community. Try another.`, "error");
+  // The community goes straight to its leader: they must have an account already.
+  const leaderEmail = str(formData, "leader_email", 200).toLowerCase();
+  if (!leaderEmail) back("/ch-admin/new", "Add the community leader's email.", "error");
+  const { data: leader } = await supabase.from("profiles").select("id").ilike("email", leaderEmail).maybeSingle();
+  if (!leader) back("/ch-admin/new", `No account with ${leaderEmail} yet. Ask the leader to sign in to the site once, then try again.`, "error");
   const nonprofit = formData.get("is_nonprofit") === "yes";
   const { data: org, error } = await supabase
     .from("organizations")
@@ -127,11 +132,18 @@ export async function createOrg(formData: FormData) {
     .single();
   if (error || !org) {
     const taken = error?.code === "23505";
-    back("/manage/new", taken ? `The web address "${slug}" is taken. Try another.` : `Couldn't create it: ${error?.message ?? "unknown error"}. Has the database been set up?`, "error");
+    back("/ch-admin/new", taken ? `The web address "${slug}" is taken. Try another.` : `Couldn't create it: ${error?.message ?? "unknown error"}. Has the database been set up?`, "error");
   }
   await supabase.from("event_types").insert(STARTER_TYPES.map((t) => ({ org_id: org.id, name: t.name, features: t.features })));
   await saveLeaderDomain(supabase, org.id, formData);
-  redirect(`/${org.slug}/admin?ok=${encodeURIComponent("Your organization is ready. Add your first event.")}`);
+  // Hand it to the leader, then take the site admin off it: site admins are never community members.
+  const { data: handed, error: handError } = await supabase.rpc("site_set_community_admin", { o: org.id, admin_email: leaderEmail });
+  if (handError || handed !== "ok") {
+    back("/ch-admin", `${name} was created, but ${leaderEmail} couldn't be made its admin${handError ? `: ${handError.message}` : ""}. Use Make admin on its row to try again.`, "error");
+  }
+  await supabase.from("org_members").delete().match({ org_id: org.id, user_id: user.id });
+  revalidatePath("/ch-admin");
+  back("/ch-admin", `${name} is ready. ${leaderEmail} is its admin and can set it up from their admin.`);
 }
 
 export async function updateOrg(formData: FormData) {
@@ -1107,4 +1119,31 @@ export async function setAdminPassword(formData: FormData) {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) back(page, error.message, "error");
   back(page, "Password saved. You can now sign in with your email and this password.");
+}
+
+/** Deletes a community for good, with everything in it. Site admins only; people's accounts stay. */
+export async function deleteCommunity(formData: FormData) {
+  const { supabase } = await signedIn();
+  if (!(await isSiteAdmin())) back("/hub", "Only site admins can delete a community.", "error");
+  const id = str(formData, "org_id", 60);
+  const typed = str(formData, "confirm_name", 120);
+  const { data: org } = await supabase.from("organizations").select("name").eq("id", id).maybeSingle();
+  if (!org) back("/ch-admin", "That community wasn't found.", "error");
+  if (typed.trim().toLowerCase() !== String(org.name).trim().toLowerCase()) back("/ch-admin", `Type the community's name exactly ("${org.name}") to delete it.`, "error");
+  const { error } = await supabase.rpc("delete_community", { o: id });
+  if (error) back("/ch-admin", error.message.includes("Could not find") ? "This needs a database update. Run supabase/updates/2026-12-platform-admin.sql in the Supabase SQL Editor." : error.message, "error");
+  revalidatePath("/ch-admin");
+  back("/ch-admin", `${org.name} was deleted.`);
+}
+
+/** Makes someone a community's admin by email: for a community with no admin left. Site admins only. */
+export async function setCommunityAdmin(formData: FormData) {
+  const { supabase } = await signedIn();
+  if (!(await isSiteAdmin())) back("/hub", "Only site admins can do this.", "error");
+  const email = str(formData, "email", 200);
+  const { data, error } = await supabase.rpc("site_set_community_admin", { o: str(formData, "org_id", 60), admin_email: email });
+  if (error) back("/ch-admin", error.message, "error");
+  if (data === "not_found") back("/ch-admin", `No account with ${email} yet. Ask them to sign in to the site once, then try again.`, "error");
+  revalidatePath("/ch-admin");
+  back("/ch-admin", `${email} is now an admin of that community.`);
 }

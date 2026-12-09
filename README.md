@@ -137,13 +137,13 @@ Files: `app/hub/prayer/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButto
   Members page, with their titles from the Leads page and their profile photos. Nobody types names by hand.
 - **Leaders' email domain** (Community Settings, or when starting a community): with one set, like `faithtech.com`,
   only members signed in with that kind of email can be ticked as Lead and shown as leaders.
-- **Site admin** at `/ch-admin` (site admins only; not linked anywhere, type the address): every community, with a way into each one's admin,
-  all users (find and delete accounts for good), and **My sign-in** to set a password so the platform account can sign in without Google.
-  The platform account belongs to no community and is never added to one automatically.
+- **Site admin** at `/ch-admin` (site admins only; not linked anywhere, type the address). The platform account belongs to no
+  community and has no member hub. It lists every community (counts only), starts a community and hands it to its leader's
+  account, gives a community an admin, deletes a community, finds and deletes users, and sets its own password under **My sign-in**.
+  Only a community's own admins and leads manage the community.
 
 1. Run `supabase/updates/2026-12-leaders-and-users.sql` in the Supabase SQL Editor.
-2. Run `supabase/updates/2026-12-platform-admin.sql`. First check who has the admin role (the query at the top of that file):
-   everyone with it can manage every community.
+2. Run `supabase/updates/2026-12-platform-admin.sql`.
 3. Give the platform account the admin role with the two lines at the end of that file, using its email.
 
 ## Running it on your own computer (optional)

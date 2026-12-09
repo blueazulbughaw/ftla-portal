@@ -29,7 +29,7 @@ export default async function ManageHome({ searchParams }: { searchParams: Promi
             </Link>
           ))}
         </div>
-        {canStart && <p><Link href="/manage/new" className="btn">Start an organization</Link></p>}
+        {canStart && <p><Link href="/ch-admin/new" className="btn">Start an organization</Link></p>}
       </div>
     </div>
   );
