@@ -9,6 +9,7 @@ import RowsField from "./RowsField";
 import GroupsField from "./GroupsField";
 import TagsField from "./TagsField";
 import TimeRangeField from "./TimeRangeField";
+import EntryField from "./EntryField";
 import {
   listToText,
   mealsToText,
@@ -78,6 +79,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
             </div>
             <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place} /></label>
             <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
+            <EntryField name="price" initial={event?.price} />
           </>
         )}
 

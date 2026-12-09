@@ -17,6 +17,23 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
   const has = (f: string) => features.includes(f as never);
   const user = await getUser();
   const admin = isAdminEmail(user?.email);
+  // A cancelled event: only that it was cancelled, and why. Nothing else to read or click.
+  if (event.status === "cancelled") {
+    return (
+      <main className="wrap narrow section stack">
+        <div className="block cancelled-page">
+          <span className="status-flag cancelled">Cancelled</span>
+          <h1 className="h2">{event.title}</h1>
+          <p className="soft">{formatLong(event.date)}</p>
+          <p className="status-banner cancelled" role="status">
+            <b>This event has been cancelled.</b>
+            {event.statusNote && <span> {event.statusNote}</span>}
+          </p>
+          <p><Link href={`/${full.org.slug}`} className="btn">See other {full.org.name} events</Link></p>
+        </div>
+      </main>
+    );
+  }
   // Events with page details get the full participant-hub layout.
   if (full.page) return <EventRich full={full} page={full.page} admin={admin} />;
   const past = isPastEvent(full);
@@ -35,6 +52,15 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
 
   return (
     <main>
+      {/* Postponed or cancelled: said first, above everything else. */}
+      {full.event.status && (
+        <div className="wrap status-wrap">
+          <p className={`status-banner ${full.event.status}`} role="status">
+            <b>{full.event.status === "cancelled" ? "This event has been cancelled." : "This event has been postponed."}</b>
+            {full.event.statusNote && <span> {full.event.statusNote}</span>}
+          </p>
+        </div>
+      )}
       <section className="hero">
         <div className="wrap hero-in">
           <p className="kicker">{full.typeName}</p>

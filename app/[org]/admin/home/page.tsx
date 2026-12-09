@@ -15,7 +15,7 @@ export default async function HomePageEditor({ params, searchParams }: { params:
       <div className="card-head">
         <div>
           <h2 className="h3">Homepage</h2>
-          <p className="soft small">Build your page at <Link href={`/${org.slug}`}>/{org.slug}</Link> from sections. Move them up or down, hide them, or add your own HTML.</p>
+          <p className="soft small">Build your page at <Link href={`/${org.slug}`}>/{org.slug}</Link> from sections. Drag them into order, switch them on or off, and tap one to edit it.</p>
         </div>
         <Link href={`/${org.slug}`} className="btn ghost small">View homepage</Link>
       </div>

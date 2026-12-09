@@ -8,7 +8,7 @@ import { restoreEvent } from "@/app/manage/actions";
 export default async function EventAdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ org: string; id: string }> }) {
   const { org: slug, id } = await params;
   const { supabase, org } = await manageContext(slug);
-  const { data: event } = await supabase.from("events").select("id,slug,title,starts_on,time_text,place,address,published,deleted_at").eq("id", id).eq("org_id", org.id).maybeSingle();
+  const { data: event } = await supabase.from("events").select("id,slug,title,starts_on,time_text,place,address,price,published,deleted_at,status:details->>status,status_note:details->>statusNote").eq("id", id).eq("org_id", org.id).maybeSingle();
   if (!event) notFound();
   return (
     <div className="event-admin">

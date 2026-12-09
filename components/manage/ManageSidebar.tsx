@@ -16,14 +16,14 @@ type Item = { href: string; label: string; icon: AnyIcon; children?: Sub[]; exac
 /**
  * The left menu, the same in the attendee hub and the admin. Two sections, each opened and
  * closed from its heading: My Community Hub (everyone) and Admin hub (the organization's team).
- * The section for the page you're on starts open.
+ * Both sections start open on every page.
  */
 export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs: SideOrg[]; events: SideEvent[]; home: { slug: string; name: string }; siteAdmin?: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const inAdmin = /^\/[^/]+\/admin(\/|$)/.test(path) || path.startsWith("/manage");
-  const [hubOpen, setHubOpen] = useState(!inAdmin);
-  const [adminOpen, setAdminOpen] = useState(inAdmin);
+  // Both sections start open on every page; each can still be closed from its heading.
+  const [hubOpen, setHubOpen] = useState(true);
+  const [adminOpen, setAdminOpen] = useState(true);
 
   // The organization being managed: the one in the address, else the home one, else the first.
   const m = path.match(/^\/([^/]+)\/admin(?:\/events\/([^/]+))?/);
@@ -36,16 +36,10 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
   const hubItems: Item[] = [
     { href: "/hub/profile", label: "My Profile", icon: "user" },
     { href: "/hub/events", label: "My Events", icon: "calendar" },
-    {
-      href: "/hub/contacts",
-      label: "Community",
-      icon: "users",
-      children: [
-        { href: "/hub/contacts", label: "My contacts" },
-        { href: "/hub/directory", label: "Member directory" },
-      ],
-    },
-    { href: "/hub/settings", label: "My Settings", icon: "settings", children: [{ href: "/hub/settings/notifications", label: "Notifications" }] },
+    // My contacts and Member directory are tabs on the Community page, not a sub-menu.
+    { href: "/hub/contacts", label: "Community", icon: "users", also: ["/hub/directory"] },
+    // Notifications is a card on the My Settings page, not a menu item. "also" keeps My Settings highlighted there.
+    { href: "/hub/settings", label: "My Settings", icon: "settings", also: ["/hub/settings/notifications"] },
     { href: "/hub/guide", label: "Hub Guide", icon: "book" },
   ];
 

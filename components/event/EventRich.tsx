@@ -55,6 +55,15 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
 
   return (
     <main className="ev">
+      {/* Postponed or cancelled: said first, above everything else. */}
+      {full.event.status && (
+        <div className="wrap status-wrap">
+          <p className={`status-banner ${full.event.status}`} role="status">
+            <b>{full.event.status === "cancelled" ? "This event has been cancelled." : "This event has been postponed."}</b>
+            {full.event.statusNote && <span> {full.event.statusNote}</span>}
+          </p>
+        </div>
+      )}
       <section className="hero ev-hero">
         <div className="wrap hero-in">
           <p className="ev-brand">
