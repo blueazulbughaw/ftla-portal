@@ -2,6 +2,7 @@ import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
 import SectionCard from "./SectionCard";
 import AutoSave from "./AutoSave";
+import PeoplePicker, { type Member } from "./PeoplePicker";
 import type { AnyIcon } from "@/components/Icon";
 
 /** A picture and a colour for each section, like the Homepage sections editor. */
@@ -51,7 +52,7 @@ export type TeamPerson = { id: string; name: string; role: string };
 // has a switch with its settings right underneath, shown only while the switch is on.
 // Plain CSS (:has) does the showing and hiding, so it works without JavaScript.
 
-export default function EventForm({ org, types, event, team = [], detailsOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; detailsOutside?: boolean }) {
+export default function EventForm({ org, types, event, team = [], members = [], detailsOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; members?: Member[]; detailsOutside?: boolean }) {
   const d: EventDetails = event?.details ?? {};
   const h = d.hackathon;
   // Switched on: what this event saved, else what its type usually has.
@@ -191,8 +192,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
 
         <Section k="parking">
           <RowsField name="d_parking" label="Parking options" addLabel="Add a parking option" initial={parkingToText(d.parking)} cols={[{ label: "Lot name", placeholder: "North parking structure" }, { label: "Price", placeholder: "Free", span: 1 }, { label: "Details", placeholder: "Enter on Main St. Take a ticket.", type: "long" }]} />
-                <details className="page-part" open={Boolean(PM.parking_maps)}>
-                  <summary><b>Parking maps</b></summary>
+                <details className="page-part"><summary><b>Parking maps</b><span className={`pill ${Boolean(PM.parking_maps) ? "" : "soon"}`}>{Boolean(PM.parking_maps) ? "Filled in" : "Empty"}</span></summary>
                   <label>Parking in one line<textarea name="p_parking_intro" rows={2} defaultValue={PM.parking_intro} /></label>
                   <GroupsField
                     name="p_parking_maps"
@@ -240,26 +240,22 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
             const I = ({ k, label, ph }: { k: string; label: string; ph?: string }) => <label>{label}<input name={`p_${k}`} defaultValue={P[k]} placeholder={ph} /></label>;
             return (
               <>
-                <details className="page-part" open={Boolean(P.quick_links)}>
-                  <summary><b>Quick links</b></summary>
+                <details className="page-part"><summary><b>Quick links</b><span className={`pill ${Boolean(P.quick_links) ? "" : "soon"}`}>{Boolean(P.quick_links) ? "Filled in" : "Empty"}</span></summary>
                   <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #agenda." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
                   <I k="host_about" label="About the host (page footer)" />
                 </details>
-                <details className="page-part" open={Boolean(P.spot_title)}>
-                  <summary><b>Partner spotlight</b></summary>
+                <details className="page-part"><summary><b>Partner spotlight</b><span className={`pill ${Boolean(P.spot_title) ? "" : "soon"}`}>{Boolean(P.spot_title) ? "Filled in" : "Empty"}</span></summary>
                   <div className="form two"><I k="spot_eyebrow" label="Small heading" /><I k="spot_title" label="Title" ph="Meet our partner" /></div>
                   <T k="spot_body" label="What they do" rows={2} />
                   <R k="spot_stats" label="Numbers" add="Add a number" cols={[{ label: "Number", placeholder: "17,910", span: 1 }, { label: "What it counts", placeholder: "baptisms" }]} />
                   <div className="form two"><I k="spot_highlight" label="Highlight" /><I k="spot_note" label="Source note" /></div>
                 </details>
-                <details className="page-part" open={Boolean(P.track_intro || P.good)}>
-                  <summary><b>Tracks: intro and what good looks like</b></summary>
+                <details className="page-part"><summary><b>Tracks: intro and what good looks like</b><span className={`pill ${Boolean(P.track_intro || P.good) ? "" : "soon"}`}>{Boolean(P.track_intro || P.good) ? "Filled in" : "Empty"}</span></summary>
                   <T k="track_intro" label="Intro above the tracks" rows={2} />
                   <div className="form two"><I k="good_title" label="Heading" ph="What good looks like" /><I k="good_note" label="Note" /></div>
                   <R k="good" label="Marks of a strong solution" add="Add a mark" cols={[{ label: "Title", placeholder: "Solves a real problem" }, { label: "Short explanation", placeholder: "Someone at a church asked for it", type: "long" }]} />
                 </details>
-                <details className="page-part" open={Boolean(P.phases)}>
-                  <summary><b>How teams build</b></summary>
+                <details className="page-part"><summary><b>How teams build</b><span className={`pill ${Boolean(P.phases) ? "" : "soon"}`}>{Boolean(P.phases) ? "Filled in" : "Empty"}</span></summary>
                   <div className="form two"><I k="process_title" label="Title" ph="How we build" /><I k="process_eyebrow" label="Small heading" ph="The Create Cycle" /></div>
                   <T k="process_body" label="Intro" rows={2} />
                   <GroupsField
@@ -275,40 +271,34 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
                   <div className="form two"><I k="template_label" label="Template heading" /><I k="template_text" label="Template" /></div>
                   <R k="team_tips" label="Team tips" add="Add a tip" cols={[{ label: "Tip", placeholder: "Pick a scribe" }, { label: "Why", placeholder: "Someone keeps notes for the demo", type: "long" }]} />
                 </details>
-                <details className="page-part" open={Boolean(P.rules2)}>
-                  <summary><b>Build rules</b></summary>
+                <details className="page-part"><summary><b>Build rules</b><span className={`pill ${Boolean(P.rules2) ? "" : "soon"}`}>{Boolean(P.rules2) ? "Filled in" : "Empty"}</span></summary>
                   <R k="rules2" label="Rules" add="Add a rule" cols={[{ label: "Rule", placeholder: "Start from scratch" }, { label: "Short explanation", placeholder: "Ideas are fine; code is written today" }, { label: "Highlight", type: "check", checkValue: "key" }]} />
                   <T k="rules_note" label="Note under the rules" rows={2} />
                 </details>
-                <details className="page-part" open={Boolean(P.demo_steps || P.submit_items)}>
-                  <summary><b>Submitting and demos</b></summary>
+                <details className="page-part"><summary><b>Submitting and demos</b><span className={`pill ${Boolean(P.demo_steps || P.submit_items) ? "" : "soon"}`}>{Boolean(P.demo_steps || P.submit_items) ? "Filled in" : "Empty"}</span></summary>
                   <div className="form two"><I k="submit_title" label="Submit heading" /><I k="submit_body" label="Submit note" /></div>
                   <L k="submit_items" label="What to submit" add="Add an item" ph="A 2-minute demo video" />
                   <div className="form two"><I k="demo_title" label="Demo heading" /><I k="demo_body" label="Demo intro" /></div>
                   <R k="demo_steps" label="Demo steps" add="Add a step" cols={[{ label: "Time", placeholder: "0:00 to 0:30", span: 1 }, { label: "Step", placeholder: "The problem" }, { label: "What to show", placeholder: "Who it helps and why", span: 2 }, { label: "Highlight", type: "check", checkValue: "key" }]} />
                   <L k="demo_tips" label="Demo tips" add="Add a tip" ph="Show it working, don't describe it" />
                 </details>
-                <details className="page-part" open={Boolean(P.criteria || P.honors)}>
-                  <summary><b>Judging, honors and mentors</b></summary>
+                <details className="page-part"><summary><b>Judging, honors and mentors</b><span className={`pill ${Boolean(P.criteria || P.honors) ? "" : "soon"}`}>{Boolean(P.criteria || P.honors) ? "Filled in" : "Empty"}</span></summary>
                   <T k="judging_body" label="How scoring works" rows={2} />
                   <R k="criteria" label="Criteria" add="Add a criterion" cols={[{ label: "Criterion", placeholder: "Impact" }, { label: "The question", placeholder: "Does it help a real person?" }, { label: "Scores a 5 when", placeholder: "A church could use it next week", span: 3 }]} />
                   <R k="honors" label="Honors" add="Add an honor" cols={[{ label: "Label", placeholder: "Top honor", span: 1 }, { label: "Honor name", placeholder: "Kingdom Impact" }, { label: "What it means", placeholder: "The project most likely to serve the church", type: "long" }]} />
                   <I k="prize" label="Prizes" />
                   <I k="people_title" label="Mentors heading" ph="Mentors and judges" />
                   <L k="people_points" label="What mentors do" add="Add a point" ph="Help teams get unstuck" />
-                  <R k="people" label="Mentors and judges" add="Add a person" cols={[{ label: "Name", placeholder: "Jane Doe" }, { label: "Role", placeholder: "Mentor · Product design" }]} />
+                  <PeoplePicker name="p_people" members={members} initial={P.people} />
                 </details>
-                <details className="page-part" open={Boolean(P.songs)}>
-                  <summary><b>Worship</b></summary>
+                <details className="page-part"><summary><b>Worship</b><span className={`pill ${Boolean(P.songs) ? "" : "soon"}`}>{Boolean(P.songs) ? "Filled in" : "Empty"}</span></summary>
                   <div className="form two"><I k="worship_time" label="Time" ph="9:15 AM" /><I k="worship_body" label="Note" /></div>
                   <R k="songs" label="Songs" add="Add a song" cols={[{ label: "Song", placeholder: "Way Maker" }, { label: "Artist", placeholder: "Sinach" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
                 </details>
-                <details className="page-part" open={Boolean(P.slides)}>
-                  <summary><b>Slides</b></summary>
+                <details className="page-part"><summary><b>Slides</b><span className={`pill ${Boolean(P.slides) ? "" : "soon"}`}>{Boolean(P.slides) ? "Filled in" : "Empty"}</span></summary>
                   <R k="slides" label="Slides, in order" add="Add a slide" cols={[{ label: "Title", placeholder: "Welcome" }, { label: "Picture link", placeholder: "/events/my-event/slide-1.jpg", type: "url" }, { label: "Section", placeholder: "Opening", span: 1 }]} />
                 </details>
-                <details className="page-part" open={Boolean(P.give_levels || P.next)}>
-                  <summary><b>Giving and what comes next</b></summary>
+                <details className="page-part"><summary><b>Giving and what comes next</b><span className={`pill ${Boolean(P.give_levels || P.next) ? "" : "soon"}`}>{Boolean(P.give_levels || P.next) ? "Filled in" : "Empty"}</span></summary>
                   <div className="form two"><I k="give_eyebrow" label="Small heading" /><I k="give_title" label="Title" /></div>
                   <I k="give_body" label="Note" />
                   <I k="give_url" label="Give link" ph="https://..." />

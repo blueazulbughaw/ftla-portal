@@ -1381,3 +1381,24 @@ a.notif-card:hover b { text-decoration: underline; }
 .autosave.error { color: #b42318; }
 .event-form .hack-details { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .event-form .hack-details > .label { margin: 0; }
+
+/* Hackathon details parts as folded cards with a Filled in / Empty tag. */
+.event-form .page-part { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.event-form .page-part > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.event-form .page-part > summary::-webkit-details-marker { display: none; }
+.event-form .page-part > summary::after { content: "Edit"; font-size: 13px; font-weight: 600; color: var(--fg-soft); }
+.event-form .page-part[open] > summary::after { content: "Close"; }
+.event-form .page-part > summary .pill { margin-left: auto; }
+.event-form .page-part[open] { border-color: var(--btn); }
+.event-form .page-part[open] > :not(summary) { margin: 0 14px 14px; }
+.ev-map { width: 100%; min-height: 260px; border: 0; border-radius: var(--radius); }
+/* Mentors and judges picker */
+.people-picker { display: grid; gap: 8px; }
+.pp-search { display: grid; gap: 4px; font-weight: 400; }
+.pp-results, .pp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pp-add { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; text-align: left; }
+.pp-add:hover { border-color: var(--btn); }
+.pp-plus { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--fg-soft); }
+.pp-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.4fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
+.pp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .pp-list li { grid-template-columns: auto minmax(0, 1fr) auto; } .pp-list li input { grid-column: 1 / -1; } }

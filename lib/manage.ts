@@ -55,3 +55,12 @@ export async function orgTeam(supabase: Awaited<ReturnType<typeof createClient>>
     .filter((p) => p.role !== "member")
     .map((p) => ({ id: p.user_id, name: p.display_name || (p.email ?? "").split("@")[0], role: p.role }));
 }
+
+/** Everyone in a community (members and team), for pickers like mentors and judges. */
+export async function orgMembers(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
+  const { data } = await supabase.rpc("org_people", { o: orgId });
+  return ((data ?? []) as { user_id: string; display_name: string | null; email: string | null }[])
+    .map((p) => ({ id: p.user_id, name: p.display_name || (p.email ?? "").split("@")[0] }))
+    .filter((p) => p.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
