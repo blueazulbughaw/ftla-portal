@@ -26,6 +26,9 @@ export type Profile = {
   headline?: string | null;
   skills?: string[];
   interests?: string[];
+  /** Sign-up questions, answered the first time they sign in. */
+  region?: string | null;
+  heard_from?: string | null;
 };
 
 /**
@@ -107,7 +110,7 @@ export async function hubBasics(nextPath = "/hub") {
   const siteAdmin = roles.includes("admin") || isAdminEmail(user.email);
   // The organization they joined, else the one running the hub's events, else FaithTech LA.
   const home = mine[0]?.organizations ?? (hubEvents[0] ? { slug: hubEvents[0].org.slug, name: hubEvents[0].org.name } : { slug: HOME_ORG_SLUG, name: "FaithTech LA" });
-  const adminHref = teamOrgs.length === 1 ? `/${teamOrgs[0].slug}/admin` : teamOrgs.length > 1 ? "/manage" : siteAdmin ? "/hub/admin" : null;
+  const adminHref = teamOrgs.length === 1 ? `/${teamOrgs[0].slug}/admin` : teamOrgs.length > 1 ? "/manage" : siteAdmin ? "/manage" : null;
   return {
     user,
     supabase,

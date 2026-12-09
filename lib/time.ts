@@ -7,6 +7,21 @@ export function laLocalToIso(local: string): string {
   return new Date(asUtc.getTime() + offset * 3600_000).toISOString();
 }
 
+/**
+ * When an event starts, as an ISO timestamp. Takes the first time in its time text
+ * ("6:30 PM - 9:00 PM" -> 6:30 PM) and falls back to the start of the day.
+ */
+export function eventStartIso(date: string, timeText?: string): string {
+  const m = (timeText ?? "").match(/(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?/i);
+  let hh = 0;
+  let mm = 0;
+  if (m) {
+    hh = Number(m[1]) % 12 + (m[3].toLowerCase() === "p" ? 12 : 0);
+    mm = Number(m[2] ?? 0);
+  }
+  return laLocalToIso(`${date}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`);
+}
+
 /** An ISO time as the value an <input type="datetime-local"> wants, in LA time. */
 export function laInput(iso: string): string {
   const p = Object.fromEntries(

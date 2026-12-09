@@ -156,8 +156,8 @@ export const PLAN_TOOLS: PlanTool[] = [
   },
   {
     key: "people",
-    label: "Roles and helpers",
-    help: "Volunteers, mentors, judges and day-of roles: who covers registration, food, hosting, photos, AV and prayer.",
+    label: "Volunteers",
+    help: "Volunteers, mentors, judges and day-of roles. Who covers registration, food, hosting, photos, AV and prayer.",
     groupBy: "role",
     fields: [
       { key: "role", label: "Role", type: "select", options: ["Organizer", "Registration", "Food", "Hosting", "Photos and video", "Tech and AV", "Setup and teardown", "Worship", "Prayer", "Mentor", "Judge", "Speaker", "Other"] },

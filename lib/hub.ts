@@ -64,7 +64,8 @@ export type Speaker = { name: string; title?: string; bio?: string; url?: string
 export type Hackathon = {
   theme?: string;
   teamSize?: string;
-  tracks: { name: string; body: string }[];
+  /** short is a few words for the label, url a link to the brief. */
+  tracks: { name: string; body: string; short?: string; url?: string }[];
   rules?: string[];
   judging?: string[];
   submissionUrl?: string;

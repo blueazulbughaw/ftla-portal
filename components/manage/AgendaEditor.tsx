@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import type { Session, Speaker } from "@/lib/hub";
 
 type Row = Session & { speakers: string[] };
@@ -31,24 +31,89 @@ function TimeSelect({ value, onChange, label }: { value: string; onChange: (v: s
   );
 }
 
-// The event's speakers and agenda, edited together so the agenda's speaker
-// dropdown always matches the speaker list. Drag items (or use the arrows) to
-// reorder; items can overlap. Everything goes into two hidden fields on save.
-export default function AgendaEditor({
-  initial,
-  initialSpeakers,
-  kinds,
-  speakerKinds,
-}: {
-  initial: Session[];
-  initialSpeakers: Speaker[];
-  kinds: string[];
+type Store = {
+  speakers: Speaker[];
+  setSpeakers: React.Dispatch<React.SetStateAction<Speaker[]>>;
+  rows: Row[];
+  setRows: React.Dispatch<React.SetStateAction<Row[]>>;
   speakerKinds: string[];
-}) {
+};
+const Ctx = createContext<Store | null>(null);
+const useStore = () => {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("AgendaEditor and SpeakersEditor go inside AgendaProvider");
+  return s;
+};
+
+/**
+ * Holds the event's speakers and agenda for the form. The Speakers and Agenda sections are
+ * edited separately, but share this list, so an agenda item's speaker dropdown always matches
+ * the Speakers section. Everything goes into two hidden fields on save.
+ */
+export function AgendaProvider({ initial, initialSpeakers, speakerKinds, children }: { initial: Session[]; initialSpeakers: Speaker[]; speakerKinds: string[]; children: React.ReactNode }) {
   const [speakers, setSpeakers] = useState<Speaker[]>(initialSpeakers);
   const [rows, setRows] = useState<Row[]>(() =>
     initial.map((s) => ({ ...s, speakers: s.speakers ?? (s.speaker ? s.speaker.split(/\s*,\s*/).filter(Boolean) : []) })),
   );
+  const savedSessions = JSON.stringify(
+    rows
+      .filter((r) => r.title.trim() || r.start)
+      .map((r) => ({
+        id: r.id,
+        start: r.start,
+        end: r.end,
+        title: r.title.trim() || "Session",
+        kind: r.kind,
+        room: r.room?.trim() || undefined,
+        description: r.description?.trim() || undefined,
+        speakers: speakerKinds.includes(r.kind) && r.speakers.length ? r.speakers : undefined,
+      })),
+  );
+  const savedSpeakers = JSON.stringify(speakers.filter((s) => s.name.trim()));
+  return (
+    <Ctx.Provider value={{ speakers, setSpeakers, rows, setRows, speakerKinds }}>
+      <input type="hidden" name="d_speakers_json" value={savedSpeakers} />
+      <input type="hidden" name="d_sessions_json" value={savedSessions} />
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+/** The Speakers section: names, titles, links and bios. */
+export function SpeakersEditor() {
+  const { speakers, setSpeakers, setRows } = useStore();
+  const setSpeaker = (i: number, patch: Partial<Speaker>) => {
+    const old = speakers[i]?.name ?? "";
+    setSpeakers((sp) => sp.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+    // Renaming a speaker updates the agenda items they are on.
+    if (patch.name !== undefined && old && patch.name !== old)
+      setRows((rs) => rs.map((r) => ({ ...r, speakers: r.speakers.map((n) => (n === old ? patch.name! : n)) })));
+  };
+  const removeSpeaker = (i: number) => {
+    const name = speakers[i]?.name;
+    setSpeakers((sp) => sp.filter((_, j) => j !== i));
+    setRows((rs) => rs.map((r) => ({ ...r, speakers: r.speakers.filter((n) => n !== name) })));
+  };
+  return (
+    <div className="agenda-editor">
+      {speakers.length === 0 && <p className="soft small">No speakers yet. Add them here; with Agenda on, you can then put them on agenda items.</p>}
+      {speakers.map((sp, i) => (
+        <div key={i} className="speaker-row">
+          <label>Name<input value={sp.name} maxLength={120} onChange={(e) => setSpeaker(i, { name: e.target.value })} /></label>
+          <label>Title or company<input value={sp.title ?? ""} maxLength={160} onChange={(e) => setSpeaker(i, { title: e.target.value })} /></label>
+          <label>Link<input value={sp.url ?? ""} maxLength={300} placeholder="https://" onChange={(e) => setSpeaker(i, { url: e.target.value })} /></label>
+          <label className="wide">Short bio<textarea rows={2} value={sp.bio ?? ""} maxLength={1000} onChange={(e) => setSpeaker(i, { bio: e.target.value })} /></label>
+          <div className="row"><span className="grow" /><button type="button" className="btn ghost small" onClick={() => removeSpeaker(i)}>Remove speaker</button></div>
+        </div>
+      ))}
+      <p><button type="button" className="btn ghost small" onClick={() => setSpeakers([...speakers, { name: "" }])}>+ Add speaker</button></p>
+    </div>
+  );
+}
+
+/** The Agenda section: drag items (or use the arrows) to reorder; items can overlap. */
+export default function AgendaEditor({ kinds }: { kinds: string[] }) {
+  const { speakers, rows, setRows, speakerKinds } = useStore();
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   // Only the ⠿ handle starts a drag, so selecting text in a box still works.
@@ -70,19 +135,6 @@ export default function AgendaEditor({
     setRows([...rows, { id: newId(), start: last?.end || "09:00", end: "", title: "", kind: kindList[0] ?? "talk", speakers: [] }]);
   };
 
-  const setSpeaker = (i: number, patch: Partial<Speaker>) => {
-    const old = speakers[i]?.name ?? "";
-    setSpeakers((sp) => sp.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-    // Renaming a speaker updates the agenda items they are on.
-    if (patch.name !== undefined && old && patch.name !== old)
-      setRows((rs) => rs.map((r) => ({ ...r, speakers: r.speakers.map((n) => (n === old ? patch.name! : n)) })));
-  };
-  const removeSpeaker = (i: number) => {
-    const name = speakers[i]?.name;
-    setSpeakers((sp) => sp.filter((_, j) => j !== i));
-    setRows((rs) => rs.map((r) => ({ ...r, speakers: r.speakers.filter((n) => n !== name) })));
-  };
-
   const overlaps = (i: number) => {
     const a = rows[i];
     if (!a.start) return [];
@@ -94,41 +146,9 @@ export default function AgendaEditor({
     });
   };
 
-  const savedSessions = JSON.stringify(
-    rows
-      .filter((r) => r.title.trim() || r.start)
-      .map((r) => ({
-        id: r.id,
-        start: r.start,
-        end: r.end,
-        title: r.title.trim() || "Session",
-        kind: r.kind,
-        room: r.room?.trim() || undefined,
-        description: r.description?.trim() || undefined,
-        speakers: speakerKinds.includes(r.kind) && r.speakers.length ? r.speakers : undefined,
-      })),
-  );
-  const savedSpeakers = JSON.stringify(speakers.filter((s) => s.name.trim()));
-
   return (
     <div className="agenda-editor">
-      <input type="hidden" name="d_speakers_json" value={savedSpeakers} />
-      <input type="hidden" name="d_sessions_json" value={savedSessions} />
-
-      <div className="label-like"><b>Speakers for this event</b></div>
-      {speakers.length === 0 && <p className="soft small">No speakers yet. Add them here, then pick them on agenda items.</p>}
-      {speakers.map((sp, i) => (
-        <div key={i} className="speaker-row">
-          <label>Name<input value={sp.name} maxLength={120} onChange={(e) => setSpeaker(i, { name: e.target.value })} /></label>
-          <label>Title or company<input value={sp.title ?? ""} maxLength={160} onChange={(e) => setSpeaker(i, { title: e.target.value })} /></label>
-          <label>Link<input value={sp.url ?? ""} maxLength={300} placeholder="https://" onChange={(e) => setSpeaker(i, { url: e.target.value })} /></label>
-          <label className="wide">Short bio<textarea rows={2} value={sp.bio ?? ""} maxLength={1000} onChange={(e) => setSpeaker(i, { bio: e.target.value })} /></label>
-          <div className="row"><span className="grow" /><button type="button" className="btn ghost small" onClick={() => removeSpeaker(i)}>Remove speaker</button></div>
-        </div>
-      ))}
-      <p><button type="button" className="btn ghost small" onClick={() => setSpeakers([...speakers, { name: "" }])}>+ Add speaker</button></p>
-
-      <div className="label-like"><b>Agenda</b> <span className="soft small">Drag to reorder. Items can overlap, like two workshops in different rooms.</span></div>
+      <p className="soft small">Drag to reorder. Items can overlap, like two workshops in different rooms.</p>
       {rows.length === 0 && <p className="soft small">No agenda items yet.</p>}
       {rows.map((r, i) => {
         const same = overlaps(i);
@@ -195,7 +215,7 @@ export default function AgendaEditor({
                     aria-label="Add a speaker"
                     disabled={left.length === 0}
                   >
-                    <option value="">{names.length === 0 ? "Add speakers above first" : left.length ? "+ Add a speaker" : "Everyone is added"}</option>
+                    <option value="">{names.length === 0 ? "Add people in the Speakers section first" : left.length ? "+ Add a speaker" : "Everyone is added"}</option>
                     {left.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
