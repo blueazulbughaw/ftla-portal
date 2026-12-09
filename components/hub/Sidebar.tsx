@@ -34,18 +34,21 @@ export default function Sidebar({
     ...(features.includes("agenda")
       ? [{ href: "/hub/agenda", label: "Agenda", icon: "calendar" as const, children: [{ href: "/hub/schedule", label: "My Schedule" }] }]
       : []),
-    {
-      href: `/hub/experience/${expTabs[0]?.slug ?? "registration"}`,
-      label: "Event Experience",
-      icon: "pin",
-      children: expTabs.map((t) => ({ href: `/hub/experience/${t.slug}`, label: t.label })),
-    },
+    ...(expTabs.length
+      ? [{
+          href: `/hub/experience/${expTabs[0].slug}`,
+          label: "Event Experience",
+          icon: "pin" as const,
+          children: expTabs.map((t) => ({ href: `/hub/experience/${t.slug}`, label: t.label })),
+        }]
+      : []),
     {
       href: "/hub/community",
       label: "Community",
       icon: "users",
       children: [
-        { href: "/hub/contacts", label: "My contacts" },
+        // Connect cards: saving the people you meet. Event types can switch this off.
+        ...(features.includes("connect_cards") ? [{ href: "/hub/contacts", label: "My contacts" }] : []),
         { href: "/hub/directory", label: "Member directory" },
         { href: "/hub/community", label: "Community groups" },
       ],

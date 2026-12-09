@@ -11,6 +11,7 @@ import {
   pairsToText,
   parkingToText,
   artifactsToText,
+  activitiesToText,
 } from "@/lib/details-format";
 
 type Type = { id: string; name: string; features: FeatureKey[] };
@@ -135,6 +136,19 @@ export default function EventForm({ org, types, event }: { org: Org; types: Type
         </div>
         <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
         <label>Day-of checklist and notes<textarea name="d_on_the_day" rows={5} defaultValue={pairsToText(d.onTheDay)} /><Hint f={FORMATS.onTheDay} /></label>
+      </fieldset>
+
+      <fieldset className="block feat f-activity_forms" id="activities">
+        <legend className="h3">{label("activity_forms")}</legend>
+        <p className="soft small">Sign-up forms attendees fill in, like a potluck dish list, a gift exchange or a carpool sheet. Make the form in Google Forms, Tally or similar, then paste its link here. Each one shows in the attendee hub checklist, on its Activities tab, and on the public page.</p>
+        <label>Forms<textarea name="d_activities" rows={4} defaultValue={activitiesToText(d.activities)} placeholder="Potluck dish sign-up | https://forms.gle/... | Bring enough for 6 people" /><Hint f={FORMATS.activities} /></label>
+      </fieldset>
+
+      <fieldset className="block feat f-announcements f-connect_cards">
+        <legend className="h3">Announcements and connect cards</legend>
+        <p className="soft small">
+          Nothing to fill in here. Post updates on this event&apos;s <strong>Announcements</strong> tab (save the event first). Connect cards come from each attendee&apos;s profile in the hub, where they pick what to share on their QR card.
+        </p>
       </fieldset>
 
       <fieldset className="block" id="links">
