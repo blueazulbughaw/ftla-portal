@@ -43,6 +43,9 @@ export type Org = {
 
 /** What a database event keeps in its `details` column. Each feature reads its own part. */
 export type EventDetails = {
+  /** Postponed or cancelled, set in the event's Details card. Empty means it happens as planned. */
+  status?: "postponed" | "cancelled";
+  statusNote?: string;
   transit?: string;
   carpool?: string;
   rideshare?: string;
@@ -162,6 +165,8 @@ export function fromRow(r: EventRow): FullEvent {
     title: r.title,
     date: r.starts_on,
     time: r.time_text,
+    status: d.status,
+    statusNote: d.statusNote,
     category: slugWord(typeName),
     label: typeName,
     price: r.price ?? undefined,

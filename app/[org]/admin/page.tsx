@@ -5,12 +5,12 @@ import { manageContext } from "@/lib/manage";
 import { HOME_ORG_SLUG } from "@/lib/data";
 import { formatLong, monthDay } from "@/lib/events";
 
-type Row = { id: string; slug: string; title: string; starts_on: string; published: boolean; deleted_at: string | null; event_types: { name: string } | null };
+type Row = { id: string; slug: string; title: string; starts_on: string; published: boolean; deleted_at: string | null; event_types: { name: string } | null; status?: string | null };
 
 export default async function OrgEvents({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const [{ org: slug }, { ok, error }] = await Promise.all([params, searchParams]);
   const { supabase, org } = await manageContext(slug);
-  const { data } = await supabase.from("events").select("id,slug,title,starts_on,published,deleted_at,event_types(name)").eq("org_id", org.id).order("starts_on", { ascending: false });
+  const { data } = await supabase.from("events").select("id,slug,title,starts_on,published,deleted_at,event_types(name),status:details->>status").eq("org_id", org.id).order("starts_on", { ascending: false });
   const all = (data ?? []) as unknown as Row[];
   const events = all.filter((e) => !e.deleted_at);
   const trash = all.filter((e) => e.deleted_at);
@@ -27,7 +27,11 @@ export default async function OrgEvents({ params, searchParams }: { params: Prom
           <span className="admin-card-body">
             <b>{e.title}</b>
             <span className="soft small">{formatLong(e.starts_on)}{e.event_types?.name ? ` · ${e.event_types.name}` : ""}</span>
-            <span><span className={`pill small ${e.published ? "" : "soon"}`}>{e.published ? "Published" : "Draft"}</span></span>
+            <span>
+              <span className={`pill small ${e.published ? "" : "soon"}`}>{e.published ? "Published" : "Draft"}</span>{" "}
+              {e.status === "cancelled" && <span className="status-flag cancelled">Cancelled</span>}
+              {e.status === "postponed" && <span className="status-flag postponed">Postponed</span>}
+            </span>
           </span>
         </Link>
         <div className="row admin-card-actions">

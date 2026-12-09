@@ -34,16 +34,28 @@ function EventGrid({ title, list }: { title: string; list: FullEvent[] }) {
     <section>
       <h2 className="h3">{title}</h2>
       <div className="event-list">
-        {list.map((e) => (
+        {list.map((e) =>
+          // Cancelled: the name, date and why, with no link into an event that isn't happening.
+          e.event.status === "cancelled" ? (
+            <div key={e.key} className="tile is-cancelled">
+              <span className="card-ico"><Icon name="calendar" /></span>
+              <div>
+                <b><span className="status-flag cancelled">Cancelled</span> {e.event.title}</b>
+                <p className="soft small">{formatLong(e.event.date)}</p>
+                {e.event.statusNote && <p className="status-note small">{e.event.statusNote}</p>}
+              </div>
+            </div>
+          ) : (
           <Link key={e.key} href={`/hub/events/${e.key}`} className="tile">
             <span className="card-ico"><Icon name="calendar" /></span>
             <div>
-              <b>{e.event.title}</b>
+              <b>{e.event.status === "postponed" && <span className="status-flag postponed">Postponed</span>} {e.event.title}</b>
               <p className="soft small">{formatLong(e.event.date)}{e.event.place ? ` · ${e.event.place}` : ""}</p>
             </div>
             <Icon name="arrow" size={16} />
           </Link>
-        ))}
+          ),
+        )}
       </div>
     </section>
   );

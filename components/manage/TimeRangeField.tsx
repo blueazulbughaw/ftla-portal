@@ -28,15 +28,15 @@ export default function TimeRangeField({ name, initial, form }: { name: string; 
   const text = start ? (end ? `${to12(start)} to ${to12(end)}` : to12(start)) : keep;
   return (
     <fieldset className="time-range">
-      <legend>Time</legend>
+      <legend className="sr-only">Time</legend>
       <input type="hidden" name={name} value={text} form={form} />
       <label>
-        Starts
+        Start time
         <input type="time" form={form} value={start} onChange={(e) => setStart(e.target.value)} />
       </label>
       <span className="time-range-to" aria-hidden="true">to</span>
       <label>
-        Ends
+        End time
         <input type="time" form={form} value={end} onChange={(e) => setEnd(e.target.value)} />
       </label>
       {keep && !start && <span className="soft small hint">Now saved as “{keep}”. Pick a time to replace it.</span>}

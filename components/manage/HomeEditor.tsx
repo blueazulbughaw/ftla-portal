@@ -1,103 +1,188 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Icon, { type AnyIcon } from "@/components/Icon";
 import { SECTION_TYPES, typeName, type Section, type SectionItem, type SectionType } from "@/lib/home";
 
 const newId = (t: string) => `${t}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
-// Items are edited one per line as "Title | Details | Link", like the event form.
-const itemsToText = (items: SectionItem[] = []) => items.map((x) => [x.title, x.body ?? "", x.url ?? ""].join(" | ").replace(/( \| )+$/, "")).join("\n");
-const textToItems = (t: string): SectionItem[] =>
-  t.split(/\r?\n/).map((l) => l.split("|").map((p) => p.trim())).filter((p) => p[0]).map(([title, body = "", url = ""]) => ({ title, body: body || undefined, url: url || undefined }));
-
-const ITEM_HINT: Partial<Record<SectionType, string>> = {
-  cards: "One card per line: Title | Details",
-  links: "One link per line: Title | Short description | https://...",
-  people: "One person per line: Name | Role",
+/** A picture and a colour for each kind of section, so the list reads at a glance. */
+const LOOK: Record<SectionType, { icon: AnyIcon; tint: string }> = {
+  hero: { icon: "megaphone", tint: "t-hero" },
+  events: { icon: "calendar", tint: "t-events" },
+  text: { icon: "book", tint: "t-text" },
+  cards: { icon: "grid", tint: "t-cards" },
+  links: { icon: "external", tint: "t-links" },
+  people: { icon: "users", tint: "t-people" },
+  donate: { icon: "gift", tint: "t-donate" },
+  html: { icon: "laptop", tint: "t-html" },
 };
 
-// The homepage builder: every section can be edited, hidden, removed or moved.
-export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; orgSlug: string }) {
-  const [rows, setRows] = useState<(Section & { itemsText?: string })[]>(() => initial.map((s) => ({ ...s, itemsText: itemsToText(s.items) })));
-  const [adding, setAdding] = useState<SectionType>("text");
+/** What each item column is called, for sections that have a list of items. */
+const ITEM_COLS: Partial<Record<SectionType, { title: string; body?: string; url?: string; add: string }>> = {
+  cards: { title: "Card title", body: "Details", add: "Add a card" },
+  links: { title: "Button text", body: "Short description", url: "Link", add: "Add a link" },
+  people: { title: "Name", body: "Role", add: "Add a person" },
+};
 
-  const update = (i: number, patch: Partial<Section & { itemsText?: string }>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const move = (i: number, d: number) =>
+type Row = Section & { open?: boolean };
+
+/** The items of a Cards, Links or Team section: one row per item, with boxes instead of "a | b | c" lines. */
+function Items({ type, items, onChange }: { type: SectionType; items: SectionItem[]; onChange: (v: SectionItem[]) => void }) {
+  const c = ITEM_COLS[type]!;
+  const set = (i: number, p: Partial<SectionItem>) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  return (
+    <div className="he-items">
+      {items.map((it, i) => (
+        <div key={i} className="he-item">
+          <span className="he-item-n">{i + 1}</span>
+          <div className="he-item-fields">
+            <label>{c.title}<input value={it.title} maxLength={160} onChange={(e) => set(i, { title: e.target.value })} /></label>
+            {c.body && <label>{c.body}<input value={it.body ?? ""} maxLength={400} onChange={(e) => set(i, { body: e.target.value || undefined })} /></label>}
+            {c.url && <label>{c.url}<input type="url" value={it.url ?? ""} placeholder="https://" maxLength={500} onChange={(e) => set(i, { url: e.target.value || undefined })} /></label>}
+          </div>
+          <button type="button" className="icon-btn" aria-label={`Remove item ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      <button type="button" className="btn small ghost-plain" onClick={() => onChange([...items, { title: "" }])}>+ {c.add}</button>
+    </div>
+  );
+}
+
+/**
+ * The homepage builder. Each section is a card: drag it by its handle (or use the arrows) to move it,
+ * switch it on or off, open it to edit, or remove it. New sections are picked from a gallery.
+ */
+export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; orgSlug: string }) {
+  const [rows, setRows] = useState<Row[]>(initial);
+  const [picking, setPicking] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+
+  const update = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const moveTo = (from: number, to: number) =>
     setRows((r) => {
-      const j = i + d;
-      if (j < 0 || j >= r.length) return r;
+      if (to < 0 || to >= r.length || to === from) return r;
       const c = [...r];
-      [c[i], c[j]] = [c[j], c[i]];
+      const [x] = c.splice(from, 1);
+      c.splice(to, 0, x);
       return c;
     });
-  const add = () =>
-    setRows((r) => [
-      ...r,
-      { id: newId(adding), type: adding, title: adding === "events" ? "Upcoming events" : typeName(adding), extra: adding === "events" || adding === "hero" ? true : undefined, itemsText: "" },
-    ]);
+  const add = (type: SectionType) => {
+    setRows((r) => [...r, { id: newId(type), type, title: type === "events" ? "Upcoming events" : typeName(type), extra: type === "events" || type === "hero" ? true : undefined, items: ITEM_COLS[type] ? [{ title: "" }] : undefined, open: true }]);
+    setPicking(false);
+  };
+
+  // Drag by the handle with a mouse, finger or pen. The card follows the pointer's place in the list.
+  const startDrag = (e: React.PointerEvent, id: string) => {
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setDragging(id);
+  };
+  const onDrag = (e: React.PointerEvent) => {
+    if (!dragging || !list.current) return;
+    const cards = [...list.current.querySelectorAll<HTMLElement>(":scope > li")];
+    const from = rows.findIndex((r) => r.id === dragging);
+    // The card under the pointer: past its middle, take its place.
+    const to = cards.findIndex((el) => {
+      const b = el.getBoundingClientRect();
+      return e.clientY >= b.top && e.clientY <= b.bottom;
+    });
+    if (to === -1 || to === from) return;
+    const b = cards[to].getBoundingClientRect();
+    const past = to > from ? e.clientY > b.top + b.height / 2 : e.clientY < b.top + b.height / 2;
+    if (past) moveTo(from, to);
+  };
+  const endDrag = () => setDragging(null);
 
   const saved = JSON.stringify(
-    rows.map(({ itemsText, ...s }) => ({ ...s, items: ["cards", "links", "people"].includes(s.type) ? textToItems(itemsText ?? "") : undefined })),
+    rows.map((r) => {
+      const { open, ...s } = r;
+      void open;
+      return { ...s, items: ITEM_COLS[s.type] ? (s.items ?? []).filter((x) => x.title.trim()) : undefined };
+    }),
   );
 
   return (
     <div className="home-editor">
       <input type="hidden" name="sections_json" value={saved} />
+      <p className="soft small he-tip">Drag a section by <span className="he-grip-sample" aria-hidden="true">⠿</span> to move it, or use the arrows. The page shows them top to bottom, in this order.</p>
       {rows.length === 0 && <p className="soft">Your homepage is empty. Add a section below.</p>}
-      {rows.map((s, i) => (
-        <div key={s.id} className={`home-row ${s.hidden ? "is-hidden" : ""}`}>
-          <div className="home-row-head">
-            <span className="pill">{i + 1}</span>
-            <b>{typeName(s.type)}</b>
-            {s.hidden && <span className="pill soon small">Hidden</span>}
-            <span className="grow" />
-            <button type="button" className="btn ghost small" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">↑</button>
-            <button type="button" className="btn ghost small" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down">↓</button>
-            <button type="button" className="btn ghost small" onClick={() => update(i, { hidden: !s.hidden })}>{s.hidden ? "Show" : "Hide"}</button>
-            <button type="button" className="btn ghost small" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>
-          </div>
-          <details open={i === rows.length - 1 && !initial.some((x) => x.id === s.id)}>
-            <summary className="small">Edit this section</summary>
-            <div className="form">
-              <div className="form two">
-                <label>Small label<input value={s.label ?? ""} maxLength={120} onChange={(e) => update(i, { label: e.target.value })} placeholder="What's coming up" /></label>
-                <label>Heading<input value={s.title ?? ""} maxLength={200} onChange={(e) => update(i, { title: e.target.value })} /></label>
+      <ol className="he-list" ref={list} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+        {rows.map((s, i) => {
+          const look = LOOK[s.type];
+          return (
+            <li key={s.id} className={`he-card ${s.hidden ? "is-hidden" : ""} ${dragging === s.id ? "is-dragging" : ""} ${s.open ? "is-open" : ""}`}>
+              <div className="he-head">
+                <button type="button" className="he-grip" aria-label={`Drag to move ${typeName(s.type)}`} onPointerDown={(e) => startDrag(e, s.id)}>⠿</button>
+                <span className={`he-ico ${look.tint}`}><Icon name={look.icon} size={20} /></span>
+                <button type="button" className="he-name" onClick={() => update(i, { open: !s.open })} aria-expanded={!!s.open}>
+                  <b>{s.title || typeName(s.type)}</b>
+                  <span className="soft small">{typeName(s.type)}{s.hidden ? " · Hidden" : ""}</span>
+                </button>
+                <span className="he-tools">
+                  <label className="switch" title={s.hidden ? "Hidden from the page" : "Showing on the page"}>
+                    <input type="checkbox" role="switch" checked={!s.hidden} onChange={(e) => update(i, { hidden: !e.target.checked })} aria-label={`Show ${typeName(s.type)} on the page`} />
+                    <span aria-hidden="true" />
+                  </label>
+                  <button type="button" className="icon-btn" onClick={() => moveTo(i, i - 1)} disabled={i === 0} aria-label="Move up">↑</button>
+                  <button type="button" className="icon-btn" onClick={() => moveTo(i, i + 1)} disabled={i === rows.length - 1} aria-label="Move down">↓</button>
+                  <button type="button" className="btn small ghost-plain he-edit" onClick={() => update(i, { open: !s.open })}>{s.open ? "Done" : "Edit"}</button>
+                </span>
               </div>
-              {s.type !== "html" && (
-                <label>{s.type === "text" ? "Text" : "Intro"}<textarea rows={s.type === "text" ? 6 : 3} value={s.body ?? ""} maxLength={5000} onChange={(e) => update(i, { body: e.target.value })} /></label>
+              {s.open && (
+                <div className="he-body form">
+                  <div className="form two">
+                    <label>Small label<input value={s.label ?? ""} maxLength={120} onChange={(e) => update(i, { label: e.target.value })} placeholder="What's coming up" /></label>
+                    <label>Heading<input value={s.title ?? ""} maxLength={200} onChange={(e) => update(i, { title: e.target.value })} /></label>
+                  </div>
+                  {s.type !== "html" && (
+                    <label>{s.type === "text" ? "Text" : "Intro"}<textarea rows={s.type === "text" ? 6 : 3} value={s.body ?? ""} maxLength={5000} onChange={(e) => update(i, { body: e.target.value })} /></label>
+                  )}
+                  {ITEM_COLS[s.type] && <Items type={s.type} items={s.items ?? []} onChange={(items) => update(i, { items })} />}
+                  {s.type === "html" && (
+                    <label>
+                      HTML
+                      <textarea rows={10} className="mono" value={s.html ?? ""} maxLength={50000} onChange={(e) => update(i, { html: e.target.value })} placeholder="<div>...</div>" />
+                      <span className="soft small hint">Scripts are removed for safety. Embeds work from YouTube, Vimeo, Google (Maps, Forms, Calendar), Luma, Spotify, Loom, Typeform and Tally.</span>
+                    </label>
+                  )}
+                  {s.type === "hero" && <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Show the next event</label>}
+                  {s.type === "events" && <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Also list past events</label>}
+                  {s.type === "donate" && <p className="soft small">Uses the donate links in <a href={`/${orgSlug}/admin/settings`}>Community details</a>.</p>}
+                  <div className="row he-foot">
+                    <button
+                      type="button"
+                      className="btn small ghost-plain he-remove"
+                      onClick={() => {
+                        if (confirm(`Remove the "${s.title || typeName(s.type)}" section? You can add it again later.`)) setRows(rows.filter((_, j) => j !== i));
+                      }}
+                    >
+                      <Icon name="trash" size={16} /> Remove section
+                    </button>
+                    <button type="button" className="btn small" onClick={() => update(i, { open: false })}>Done</button>
+                  </div>
+                </div>
               )}
-              {ITEM_HINT[s.type] && (
-                <label>
-                  {s.type === "people" ? "People" : s.type === "links" ? "Links" : "Cards"}
-                  <textarea rows={5} value={s.itemsText ?? ""} onChange={(e) => update(i, { itemsText: e.target.value })} />
-                  <span className="soft small hint">{ITEM_HINT[s.type]}</span>
-                </label>
-              )}
-              {s.type === "html" && (
-                <label>
-                  HTML
-                  <textarea rows={10} className="mono" value={s.html ?? ""} maxLength={50000} onChange={(e) => update(i, { html: e.target.value })} placeholder="<div>...</div>" />
-                  <span className="soft small hint">Scripts are removed for safety. Embeds work from YouTube, Vimeo, Google (Maps, Forms, Calendar), Luma, Spotify, Loom, Typeform and Tally.</span>
-                </label>
-              )}
-              {s.type === "hero" && (
-                <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Show the next event</label>
-              )}
-              {s.type === "events" && (
-                <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Also list past events</label>
-              )}
-              {s.type === "donate" && <p className="soft small">Uses the donate links in <a href={`/${orgSlug}/admin/settings`}>Settings</a>.</p>}
-            </div>
-          </details>
+            </li>
+          );
+        })}
+      </ol>
+
+      {picking ? (
+        <div className="he-gallery" role="group" aria-label="Choose a section to add">
+          {SECTION_TYPES.map((t) => (
+            <button key={t.type} type="button" className="he-pick" onClick={() => add(t.type)}>
+              <span className={`he-ico ${LOOK[t.type].tint}`}><Icon name={LOOK[t.type].icon} size={20} /></span>
+              <b>{t.name}</b>
+              <span className="soft small">{t.help}</span>
+            </button>
+          ))}
+          <button type="button" className="btn ghost-plain small he-cancel" onClick={() => setPicking(false)}>Cancel</button>
         </div>
-      ))}
-      <div className="row home-add">
-        <select value={adding} onChange={(e) => setAdding(e.target.value as SectionType)} aria-label="Section to add">
-          {SECTION_TYPES.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}
-        </select>
-        <button type="button" className="btn ghost" onClick={add}>+ Add section</button>
-        <span className="soft small">{SECTION_TYPES.find((t) => t.type === adding)?.help}</span>
-      </div>
+      ) : (
+        <button type="button" className="btn he-add" onClick={() => setPicking(true)}>+ Add a section</button>
+      )}
     </div>
   );
 }

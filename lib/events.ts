@@ -17,6 +17,10 @@ export type Artifact = {
   adminOnly?: boolean;
 };
 
+export type EventStatus = "postponed" | "cancelled";
+/** What a status says, for badges and banners. */
+export const STATUS_LABEL: Record<EventStatus, string> = { postponed: "Postponed", cancelled: "Cancelled" };
+
 export type PortalEvent = {
   slug: string;
   title: string;
@@ -27,6 +31,10 @@ export type PortalEvent = {
   label: string;
   price?: string;
   tentative?: boolean;
+  /** Set by an admin when the event won't happen as planned. */
+  status?: EventStatus;
+  /** A short line about it, like "Moved to January 15". */
+  statusNote?: string;
   place: string;
   address?: string;
   summary: string;

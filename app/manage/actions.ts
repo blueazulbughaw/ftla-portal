@@ -258,6 +258,13 @@ function readSessions(json: string): EventDetails["sessions"] {
     });
 }
 
+/** Postponed or cancelled, from the Details card. Empty means it happens as planned. */
+function readStatus(formData: FormData): Pick<EventDetails, "status" | "statusNote"> {
+  const v = String(formData.get("d_status") ?? "");
+  const status = v === "postponed" || v === "cancelled" ? v : undefined;
+  return { status, statusNote: status ? str(formData, "d_status_note", 200) || undefined : undefined };
+}
+
 /** The Details card above an event's tabs: name, date, time and place, saved on their own from any tab. */
 export async function saveEventDetails(formData: FormData) {
   const { supabase } = await signedIn();
@@ -269,9 +276,11 @@ export async function saveEventDetails(formData: FormData) {
   const date = str(formData, "starts_on", 10);
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) back(page, "Add a title and a date.", "error");
   // Row-level security only lets this organization's team change its events.
+  const { data: cur } = await supabase.from("events").select("details").eq("id", id).maybeSingle();
+  const details: EventDetails = { ...((cur?.details as EventDetails | null) ?? {}), ...readStatus(formData) };
   const { data, error } = await supabase
     .from("events")
-    .update({ title, starts_on: date, time_text: str(formData, "time_text", 80), place: str(formData, "place", 160), address: str(formData, "address", 240) || null })
+    .update({ title, starts_on: date, time_text: str(formData, "time_text", 80), place: str(formData, "place", 160), address: str(formData, "address", 240) || null, price: str(formData, "price", 60) || null, details })
     .eq("id", id)
     .select("id");
   if (error) back(page, `Couldn't save: ${error.message}`, "error");
@@ -305,6 +314,7 @@ export async function saveEvent(formData: FormData) {
   }
   const has = (k: string) => formData.has(`d_${k}`);
   const text = (k: string) => String(formData.get(`d_${k}`) ?? "");
+  if (formData.has("d_status_field")) Object.assign(details, readStatus(formData));
   if (has("transit")) Object.assign(details, { transit: text("transit") || undefined, carpool: text("carpool") || undefined, rideshare: text("rideshare") || undefined });
   if (has("parking")) details.parking = parseParking(text("parking"));
   if (has("reg_body")) details.registration = { body: text("reg_body") || undefined, steps: parseList(text("reg_steps")) };

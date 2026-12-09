@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CommunityTabs from "@/components/hub/CommunityTabs";
 import Hero from "@/components/hub/Hero";
 import Avatar from "@/components/hub/Avatar";
 import { SetupNotice } from "@/components/hub/Notice";
@@ -32,6 +33,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
     <>
       <Hero kicker="Community" title="Member directory." intro="Tap someone to see their profile. Each person shows only what they chose to share." />
       <div className="hub-body">
+        <CommunityTabs />
         {needsSetup && <SetupNotice />}
         {!profile?.in_directory && (
           <p className="notice">You&apos;re not listed yet. <Link href="/hub/profile">Turn it on in My profile</Link> and add your skills and interests.</p>

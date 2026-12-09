@@ -1,4 +1,5 @@
 import Icon from "@/components/Icon";
+import CommunityTabs from "@/components/hub/CommunityTabs";
 import Hero from "@/components/hub/Hero";
 import Notice, { SetupNotice } from "@/components/hub/Notice";
 import { removeContact } from "../actions";
@@ -31,6 +32,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
         intro="A handy record of connections from events. Each card shows only the details that person chose to share."
       />
       <div className="hub-body">
+        <CommunityTabs />
         {needsSetup && <SetupNotice />}
         <Notice ok={ok} />
         <div className="card">
