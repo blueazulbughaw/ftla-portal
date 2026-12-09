@@ -66,7 +66,8 @@ The site works without Supabase or Luma keys. Sign in and guest numbers just sho
 4. In Vercel, open your project → **Settings → Environment Variables** and add:
    - `NEXT_PUBLIC_SUPABASE_URL` = the Project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the anon key
-   - `ADMIN_EMAILS` = your email (separate several with commas)
+   - `PLATFORM_OWNER_EMAILS` = the site admin (platform) account's email. It runs the site from `/ch-admin` and belongs to no community.
+     (`ADMIN_EMAILS` is no longer used to pick the site admin.)
 5. In Vercel, go to **Deployments**, open the menu on the latest one, and click **Redeploy**.
 
 ### 3. Turn on "Continue with Google" (about 10 minutes)
@@ -88,7 +89,7 @@ Do step 2 first. Google needs to know your Supabase project before it will let p
 
 **Back in Supabase:** paste the Client ID and Client secret into the Google provider and click **Save**.
 
-That's it, with no redeploy needed. The **Continue with Google** button on `/login` now works. To make yourself an admin, put the same Google email (for example your FaithTech email) in `ADMIN_EMAILS` in Vercel.
+That's it, with no redeploy needed. The **Continue with Google** button on `/login` now works. The site admin is the email in `PLATFORM_OWNER_EMAILS`. Community admins are set on each community's Members page.
 
 ### 4. Create the hub's database tables (about 3 minutes)
 

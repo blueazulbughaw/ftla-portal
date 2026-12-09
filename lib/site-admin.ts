@@ -1,7 +1,7 @@
 import { createClient, getUser, isAdminEmail } from "@/lib/supabase/server";
 
 /**
- * Site admins run the whole Community Hub: their email is in ADMIN_EMAILS, or their account has the
+ * Site admins run the whole Community Hub: their email is in PLATFORM_OWNER_EMAILS, or their account has the
  * admin role. Only they can start a new organization (for a new community leader).
  */
 export async function isSiteAdmin(): Promise<boolean> {

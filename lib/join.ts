@@ -7,15 +7,18 @@ import { isAdminEmail } from "@/lib/supabase/server";
  * Someone who signed in without a community's invite link belongs to none, yet the site shows
  * them the home community. Make them a member of it, so the hub (prayer, directory) works for them.
  */
+/** The site admin account: its email is in PLATFORM_OWNER_EMAILS, or it has the admin role. */
+async function isSiteAdminUser(supabase: SupabaseClient, user: User): Promise<boolean> {
+  if (isAdminEmail(user.email)) return true;
+  const { data } = await supabase.from("profiles").select("roles").eq("id", user.id).maybeSingle();
+  return ((data?.roles as string[] | undefined) ?? []).includes("admin");
+}
+
 export async function ensureCommunity(supabase: SupabaseClient, user: User): Promise<boolean> {
-  // Site admins run the platform from /admin and stay out of every community.
-  if (isAdminEmail(user.email)) return false;
-  const [{ count, error }, { data: profile }] = await Promise.all([
-    supabase.from("org_members").select("org_id", { count: "exact", head: true }).eq("user_id", user.id),
-    supabase.from("profiles").select("roles").eq("id", user.id).maybeSingle(),
-  ]);
+  // Site admins run the platform from /ch-admin and stay out of every community.
+  if (await isSiteAdminUser(supabase, user)) return false;
+  const { count, error } = await supabase.from("org_members").select("org_id", { count: "exact", head: true }).eq("user_id", user.id);
   if (error || (count ?? 0) > 0) return false;
-  if (((profile?.roles as string[] | undefined) ?? []).includes("admin")) return false;
   await supabase.rpc("join_org", { org_slug: HOME_ORG_SLUG });
   return true;
 }
@@ -26,6 +29,8 @@ export async function ensureCommunity(supabase: SupabaseClient, user: User): Pro
  * email sign-up keeps it so it still works when they confirm their email on another device.
  */
 export async function joinPendingOrg(supabase: SupabaseClient, user: User | null, fromRequest?: unknown): Promise<string | null> {
+  // The site admin account belongs to no community, even when it opens an invite link.
+  if (user && (await isSiteAdminUser(supabase, user))) return null;
   const saved = cleanOrgSlug(user?.user_metadata?.join_org);
   const org = cleanOrgSlug(fromRequest) ?? saved;
   if (!org) {
