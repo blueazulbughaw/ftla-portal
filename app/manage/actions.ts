@@ -70,6 +70,16 @@ function donationLinks(f: FormData) {
 
 // Organizations live at /<slug>, so these addresses are kept for the site's own pages.
 
+/** Whether a web address can be used for a new organization, checked as the leader types. */
+export async function checkOrgSlug(raw: string): Promise<{ slug: string; ok: boolean; message: string }> {
+  const slug = await slugify(String(raw ?? "").slice(0, 60));
+  if (!slug) return { slug, ok: false, message: "" };
+  if (RESERVED_SLUGS.includes(slug)) return { slug, ok: false, message: `"${slug}" is used by the site itself. Pick another web address.` };
+  const supabase = await createClient();
+  const { data } = await supabase.from("organizations").select("id").eq("slug", slug).maybeSingle();
+  return data ? { slug, ok: false, message: `"${slug}" is already taken by another community. Try another.` } : { slug, ok: true, message: `"${slug}" is available.` };
+}
+
 export async function createOrg(formData: FormData) {
   const { user, supabase } = await signedIn();
   // Starting an organization is for community leaders, set up by a site admin.
@@ -78,6 +88,8 @@ export async function createOrg(formData: FormData) {
   if (!name) back("/manage/new", "Give your organization a name.", "error");
   const slug = (await slugify(str(formData, "slug", 60) || name)) || `org-${Date.now()}`;
   if (RESERVED_SLUGS.includes(slug)) back("/manage/new", `"${slug}" is used by the site itself. Pick another web address.`, "error");
+  const { data: existing } = await supabase.from("organizations").select("id").eq("slug", slug).maybeSingle();
+  if (existing) back("/manage/new", `The web address "${slug}" is already taken by another community. Try another.`, "error");
   const nonprofit = formData.get("is_nonprofit") === "yes";
   const { data: org, error } = await supabase
     .from("organizations")
@@ -828,7 +840,10 @@ export async function saveEventAnnouncement(formData: FormData) {
     const { data: targets } = await supabase.rpc("event_push_targets", { event_key: eventId });
     const subs = (targets ?? []) as Sub[];
     if (subs.length) {
-      const results = await sendPush(supabase, subs, { title, body: row.body.slice(0, 180), url: `/hub/events/${eventId}`, tag: `ann-${eventId}` });
+      // Show the community's logo on the notification where the phone allows it (Android, computers).
+      const { data: o } = await supabase.from("organizations").select("theme").eq("slug", org).maybeSingle();
+      const icon = (o?.theme as { logo?: string } | null)?.logo || undefined;
+      const results = await sendPush(supabase, subs, { title, body: row.body.slice(0, 180), url: `/hub/events/${eventId}`, tag: `ann-${eventId}`, icon });
       const sent = results.filter((r) => r.status === "sent").length;
       pushed = sent ? ` Sent as a notification to ${sent} ${sent === 1 ? "device" : "devices"}.` : "";
     }

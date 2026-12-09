@@ -265,6 +265,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
 .btn.wide { width: 100%; justify-content: center; }
 .btn[disabled], .btn.is-disabled { opacity: 0.5; cursor: not-allowed; }
 .error-text { color: var(--orange); font-weight: 600; }
+.ok-text { color: #1d7a3e; font-weight: 600; }
 
 /* Overview */
 .ann-list { display: grid; gap: 10px; }
