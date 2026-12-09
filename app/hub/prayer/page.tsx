@@ -9,7 +9,7 @@ import { laTime } from "@/lib/time";
 
 export const metadata = { title: "My Requests" };
 
-// Share a prayer request, then see who prayed for you, read their prayers and thank them.
+// Request a prayer, then see who prayed for you, read their prayers and thank them.
 export default async function MyPrayers({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { user, supabase } = await hubBasics("/hub/prayer");
@@ -38,7 +38,7 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
 
         {ready && communities.length > 0 && (
           <form action={addPrayerRequest} className="card form">
-            <h2 className="h3">Share a prayer request</h2>
+            <h2 className="h3">Request A Prayer</h2>
             <label>
               What would you like prayer for?
               <textarea name="body" rows={4} maxLength={2000} required placeholder="Please pray for…" />
@@ -60,7 +60,7 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
                 <label className="choice"><input type="radio" name="show_name" value="no" /> No, share it without my name</label>
               </div>
             </fieldset>
-            <p><button className="btn">Share prayer request</button></p>
+            <p><button className="btn">Request A Prayer</button></p>
           </form>
         )}
 
@@ -75,7 +75,7 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
                     <b>{r.show_name ? "Shared with your name" : "Shared without your name"}</b>
                     <span className="soft small">{laTime(r.created_at)}{communities.length > 1 && <> · {r.org_name}</>}</span>
                   </div>
-                  {r.answered_at && <span className="answered-badge">🙌 Answered</span>}
+                  {r.answered_at && <span className="answered-badge">Answered</span>}
                 </div>
                 <p className="prayer-body">{r.body}</p>
 
@@ -83,7 +83,7 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
                   <form action={setPrayerAnswered}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="answered" value={r.answered_at ? "no" : "yes"} />
-                    <button className="btn ghost small">{r.answered_at ? "Mark as still praying" : "🙌 Mark as answered prayer"}</button>
+                    <button className="btn ghost small">{r.answered_at ? "Mark as still praying" : "Mark as answered prayer"}</button>
                   </form>
                   <form action={deletePrayerRequest}>
                     <input type="hidden" name="id" value={r.id} />
@@ -93,7 +93,7 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
 
                 <div className="prayers">
                   <p className="soft small">
-                    {prayers.length === 0 ? "No one has marked that they prayed yet." : `🙏 ${prayers.length} ${prayers.length === 1 ? "person" : "people"} prayed for you`}
+                    {prayers.length === 0 ? "No one has marked that they prayed yet." : `${prayers.length} ${prayers.length === 1 ? "person" : "people"} prayed for you`}
                   </p>
                   {prayers.map((p) => (
                     <div key={p.id} className="prayer-reply">
@@ -102,10 +102,10 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
                         <b>{p.name}</b> <span className="soft small">prayed · {laTime(p.created_at)}</span>
                         {p.message && <p className="prayer-words">{p.message}</p>}
                         {p.thanks ? (
-                          <p className="soft small">💛 You thanked them{p.thanks_named ? "" : " without your name"}: “{p.thanks}”</p>
+                          <p className="soft small">You thanked them{p.thanks_named ? "" : " without your name"}: “{p.thanks}”</p>
                         ) : (
                           <details className="thank">
-                            <summary>💛 Say thank you</summary>
+                            <summary>Say thank you</summary>
                             <form action={thankPrayer} className="form">
                               <input type="hidden" name="prayer_id" value={p.id} />
                               <label>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import Hero from "@/components/hub/Hero";
 import { readAllNotifications } from "@/app/hub/prayer-actions";
 import { hubBasics } from "@/lib/hub-server";
@@ -27,7 +28,7 @@ export default async function Notifications() {
           </form>
         )}
         {!error && items.length === 0 && (
-          <div className="card"><div className="empty"><span className="card-ico" aria-hidden="true">🔔</span><b>Nothing here yet.</b></div></div>
+          <div className="card"><div className="empty"><span className="card-ico"><Icon name="bell" /></span><b>Nothing here yet.</b></div></div>
         )}
         <ul className="notif-list">
           {items.map((n) => {

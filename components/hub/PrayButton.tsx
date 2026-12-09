@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { prayFor, unpray } from "@/app/hub/prayer-actions";
 
 /**
- * The 🙏 button under a prayer request. Tapping it says "Prayed for you" and opens a box to
+ * The 🙏 Pray button under a prayer request (the only emoji in Community Prayers). Tapping it turns it into "Prayed" and opens a box to
  * add your prayer, which only the requester will read. Tapping it again takes it back and hides the box.
  */
 export default function PrayButton({ requestId, prayed, message }: { requestId: string; prayed: boolean; message: string | null }) {
@@ -48,7 +48,7 @@ export default function PrayButton({ requestId, prayed, message }: { requestId: 
   return (
     <div className="pray">
       <button type="button" className={`pray-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={toggle} disabled={pending}>
-        <span aria-hidden="true">🙏</span> {on ? "Prayed for you" : "Pray for this"}
+        <span aria-hidden="true">🙏</span> {on ? "Prayed" : "Pray"}
       </button>
       {on && (
         <div className="pray-box">

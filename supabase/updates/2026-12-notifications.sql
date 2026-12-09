@@ -59,11 +59,11 @@ begin
   select coalesce(nullif(trim(display_name), ''), 'Someone') into me_name from public.profiles where id = auth.uid();
   if not was_there then
     insert into public.notifications (user_id, kind, title, body, link)
-      values (r.user_id, 'prayed', '🙏 ' || coalesce(me_name, 'Someone') || ' prayed for you', 'Someone in your community is praying for you.', '/hub/prayer');
+      values (r.user_id, 'prayed', coalesce(me_name, 'Someone') || ' prayed for you', 'Someone in your community is praying for you.', '/hub/prayer');
   end if;
   if words is not null then
     insert into public.notifications (user_id, kind, title, body, link)
-      values (r.user_id, 'prayer_words', '🙏 ' || coalesce(me_name, 'Someone') || ' wrote a prayer for you', 'Open My Requests to read it. Only you can see it.', '/hub/prayer');
+      values (r.user_id, 'prayer_words', coalesce(me_name, 'Someone') || ' wrote a prayer for you', 'Open My Requests to read it. Only you can see it.', '/hub/prayer');
   end if;
 end $$;
 grant execute on function public.pray_for(uuid, text) to authenticated;
@@ -83,7 +83,7 @@ begin
     select name into org_name from public.organizations where id = r.org_id;
     select nullif(trim(display_name), '') into who from public.profiles where id = r.user_id;
     insert into public.notifications (user_id, kind, title, body, link)
-      select p.user_id, 'answered', '🙌 Answered prayer',
+      select p.user_id, 'answered', 'Answered prayer',
         case when r.show_name and who is not null
           then 'Your prayers for a ' || org_name || ' member: ' || who || ' has been marked as answered.'
           else 'Your prayers for a ' || org_name || ' member have been marked as answered.'
@@ -112,7 +112,7 @@ begin
     select nullif(trim(display_name), '') into from_name from public.profiles where id = auth.uid();
   end if;
   insert into public.notifications (user_id, kind, title, body, link)
-    values (target, 'thanks', '💛 ' || coalesce(from_name, 'The person you prayed for') || ' said thank you', note, '/hub/prayer/requests');
+    values (target, 'thanks', coalesce(from_name, 'The person you prayed for') || ' said thank you', note, '/hub/prayer/requests');
 end $$;
 grant execute on function public.thank_prayer(uuid, text, boolean) to authenticated;
 

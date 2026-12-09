@@ -70,7 +70,7 @@ export async function setPrayerAnswered(formData: FormData) {
       const body = who && who !== "Someone"
         ? `Your prayers for a ${before.org_name} member: ${who} has been marked as answered.`
         : `Your prayers for a ${before.org_name} member have been marked as answered.`;
-      const results = await sendPush(supabase, subs, { title: "🙌 Answered prayer", body, url: BANK, tag: `answered-${id}` });
+      const results = await sendPush(supabase, subs, { title: "Answered prayer", body, url: BANK, tag: `answered-${id}` });
       told = results.filter((r) => r.status === "sent").length;
     }
   }
@@ -95,7 +95,7 @@ export async function prayFor(requestId: string, message: string | null): Promis
     if (subs.length) {
       const name = await myName(supabase, user.id);
       await sendPush(supabase, subs, {
-        title: message?.trim() ? `🙏 ${name} wrote a prayer for you` : `🙏 ${name} prayed for you`,
+        title: message?.trim() ? `${name} wrote a prayer for you` : `${name} prayed for you`,
         body: message?.trim() ? "Open My Requests to read it. Only you can see it." : "Someone in your community is praying for you.",
         url: MINE,
         tag: `prayed-${requestId}-${user.id}`,
@@ -128,7 +128,7 @@ export async function thankPrayer(formData: FormData) {
     const subs = (data ?? []) as Sub[];
     if (subs.length) {
       const from = named ? await myName(supabase, user.id) : "Someone you prayed for";
-      await sendPush(supabase, subs, { title: `💛 ${from} said thank you`, body: thanks.slice(0, 160), url: BANK, tag: `thanks-${prayer}` });
+      await sendPush(supabase, subs, { title: `${from} said thank you`, body: thanks.slice(0, 160), url: BANK, tag: `thanks-${prayer}` });
     }
   }
   revalidatePath("/hub/prayer", "layout");

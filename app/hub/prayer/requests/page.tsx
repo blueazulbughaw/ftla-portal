@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import Avatar from "@/components/hub/Avatar";
 import Hero from "@/components/hub/Hero";
 import Notice from "@/components/hub/Notice";
@@ -11,7 +12,7 @@ import { laTime } from "@/lib/time";
 
 export const metadata = { title: "Prayer Requests" };
 
-// Everyone's prayer requests in my communities. Tap 🙏 to pray; your words go only to the requester.
+// Everyone's prayer requests in my communities. Tap Pray to pray; your words go only to the requester.
 export default async function PrayerBank({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const { user, supabase } = await hubBasics("/hub/prayer/requests");
@@ -30,7 +31,7 @@ export default async function PrayerBank({ searchParams }: { searchParams: Promi
       <Hero
         kicker="Pray for one another"
         title="Prayer Requests."
-        intro="Prayer requests from your community. Tap 🙏 to let them know you prayed, and add a prayer if you like. Others see only who prayed; only the requester reads what you write."
+        intro="Prayer requests from your community. Tap Pray to let them know you prayed, and add a prayer if you like. Others see only who prayed; only the requester reads what you write."
       />
       <div className="hub-body">
         <PrayerTabs />
@@ -39,10 +40,10 @@ export default async function PrayerBank({ searchParams }: { searchParams: Promi
         {ready && others.length === 0 && (
           <div className="card">
             <div className="empty">
-              <span className="card-ico" aria-hidden="true">🙏</span>
+              <span className="card-ico"><Icon name="heart" /></span>
               <b>No prayer requests yet.</b>
               <p className="soft small">When someone in your community shares one, it will show here.</p>
-              <Link className="btn small" href="/hub/prayer">Share a prayer request in My Requests</Link>
+              <Link className="btn small" href="/hub/prayer">Request A Prayer</Link>
             </div>
           </div>
         )}
@@ -50,7 +51,7 @@ export default async function PrayerBank({ searchParams }: { searchParams: Promi
           {others.map((r) => (
             <li key={r.id} className="card prayer">
               <div className="prayer-head">
-                {r.author_name ? <Avatar name={r.author_name} url={r.author_avatar} size={40} /> : <span className="avatar anon" style={{ width: 40, height: 40, margin: 0 }} aria-hidden="true">🙏</span>}
+                {r.author_name ? <Avatar name={r.author_name} url={r.author_avatar} size={40} /> : <span className="avatar anon" style={{ width: 40, height: 40, margin: 0 }} aria-hidden="true"><Icon name="user" size={20} /></span>}
                 <div>
                   <b>{r.author_name ?? "A member (name hidden)"}</b>
                   <span className="soft small">
@@ -58,18 +59,18 @@ export default async function PrayerBank({ searchParams }: { searchParams: Promi
                     {manyCommunities && <> · {r.org_name}</>}
                   </span>
                 </div>
-                {r.answered_at && <span className="answered-badge">🙌 Answered</span>}
+                {r.answered_at && <span className="answered-badge">Answered</span>}
               </div>
               <p className="prayer-body">{r.body}</p>
               {r.prayed_by.length > 0 && (
                 <p className="soft small prayed-by">
-                  <span aria-hidden="true">🙏</span> Prayed: {prayedNames(r.prayed_by)}
+                  Prayed: {prayedNames(r.prayed_by)}
                 </p>
               )}
               <PrayButton requestId={r.id} prayed={r.i_prayed} message={r.my_message} />
               {r.my_thanks && (
                 <div className="thanks-note">
-                  <b>💛 {r.thanks_from ?? "The person you prayed for"} said thank you</b>
+                  <b>{r.thanks_from ?? "The person you prayed for"} said thank you</b>
                   <p>{r.my_thanks}</p>
                 </div>
               )}
