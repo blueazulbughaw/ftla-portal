@@ -1357,3 +1357,7 @@ a.notif-card:hover b { text-decoration: underline; }
 /* Participants: I'm going / I'm here */
 .card.attend { display: grid; gap: 10px; }
 .card.attend form.row { justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* Hackathon details only show while the Hackathon section is switched on. */
+.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .hack-only { display: none; }
+body:has(.event-form):not(:has(.event-form input[name="features"][value="hackathon"]:checked)) a[href="#page"] { display: none; }

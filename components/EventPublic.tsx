@@ -4,7 +4,8 @@ import Countdown from "@/components/Countdown";
 import { formatLong, mapsUrl } from "@/lib/events";
 import { eventStartIso } from "@/lib/time";
 import { to12 } from "@/lib/hub";
-import { isPastEvent, todayLA, type FullEvent } from "@/lib/data";
+import { isPastEvent, showsPublicly, todayLA, type FullEvent } from "@/lib/data";
+import LinkText from "@/components/LinkText";
 import { getUser, isAdminEmail } from "@/lib/supabase/server";
 import EventRich from "@/components/event/EventRich";
 
@@ -34,8 +35,13 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
       </main>
     );
   }
-  // Events with page details get the full participant-hub layout.
-  if (full.page) return <EventRich full={full} page={full.page} admin={admin} />;
+  // Hackathons with Hackathon details filled in get the full layout.
+  if (full.page && has("hackathon")) return <EventRich full={full} page={full.page} admin={admin} />;
+  // A section shows here only when it's on and ticked for the public page (same rule as the full layout).
+  const pub = (f: string) => showsPublicly(full, f as never);
+  const know = (pub("on_the_day") ? hub.onTheDay : []).filter((x) => x.public !== false && x.title !== "Feedback survey" && x.title !== hub.survey?.label);
+  const regSteps = pub("registration") ? hub.registration.steps ?? [] : [];
+  const perks = pub("perks") ? hub.perks : [];
   const past = isPastEvent(full);
   const files = (event.artifacts ?? []).filter((a) => !a.adminOnly || admin);
   const hiddenCount = (event.artifacts ?? []).length - files.length;
@@ -48,7 +54,7 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
         ["car", "Rideshare drop-off", hub.gettingHere.rideshare],
       ] as const).filter(([, , body]) => body)
     : [];
-  const parking = has("parking") ? hub.gettingHere.parking ?? [] : [];
+  const parking = pub("parking") ? hub.gettingHere.parking ?? [] : [];
 
   return (
     <main>
@@ -107,6 +113,28 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
+        {know.length > 0 && (
+          <div className="block" id="know">
+            <p className="label">Know before you go</p>
+            <div className="grid3">
+              {know.map((k) => (
+                <div key={k.title} className="mini">
+                  <b>{k.title}</b>
+                  <p className="soft"><LinkText text={k.body} /></p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {regSteps.length > 0 && (
+          <div className="block">
+            <p className="label">Registration</p>
+            {hub.registration.body && <p>{hub.registration.body}</p>}
+            <ul className="bullets">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>
+          </div>
+        )}
+
         {showLocation && (
           <div className="block" id="location">
             <p className="label">Location</p>
@@ -155,7 +183,7 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
-        {has("agenda") && (
+        {pub("agenda") && (
           <div className="block" id="agenda">
             <p className="label">The day</p>
             <h2 className="h2">Agenda</h2>
@@ -183,7 +211,7 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
-        {has("speakers") && (hub.speakers ?? []).length > 0 && (
+        {pub("speakers") && (hub.speakers ?? []).length > 0 && (
           <div className="block" id="speakers">
             <p className="label">Speakers</p>
             <div className="grid3">
@@ -199,7 +227,7 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
-        {has("hackathon") && hub.hackathon && hub.hackathon.tracks.length > 0 && (
+        {pub("hackathon") && hub.hackathon && hub.hackathon.tracks.length > 0 && (
           <div className="block">
             <p className="label">Hackathon</p>
             <h2 className="h2">{hub.hackathon.theme || "Tracks"}</h2>
@@ -212,7 +240,18 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
-        {has("food") && hub.food.meals.length > 0 && (
+        {perks.length > 0 && (
+          <div className="block">
+            <p className="label">Perks</p>
+            <div className="grid3">
+              {perks.map((p) => (
+                <div key={p.title} className="mini"><b>{p.title}</b><p className="soft"><LinkText text={p.body} /></p></div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {pub("food") && hub.food.meals.length > 0 && (
           <div className="block">
             <p className="label">Food</p>
             {hub.food.included && <p>{hub.food.included}</p>}
@@ -222,7 +261,7 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
           </div>
         )}
 
-        {has("activity_forms") && (hub.activities ?? []).length > 0 && (
+        {pub("activity_forms") && (hub.activities ?? []).length > 0 && (
           <div className="block">
             <p className="label">Get involved</p>
             <h2 className="h2">Activities</h2>

@@ -4,8 +4,7 @@ import Countdown from "@/components/Countdown";
 import LinkText from "@/components/LinkText";
 import { formatLong, mapsUrl } from "@/lib/events";
 import { eventStartIso } from "@/lib/time";
-import { isPastEvent, type FullEvent } from "@/lib/data";
-import { DEFAULT_PUBLIC } from "@/lib/features";
+import { isPastEvent, showsPublicly, type FullEvent } from "@/lib/data";
 import type { EventPage } from "@/lib/event-page";
 import { LiveAgenda, LiveStatus } from "./LiveAgenda";
 import ParkingTabs from "./ParkingTabs";
@@ -34,8 +33,7 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
   const { event, hub, features } = full;
   const has = (f: string) => features.includes(f as never);
   // A section shows here only when it's on for the event and ticked for the public page.
-  const shown = full.publicSections ?? DEFAULT_PUBLIC;
-  const pub = (f: string) => has(f) && shown.includes(f as never);
+  const pub = (f: string) => showsPublicly(full, f as never);
   const past = isPastEvent(full);
   const regSteps = pub("registration") ? hub.registration.steps ?? [] : [];
   const parking = pub("parking") ? hub.gettingHere.parking ?? [] : [];
