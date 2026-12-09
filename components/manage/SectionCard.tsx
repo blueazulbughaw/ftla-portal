@@ -54,7 +54,13 @@ export default function SectionCard({
                 name="features"
                 value={k}
                 defaultChecked={defaultOn}
-                onChange={(e) => e.target.checked && hasBody && setOpen(true)}
+                onChange={(e) => {
+                  if (!e.target.checked) return;
+                  // Switching a section on also puts it on the public event page (untick inside Edit to keep it hub-only).
+                  const tick = e.target.closest(".ev-sec-card")?.querySelector<HTMLInputElement>("input[name=public_sections]");
+                  if (tick) tick.checked = true;
+                  if (hasBody) setOpen(true);
+                }}
                 aria-label={`${label} on`}
               />
               <span aria-hidden="true" />

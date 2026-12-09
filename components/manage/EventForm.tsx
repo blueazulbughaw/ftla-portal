@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
 import SectionCard from "./SectionCard";
+import AutoSave from "./AutoSave";
 import type { AnyIcon } from "@/components/Icon";
 
 /** A picture and a colour for each section, like the Homepage sections editor. */
@@ -85,7 +86,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
   };
 
   return (
-    <form action={saveEvent} id="event-form" className="form event-form" data-warn-unsaved>
+    <form action={saveEvent} id="event-form" className="form event-form" {...(event ? {} : { "data-warn-unsaved": true })}>
       <input type="hidden" name="org_slug" value={org.slug} />
       <input type="hidden" name="org_id" value={org.id} />
       {event && <input type="hidden" name="event_id" value={event.id} />}
@@ -165,13 +166,11 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
 
       <fieldset className="block" id="sections">
         <legend className="h3">Sections</legend>
-        <p className="soft small">Switch on what this event needs, then press Edit to fill it in. Each section shows in the attendee hub.</p>
+        <p className="soft small">Switch on what this event needs. It shows in the attendee hub and on the public event page right away, and Edit opens its details. Changes save by themselves.</p>
         <input type="hidden" name="features_field" value="1" />
         <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
 
-        {/* Know before you go is always on: it shows in the hub (and on the public page, if ticked) once it has an item. */}
-        <SectionCard k="on_the_day" id="on-the-day" always defaultOpen label="Know before you go" help="Parking tips, what to wear or bring, costs and what the day looks like." icon="help" tint="t-hero">
-          <PublicTick k="on_the_day" />
+        <Section k="on_the_day" id="on-the-day">
             <RowsField name="d_on_the_day" label="Items" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
             <p className="soft small">To add a link inside the details, write [the words](https://the-link).</p>
             <details>
@@ -182,7 +181,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
               </div>
               <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
             </details>
-        </SectionCard>
+        </Section>
 
         <Section k="registration">
           <label>What to know<textarea name="d_reg_body" rows={2} defaultValue={d.registration?.body} /></label>
@@ -210,6 +209,114 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
           <div className="form two">
             <label>Submission link<input name="d_submission_url" defaultValue={h?.submissionUrl} placeholder="https://devpost.com/..." /></label>
             <label>Resources link<input name="d_resources_url" defaultValue={h?.resourcesUrl} /></label>
+          </div>
+          <div className="hack-details">
+            <p className="label">Hackathon details</p>
+            <p className="soft small">Extra parts for the hackathon event page. Leave a part empty to hide it.</p>
+          {(() => {
+            const P = pageText(d.page);
+            const T = ({ k, label, rows = 4, ph }: { k: string; label: string; rows?: number; ph?: string }) => (
+              <label>{label}<textarea name={`p_${k}`} rows={rows} defaultValue={P[k]} placeholder={ph} /></label>
+            );
+            const R = ({ k, label, add, cols, hint }: { k: string; label: string; add: string; cols: React.ComponentProps<typeof RowsField>["cols"]; hint?: string }) => (
+              <RowsField name={`p_${k}`} label={label} addLabel={add} initial={P[k]} cols={cols} hint={hint} />
+            );
+            const L = ({ k, label, add, ph }: { k: string; label: string; add: string; ph: string }) => <R k={k} label={label} add={add} cols={[{ label, placeholder: ph }]} />;
+            const I = ({ k, label, ph }: { k: string; label: string; ph?: string }) => <label>{label}<input name={`p_${k}`} defaultValue={P[k]} placeholder={ph} /></label>;
+            return (
+              <>
+                <details className="page-part" open={Boolean(P.quick_links)}>
+                  <summary><b>Quick links</b></summary>
+                  <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #agenda." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
+                  <I k="host_about" label="About the host (page footer)" />
+                </details>
+                <details className="page-part" open={Boolean(P.parking_maps)}>
+                  <summary><b>Parking maps</b></summary>
+                  <T k="parking_intro" label="Parking in one line" rows={2} />
+                  <GroupsField
+                    name="p_parking_maps"
+                    label="Maps"
+                    hint="One card per map. Each map has its lots, and an optional note under it."
+                    initial={P.parking_maps}
+                    groupName="Map"
+                    head={[{ label: "Tab name", placeholder: "On site · 75 spots" }, { label: "Map picture link", placeholder: "/events/my-event/map.jpg", type: "url" }, { label: "Larger picture link (optional)", placeholder: "/events/my-event/map-large.jpg", type: "url", span: 3 }]}
+                    row={{ name: "Lot", cols: [{ label: "Letter", placeholder: "A", span: 1 }, { label: "Lot name", placeholder: "North lot" }, { label: "Details", placeholder: "Free after 6 PM", span: 2 }, { label: "Walk time", placeholder: "2 min walk", span: 1 }] }}
+                    note={{ label: "Note under the map", placeholder: "Carpool if you can. Spots fill by 9 AM." }}
+                  />
+                </details>
+                <details className="page-part" open={Boolean(P.spot_title)}>
+                  <summary><b>Partner spotlight</b></summary>
+                  <div className="form two"><I k="spot_eyebrow" label="Small heading" /><I k="spot_title" label="Title" ph="Meet our partner" /></div>
+                  <T k="spot_body" label="What they do" rows={2} />
+                  <R k="spot_stats" label="Numbers" add="Add a number" cols={[{ label: "Number", placeholder: "17,910", span: 1 }, { label: "What it counts", placeholder: "baptisms" }]} />
+                  <div className="form two"><I k="spot_highlight" label="Highlight" /><I k="spot_note" label="Source note" /></div>
+                </details>
+                <details className="page-part" open={Boolean(P.track_intro || P.good)}>
+                  <summary><b>Tracks: intro and what good looks like</b></summary>
+                  <T k="track_intro" label="Intro above the tracks" rows={2} />
+                  <div className="form two"><I k="good_title" label="Heading" ph="What good looks like" /><I k="good_note" label="Note" /></div>
+                  <R k="good" label="Marks of a strong solution" add="Add a mark" cols={[{ label: "Title", placeholder: "Solves a real problem" }, { label: "Short explanation", placeholder: "Someone at a church asked for it", type: "long" }]} />
+                </details>
+                <details className="page-part" open={Boolean(P.phases)}>
+                  <summary><b>How teams build</b></summary>
+                  <div className="form two"><I k="process_title" label="Title" ph="How we build" /><I k="process_eyebrow" label="Small heading" ph="The Create Cycle" /></div>
+                  <T k="process_body" label="Intro" rows={2} />
+                  <GroupsField
+                    name="p_phases"
+                    label="Phases"
+                    hint="One card per phase, in order. Each phase has its steps."
+                    initial={P.phases}
+                    groupName="Phase"
+                    head={[{ label: "Phase name", placeholder: "Discover", span: 1 }, { label: "Time", placeholder: "10:30 to 11:00", span: 1 }, { label: "One line about it", placeholder: "Find the real problem", span: 3 }]}
+                    words={{ label: "Key words (separate with commas)", placeholder: "Listen, Ask, Notice" }}
+                    row={{ name: "Step", cols: [{ label: "Step", placeholder: "Interview", span: 1 }, { label: "What it means", placeholder: "Talk to someone who has the problem" }] }}
+                  />
+                  <div className="form two"><I k="template_label" label="Template heading" /><I k="template_text" label="Template" /></div>
+                  <R k="team_tips" label="Team tips" add="Add a tip" cols={[{ label: "Tip", placeholder: "Pick a scribe" }, { label: "Why", placeholder: "Someone keeps notes for the demo", type: "long" }]} />
+                </details>
+                <details className="page-part" open={Boolean(P.rules2)}>
+                  <summary><b>Build rules</b></summary>
+                  <R k="rules2" label="Rules" add="Add a rule" cols={[{ label: "Rule", placeholder: "Start from scratch" }, { label: "Short explanation", placeholder: "Ideas are fine; code is written today" }, { label: "Highlight", type: "check", checkValue: "key" }]} />
+                  <T k="rules_note" label="Note under the rules" rows={2} />
+                </details>
+                <details className="page-part" open={Boolean(P.demo_steps || P.submit_items)}>
+                  <summary><b>Submitting and demos</b></summary>
+                  <div className="form two"><I k="submit_title" label="Submit heading" /><I k="submit_body" label="Submit note" /></div>
+                  <L k="submit_items" label="What to submit" add="Add an item" ph="A 2-minute demo video" />
+                  <div className="form two"><I k="demo_title" label="Demo heading" /><I k="demo_body" label="Demo intro" /></div>
+                  <R k="demo_steps" label="Demo steps" add="Add a step" cols={[{ label: "Time", placeholder: "0:00 to 0:30", span: 1 }, { label: "Step", placeholder: "The problem" }, { label: "What to show", placeholder: "Who it helps and why", span: 2 }, { label: "Highlight", type: "check", checkValue: "key" }]} />
+                  <L k="demo_tips" label="Demo tips" add="Add a tip" ph="Show it working, don't describe it" />
+                </details>
+                <details className="page-part" open={Boolean(P.criteria || P.honors)}>
+                  <summary><b>Judging, honors and mentors</b></summary>
+                  <T k="judging_body" label="How scoring works" rows={2} />
+                  <R k="criteria" label="Criteria" add="Add a criterion" cols={[{ label: "Criterion", placeholder: "Impact" }, { label: "The question", placeholder: "Does it help a real person?" }, { label: "Scores a 5 when", placeholder: "A church could use it next week", span: 3 }]} />
+                  <R k="honors" label="Honors" add="Add an honor" cols={[{ label: "Label", placeholder: "Top honor", span: 1 }, { label: "Honor name", placeholder: "Kingdom Impact" }, { label: "What it means", placeholder: "The project most likely to serve the church", type: "long" }]} />
+                  <I k="prize" label="Prizes" />
+                  <I k="people_title" label="Mentors heading" ph="Mentors and judges" />
+                  <L k="people_points" label="What mentors do" add="Add a point" ph="Help teams get unstuck" />
+                  <R k="people" label="Mentors and judges" add="Add a person" cols={[{ label: "Name", placeholder: "Jane Doe" }, { label: "Role", placeholder: "Mentor · Product design" }]} />
+                </details>
+                <details className="page-part" open={Boolean(P.songs)}>
+                  <summary><b>Worship</b></summary>
+                  <div className="form two"><I k="worship_time" label="Time" ph="9:15 AM" /><I k="worship_body" label="Note" /></div>
+                  <R k="songs" label="Songs" add="Add a song" cols={[{ label: "Song", placeholder: "Way Maker" }, { label: "Artist", placeholder: "Sinach" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
+                </details>
+                <details className="page-part" open={Boolean(P.slides)}>
+                  <summary><b>Slides</b></summary>
+                  <R k="slides" label="Slides, in order" add="Add a slide" cols={[{ label: "Title", placeholder: "Welcome" }, { label: "Picture link", placeholder: "/events/my-event/slide-1.jpg", type: "url" }, { label: "Section", placeholder: "Opening", span: 1 }]} />
+                </details>
+                <details className="page-part" open={Boolean(P.give_levels || P.next)}>
+                  <summary><b>Giving and what comes next</b></summary>
+                  <div className="form two"><I k="give_eyebrow" label="Small heading" /><I k="give_title" label="Title" /></div>
+                  <I k="give_body" label="Note" />
+                  <I k="give_url" label="Give link" ph="https://..." />
+                  <R k="give_levels" label="Gift levels" add="Add a level" cols={[{ label: "Amount", placeholder: "$50", span: 1 }, { label: "What it pays for", placeholder: "Lunch for five builders", type: "long" }]} />
+                  <R k="next" label="Coming up next" add="Add an event" cols={[{ label: "Label", placeholder: "Next month", span: 1 }, { label: "Title", placeholder: "Build night" }, { label: "Date and place", placeholder: "Jan 15 · Pasadena" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
+                </details>
+              </>
+            );
+          })()}
           </div>
         </Section>
 
@@ -282,114 +389,6 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
         <RowsField name="d_artifacts" label="Links" addLabel="Add a link" initial={artifactsToText(d.artifacts)} cols={[{ label: "Title", placeholder: "Opening slides" }, { label: "Link", placeholder: "https://docs.google.com/...", type: "url" }, { label: "Short description", placeholder: "From the welcome talk", span: 2 }, { label: "Team only", type: "check", checkValue: "team" }]} />
       </fieldset>
 
-      <fieldset className="block hack-only" id="page">
-        <legend className="h3">Hackathon details</legend>
-        <p className="soft small">Extra parts for a hackathon&apos;s event page. Leave a part empty to hide it.</p>
-        {(() => {
-          const P = pageText(d.page);
-          const T = ({ k, label, rows = 4, ph }: { k: string; label: string; rows?: number; ph?: string }) => (
-            <label>{label}<textarea name={`p_${k}`} rows={rows} defaultValue={P[k]} placeholder={ph} /></label>
-          );
-          const R = ({ k, label, add, cols, hint }: { k: string; label: string; add: string; cols: React.ComponentProps<typeof RowsField>["cols"]; hint?: string }) => (
-            <RowsField name={`p_${k}`} label={label} addLabel={add} initial={P[k]} cols={cols} hint={hint} />
-          );
-          const L = ({ k, label, add, ph }: { k: string; label: string; add: string; ph: string }) => <R k={k} label={label} add={add} cols={[{ label, placeholder: ph }]} />;
-          const I = ({ k, label, ph }: { k: string; label: string; ph?: string }) => <label>{label}<input name={`p_${k}`} defaultValue={P[k]} placeholder={ph} /></label>;
-          return (
-            <>
-              <details className="page-part" open={Boolean(P.quick_links)}>
-                <summary><b>Quick links</b></summary>
-                <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #agenda." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
-                <I k="host_about" label="About the host (page footer)" />
-              </details>
-              <details className="page-part" open={Boolean(P.parking_maps)}>
-                <summary><b>Parking maps</b></summary>
-                <T k="parking_intro" label="Parking in one line" rows={2} />
-                <GroupsField
-                  name="p_parking_maps"
-                  label="Maps"
-                  hint="One card per map. Each map has its lots, and an optional note under it."
-                  initial={P.parking_maps}
-                  groupName="Map"
-                  head={[{ label: "Tab name", placeholder: "On site · 75 spots" }, { label: "Map picture link", placeholder: "/events/my-event/map.jpg", type: "url" }, { label: "Larger picture link (optional)", placeholder: "/events/my-event/map-large.jpg", type: "url", span: 3 }]}
-                  row={{ name: "Lot", cols: [{ label: "Letter", placeholder: "A", span: 1 }, { label: "Lot name", placeholder: "North lot" }, { label: "Details", placeholder: "Free after 6 PM", span: 2 }, { label: "Walk time", placeholder: "2 min walk", span: 1 }] }}
-                  note={{ label: "Note under the map", placeholder: "Carpool if you can. Spots fill by 9 AM." }}
-                />
-              </details>
-              <details className="page-part" open={Boolean(P.spot_title)}>
-                <summary><b>Partner spotlight</b></summary>
-                <div className="form two"><I k="spot_eyebrow" label="Small heading" /><I k="spot_title" label="Title" ph="Meet our partner" /></div>
-                <T k="spot_body" label="What they do" rows={2} />
-                <R k="spot_stats" label="Numbers" add="Add a number" cols={[{ label: "Number", placeholder: "17,910", span: 1 }, { label: "What it counts", placeholder: "baptisms" }]} />
-                <div className="form two"><I k="spot_highlight" label="Highlight" /><I k="spot_note" label="Source note" /></div>
-              </details>
-              <details className="page-part" open={Boolean(P.track_intro || P.good)}>
-                <summary><b>Tracks: intro and what good looks like</b></summary>
-                <T k="track_intro" label="Intro above the tracks" rows={2} />
-                <div className="form two"><I k="good_title" label="Heading" ph="What good looks like" /><I k="good_note" label="Note" /></div>
-                <R k="good" label="Marks of a strong solution" add="Add a mark" cols={[{ label: "Title", placeholder: "Solves a real problem" }, { label: "Short explanation", placeholder: "Someone at a church asked for it", type: "long" }]} />
-              </details>
-              <details className="page-part" open={Boolean(P.phases)}>
-                <summary><b>How teams build</b></summary>
-                <div className="form two"><I k="process_title" label="Title" ph="How we build" /><I k="process_eyebrow" label="Small heading" ph="The Create Cycle" /></div>
-                <T k="process_body" label="Intro" rows={2} />
-                <GroupsField
-                  name="p_phases"
-                  label="Phases"
-                  hint="One card per phase, in order. Each phase has its steps."
-                  initial={P.phases}
-                  groupName="Phase"
-                  head={[{ label: "Phase name", placeholder: "Discover", span: 1 }, { label: "Time", placeholder: "10:30 to 11:00", span: 1 }, { label: "One line about it", placeholder: "Find the real problem", span: 3 }]}
-                  words={{ label: "Key words (separate with commas)", placeholder: "Listen, Ask, Notice" }}
-                  row={{ name: "Step", cols: [{ label: "Step", placeholder: "Interview", span: 1 }, { label: "What it means", placeholder: "Talk to someone who has the problem" }] }}
-                />
-                <div className="form two"><I k="template_label" label="Template heading" /><I k="template_text" label="Template" /></div>
-                <R k="team_tips" label="Team tips" add="Add a tip" cols={[{ label: "Tip", placeholder: "Pick a scribe" }, { label: "Why", placeholder: "Someone keeps notes for the demo", type: "long" }]} />
-              </details>
-              <details className="page-part" open={Boolean(P.rules2)}>
-                <summary><b>Build rules</b></summary>
-                <R k="rules2" label="Rules" add="Add a rule" cols={[{ label: "Rule", placeholder: "Start from scratch" }, { label: "Short explanation", placeholder: "Ideas are fine; code is written today" }, { label: "Highlight", type: "check", checkValue: "key" }]} />
-                <T k="rules_note" label="Note under the rules" rows={2} />
-              </details>
-              <details className="page-part" open={Boolean(P.demo_steps || P.submit_items)}>
-                <summary><b>Submitting and demos</b></summary>
-                <div className="form two"><I k="submit_title" label="Submit heading" /><I k="submit_body" label="Submit note" /></div>
-                <L k="submit_items" label="What to submit" add="Add an item" ph="A 2-minute demo video" />
-                <div className="form two"><I k="demo_title" label="Demo heading" /><I k="demo_body" label="Demo intro" /></div>
-                <R k="demo_steps" label="Demo steps" add="Add a step" cols={[{ label: "Time", placeholder: "0:00 to 0:30", span: 1 }, { label: "Step", placeholder: "The problem" }, { label: "What to show", placeholder: "Who it helps and why", span: 2 }, { label: "Highlight", type: "check", checkValue: "key" }]} />
-                <L k="demo_tips" label="Demo tips" add="Add a tip" ph="Show it working, don't describe it" />
-              </details>
-              <details className="page-part" open={Boolean(P.criteria || P.honors)}>
-                <summary><b>Judging, honors and mentors</b></summary>
-                <T k="judging_body" label="How scoring works" rows={2} />
-                <R k="criteria" label="Criteria" add="Add a criterion" cols={[{ label: "Criterion", placeholder: "Impact" }, { label: "The question", placeholder: "Does it help a real person?" }, { label: "Scores a 5 when", placeholder: "A church could use it next week", span: 3 }]} />
-                <R k="honors" label="Honors" add="Add an honor" cols={[{ label: "Label", placeholder: "Top honor", span: 1 }, { label: "Honor name", placeholder: "Kingdom Impact" }, { label: "What it means", placeholder: "The project most likely to serve the church", type: "long" }]} />
-                <I k="prize" label="Prizes" />
-                <I k="people_title" label="Mentors heading" ph="Mentors and judges" />
-                <L k="people_points" label="What mentors do" add="Add a point" ph="Help teams get unstuck" />
-                <R k="people" label="Mentors and judges" add="Add a person" cols={[{ label: "Name", placeholder: "Jane Doe" }, { label: "Role", placeholder: "Mentor · Product design" }]} />
-              </details>
-              <details className="page-part" open={Boolean(P.songs)}>
-                <summary><b>Worship</b></summary>
-                <div className="form two"><I k="worship_time" label="Time" ph="9:15 AM" /><I k="worship_body" label="Note" /></div>
-                <R k="songs" label="Songs" add="Add a song" cols={[{ label: "Song", placeholder: "Way Maker" }, { label: "Artist", placeholder: "Sinach" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
-              </details>
-              <details className="page-part" open={Boolean(P.slides)}>
-                <summary><b>Slides</b></summary>
-                <R k="slides" label="Slides, in order" add="Add a slide" cols={[{ label: "Title", placeholder: "Welcome" }, { label: "Picture link", placeholder: "/events/my-event/slide-1.jpg", type: "url" }, { label: "Section", placeholder: "Opening", span: 1 }]} />
-              </details>
-              <details className="page-part" open={Boolean(P.give_levels || P.next)}>
-                <summary><b>Giving and what comes next</b></summary>
-                <div className="form two"><I k="give_eyebrow" label="Small heading" /><I k="give_title" label="Title" /></div>
-                <I k="give_body" label="Note" />
-                <I k="give_url" label="Give link" ph="https://..." />
-                <R k="give_levels" label="Gift levels" add="Add a level" cols={[{ label: "Amount", placeholder: "$50", span: 1 }, { label: "What it pays for", placeholder: "Lunch for five builders", type: "long" }]} />
-                <R k="next" label="Coming up next" add="Add an event" cols={[{ label: "Label", placeholder: "Next month", span: 1 }, { label: "Title", placeholder: "Build night" }, { label: "Date and place", placeholder: "Jan 15 · Pasadena" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
-              </details>
-            </>
-          );
-        })()}
-      </fieldset>
 
       <fieldset className="block" id="survey">
         <legend className="h3">After-event survey</legend>
@@ -422,7 +421,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
       </fieldset>
 
       <div className="row sticky-save">
-        <button className="btn">{event ? "Save event" : "Create event"}</button>
+        {event ? <AutoSave formId="event-form" /> : <button className="btn">Create event</button>}
         <Link href={`/${org.slug}/admin`} className="btn ghost">Back to events</Link>
       </div>
     </form>

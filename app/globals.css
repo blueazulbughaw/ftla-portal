@@ -1358,9 +1358,6 @@ a.notif-card:hover b { text-decoration: underline; }
 .card.attend { display: grid; gap: 10px; }
 .card.attend form.row { justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-/* Hackathon details only show while the Hackathon section is switched on. */
-.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .hack-only { display: none; }
-body:has(.event-form):not(:has(.event-form input[name="features"][value="hackathon"]:checked)) a[href="#page"] { display: none; }
 
 /* Know before you go: always open at the top of Sections. */
 .event-form .sec-body.always { display: grid; }
@@ -1377,3 +1374,10 @@ body:has(.event-form):not(:has(.event-form input[name="features"][value="hackath
 .event-form .ev-sec-card .he-name .small { white-space: normal; }
 .event-form .ev-sec-card .switch input { padding: 0; border: 0; }
 .event-form .public-tick { padding: 8px 10px; border-radius: 10px; background: var(--surface); }
+
+/* Autosave status in the event editor's bottom bar */
+.autosave { align-self: center; font-size: 14px; color: var(--fg-soft); }
+.autosave.saved::before { content: "✓ "; color: #15803d; }
+.autosave.error { color: #b42318; }
+.event-form .hack-details { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.event-form .hack-details > .label { margin: 0; }

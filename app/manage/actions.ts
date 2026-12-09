@@ -324,7 +324,10 @@ export async function saveEventDetails(formData: FormData) {
   back(page, "Details saved.");
 }
 
-export async function saveEvent(formData: FormData) {
+type EventWrite = { ok: true; id: string; orgSlug: string; created: boolean } | { ok: false; error: string; formPath: string };
+
+/** Saves the event form. Shared by the Save button and autosave. */
+async function writeEvent(formData: FormData): Promise<EventWrite> {
   const { supabase } = await signedIn();
   const orgSlug = str(formData, "org_slug", 60);
   const orgId = str(formData, "org_id", 60);
@@ -332,7 +335,7 @@ export async function saveEvent(formData: FormData) {
   const title = str(formData, "title", 160);
   const date = str(formData, "starts_on", 10);
   const formPath = id ? `/${orgSlug}/admin/events/${id}` : `/${orgSlug}/admin/events/new`;
-  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) back(formPath, "Add a title and a date.", "error");
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: "Add a title and a date.", formPath };
   // The web address comes from the title when the event is created, and then stays put.
   let slug = await slugify(str(formData, "slug", 80));
   if (!slug && id) {
@@ -447,10 +450,23 @@ export async function saveEvent(formData: FormData) {
     : await supabase.from("events").insert(row).select("id").single();
   if (res.error) {
     const taken = res.error.code === "23505";
-    back(formPath, taken ? `Another event already uses the address "${slug}". If you deleted it, restore it or delete it forever from Recently deleted.` : `Couldn't save: ${res.error.message}`, "error");
+    return { ok: false, formPath, error: taken ? `Another event already uses the address "${slug}". If you deleted it, restore it or delete it forever from Recently deleted.` : `Couldn't save: ${res.error.message}` };
   }
+  return { ok: true, id: res.data!.id, orgSlug, created: !id };
+}
+
+export async function saveEvent(formData: FormData) {
+  const r = await writeEvent(formData);
+  if (!r.ok) back(r.formPath, r.error, "error");
   revalidatePath("/", "layout");
-  back(`/${orgSlug}/admin/events/${res.data!.id}`, id ? "Event saved." : "Event created. Fill in the sections below, then tick Published.");
+  back(`/${r.orgSlug}/admin/events/${r.id}`, r.created ? "Event created. Fill in the sections below, then tick Published." : "Event saved.");
+}
+
+/** Autosave for an event that already exists: saves quietly and says whether it worked. */
+export async function autosaveEvent(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  if (!str(formData, "event_id", 60)) return { ok: false, error: "Create the event first." };
+  const r = await writeEvent(formData);
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
 }
 
 /**
