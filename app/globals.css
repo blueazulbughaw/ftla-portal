@@ -1402,3 +1402,36 @@ a.notif-card:hover b { text-decoration: underline; }
 .pp-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.4fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
 .pp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .pp-list li { grid-template-columns: auto minmax(0, 1fr) auto; } .pp-list li input { grid-column: 1 / -1; } }
+
+/* Event editor tabs: one group at a time; every field stays in the form. */
+.ed-tabs-wrap { position: sticky; top: 61px; z-index: 6; background: var(--bg); padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
+.ed-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.ed-tabs::-webkit-scrollbar { display: none; }
+.ed-tab { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.ed-tab:hover { border-color: var(--btn); }
+.ed-tab.on { background: var(--deep-bg); color: var(--deep-fg); border-color: var(--deep-bg); }
+.ed-hint { margin: 6px 2px 0; }
+.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-tab[data-only-with="hackathon"] { display: none; }
+.event-form .ed-group { display: grid; gap: 12px; }
+.event-form[data-active="basics"] [data-tab]:not([data-tab="basics"]),
+.event-form[data-active="before"] [data-tab]:not([data-tab="before"]),
+.event-form[data-active="day"] [data-tab]:not([data-tab="day"]),
+.event-form[data-active="hackathon"] [data-tab]:not([data-tab="hackathon"]),
+.event-form[data-active="people"] [data-tab]:not([data-tab="people"]),
+.event-form[data-active="after"] [data-tab]:not([data-tab="after"]),
+.event-form[data-active="hub"] [data-tab]:not([data-tab="hub"]) { display: none; }
+.event-form .ed-group > .ev-sec-card, .event-form .ed-group > .page-part { margin-top: 0; }
+/* Folded parts (worship, slides, giving...) look like the section cards. */
+.event-form details.page-part.he-card > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.event-form details.page-part.he-card > summary::after { margin-left: 4px; }
+.event-form details.page-part .pp-sum { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.event-form details.page-part > summary .pill { margin-left: 0; }
+.event-form .part-body { display: grid; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--line); margin: 0 !important; }
+.event-form .sub-part { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+.event-form .sub-part > summary { cursor: pointer; }
+.event-form .ed-hackswitch { margin-top: 4px; }
+/* Hosts as tappable chips */
+.chip-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip-pick { display: inline-flex !important; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; font-weight: 400; }
+.chip-pick:has(input:checked) { border-color: var(--btn); background: var(--yellow-soft); }
+.chip-pick input { margin: 0; }

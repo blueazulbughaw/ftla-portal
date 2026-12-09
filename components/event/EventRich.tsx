@@ -32,8 +32,10 @@ function Head({ id, label, title, lead }: { id?: string; label: string; title: s
 export default function EventRich({ full, page: pageIn, admin }: { full: FullEvent; page: EventPage; admin: boolean }) {
   const { event, hub, features } = full;
   const has = (f: string) => features.includes(f as never);
-  // Hackathon details only show while Hackathon is on; parking maps belong to How to park.
-  const page: EventPage = has("hackathon") ? pageIn : { parkingIntro: pageIn.parkingIntro, parkingMaps: pageIn.parkingMaps };
+  // The hackathon parts only show while Hackathon is on. Worship, slides, giving and the rest show for any event.
+  const page: EventPage = has("hackathon")
+    ? pageIn
+    : { ...pageIn, quickLinks: undefined, trackIntro: undefined, goodLooksLike: undefined, process: undefined, rules: undefined, rulesNote: undefined, submit: undefined, demo: undefined, judging: undefined, people: undefined };
   // A section shows here only when it's on for the event and ticked for the public page.
   const pub = (f: string) => showsPublicly(full, f as never);
   const past = isPastEvent(full);

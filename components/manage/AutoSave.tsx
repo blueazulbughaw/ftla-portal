@@ -59,7 +59,7 @@ export default function AutoSave({ formId }: { formId: string }) {
     // Adding, moving or removing a row changes hidden fields without an input event.
     const onClick = (e: MouseEvent) => {
       const b = (e.target as HTMLElement).closest?.("button[type=button]");
-      if (b && form.contains(b) && !b.closest(".he-head, .he-foot")) setTimeout(() => schedule(), 0);
+      if (b && form.contains(b) && !b.closest(".he-head, .he-foot, .ed-tabs")) setTimeout(() => schedule(), 0);
     };
     const onLeave = (e: BeforeUnloadEvent) => {
       if (unsaved || busy) e.preventDefault();
