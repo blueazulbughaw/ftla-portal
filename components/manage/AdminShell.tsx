@@ -10,7 +10,7 @@ export default async function AdminShell({ children }: { children: React.ReactNo
   if (supabaseConfigured() && orgs.length) {
     const supabase = await createClient();
     for (const o of orgs) if (o.builtins_imported === false) await ensureBuiltinsCopied(supabase, o);
-    const { data } = await supabase.from("events").select("id,org_id,slug,title,starts_on").in("org_id", orgs.map((o) => o.id)).order("starts_on", { ascending: false });
+    const { data } = await supabase.from("events").select("id,org_id,slug,title,starts_on").in("org_id", orgs.map((o) => o.id)).is("deleted_at", null).order("starts_on", { ascending: false });
     const slugOf = new Map(orgs.map((o) => [o.id, o.slug]));
     events = (data ?? []).map((e) => ({ id: e.id as string, org: slugOf.get(e.org_id as string) ?? "", slug: e.slug as string, title: e.title as string, starts_on: e.starts_on as string }));
   }

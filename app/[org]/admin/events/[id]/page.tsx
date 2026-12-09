@@ -36,15 +36,18 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
         </form>
       </details>
       <EventForm org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} />
-      <details className="block danger">
-        <summary><strong>Remove this event</strong></summary>
-        <form action={deleteEvent} className="row">
-          <input type="hidden" name="org_slug" value={org.slug} />
-          <input type="hidden" name="event_id" value={event.id} />
-          <label className="inline small"><input type="checkbox" name="confirm" value="yes" required /> Yes, remove this event and its registrations</label>
-          <button className="btn ghost small">Remove</button>
-        </form>
-      </details>
+      {!event.deleted_at && (
+        <details className="block danger" id="delete">
+          <summary><strong>Delete this event</strong> <span className="soft small">Takes it off your public page and the hub. You can restore it later.</span></summary>
+          <form action={deleteEvent} className="form">
+            <input type="hidden" name="org_slug" value={org.slug} />
+            <input type="hidden" name="event_id" value={event.id} />
+            <input type="hidden" name="from" value="event" />
+            <label className="inline"><input type="checkbox" name="confirm" value="yes" required /> Yes, delete &quot;{event.title}&quot;. It moves to Recently deleted, with its registrations and planning kept, until someone deletes it forever.</label>
+            <p><button className="btn small">Delete event</button></p>
+          </form>
+        </details>
+      )}
     </>
   );
 }

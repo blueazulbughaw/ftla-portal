@@ -55,6 +55,8 @@ export type HubInfo = {
   wifi?: { network?: string; password?: string; note?: string };
   survey?: { url: string; label?: string; note?: string };
   hackathon?: Hackathon;
+  /** Activity forms (sign-up links) for this event. */
+  activities?: { title: string; url: string; note?: string }[];
 };
 
 export type Speaker = { name: string; title?: string; bio?: string; url?: string };

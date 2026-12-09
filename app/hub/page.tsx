@@ -10,7 +10,8 @@ import { formatLong, mapsUrl } from "@/lib/events";
 export const metadata = { title: "Hub" };
 
 export default async function HubOverview() {
-  const { supabase, user, profile, needsSetup, event, eventKey, hub, publicHref } = await hubContext("/hub");
+  const { supabase, user, profile, needsSetup, event, eventKey, hub, publicHref, features } = await hubContext("/hub");
+  const has = (f: string) => features.includes(f as never);
 
   // Announcements for this event that you haven't dismissed.
   let announcements: { id: string; title: string; body: string; publish_at: string }[] = [];
@@ -38,12 +39,16 @@ export default async function HubOverview() {
     ...(savedCount > 0 ? ["schedule"] : []),
   ];
 
+  // Only the shortcuts this event's type has switched on.
   const essentials = [
-    { href: "/hub/experience/registration", icon: "ticket" as const, title: "My ticket", body: "Registration and check-in details." },
-    { href: "/hub/experience/getting-here", icon: "pin" as const, title: "Getting there", body: "Parking, transit and directions." },
-    { href: "/hub/experience/on-the-day", icon: "wifi" as const, title: "On the day", body: "Wi-Fi, what to bring and updates." },
-    { href: "/hub/experience/perks", icon: "gift" as const, title: "Perks", body: "Credits, offers and giveaways." },
-  ];
+    { feature: "activity_forms", href: "/hub/experience/activities", icon: "message" as const, title: "Activities", body: "Sign-ups and forms for this event." },
+    { feature: "connect_cards", href: "/hub/profile", icon: "card" as const, title: "My connect card", body: "Your QR card for meeting people." },
+    { feature: "connect_cards", href: "/hub/contacts", icon: "users" as const, title: "People I met", body: "Contacts you saved from their cards." },
+    { feature: "registration", href: "/hub/experience/registration", icon: "ticket" as const, title: "My ticket", body: "Registration and check-in details." },
+    { feature: "location", href: "/hub/experience/getting-here", icon: "pin" as const, title: "Getting there", body: "Parking, transit and directions." },
+    { feature: "on_the_day", href: "/hub/experience/on-the-day", icon: "wifi" as const, title: "On the day", body: "Wi-Fi, what to bring and updates." },
+    { feature: "perks", href: "/hub/experience/perks", icon: "gift" as const, title: "Perks", body: "Credits, offers and giveaways." },
+  ].filter((e) => has(e.feature)).slice(0, 4);
 
   return (
     <>
@@ -55,7 +60,7 @@ export default async function HubOverview() {
       <div className="hub-body">
         {needsSetup && <SetupNotice />}
 
-        <div className="card">
+        {has("announcements") && <div className="card">
           <div className="card-head">
             <div>
               <h2 className="h3">Announcements</h2>
@@ -81,7 +86,7 @@ export default async function HubOverview() {
               ))}
             </ul>
           )}
-        </div>
+        </div>}
 
         <div className="hub-2col">
           <Checklist eventSlug={eventKey} items={hub.checklist} autoDone={autoDone} />
@@ -122,7 +127,7 @@ export default async function HubOverview() {
           </div>
         </div>
 
-        <section>
+        {essentials.length > 0 && <section>
           <h2 className="h3">Event essentials</h2>
           <p className="soft small">Quick access to what you need most.</p>
           <div className="tiles">
@@ -137,7 +142,7 @@ export default async function HubOverview() {
               </Link>
             ))}
           </div>
-        </section>
+        </section>}
       </div>
     </>
   );

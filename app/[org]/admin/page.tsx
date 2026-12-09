@@ -1,17 +1,19 @@
 import Link from "next/link";
 import Notice from "@/components/hub/Notice";
-import { importStarterEvents } from "@/app/manage/actions";
+import { importStarterEvents, purgeEvent, restoreEvent } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
 import { HOME_ORG_SLUG } from "@/lib/data";
 import { formatLong, monthDay } from "@/lib/events";
 
-type Row = { id: string; slug: string; title: string; starts_on: string; published: boolean; event_types: { name: string } | null };
+type Row = { id: string; slug: string; title: string; starts_on: string; published: boolean; deleted_at: string | null; event_types: { name: string } | null };
 
 export default async function OrgEvents({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const [{ org: slug }, { ok, error }] = await Promise.all([params, searchParams]);
   const { supabase, org } = await manageContext(slug);
-  const { data } = await supabase.from("events").select("id,slug,title,starts_on,published,event_types(name)").eq("org_id", org.id).order("starts_on", { ascending: false });
-  const events = (data ?? []) as unknown as Row[];
+  const { data } = await supabase.from("events").select("id,slug,title,starts_on,published,deleted_at,event_types(name)").eq("org_id", org.id).order("starts_on", { ascending: false });
+  const all = (data ?? []) as unknown as Row[];
+  const events = all.filter((e) => !e.deleted_at);
+  const trash = all.filter((e) => e.deleted_at);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
   const up = events.filter((e) => e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   const done = events.filter((e) => e.starts_on < today);
@@ -58,6 +60,44 @@ export default async function OrgEvents({ params, searchParams }: { params: Prom
             </details>
           )}
         </>
+      )}
+      {trash.length > 0 && (
+        <details className="card" id="recently-deleted">
+          <summary><strong>Recently deleted ({trash.length})</strong> <span className="soft small">Hidden from your public page and the hub. Restore brings an event back exactly as it was.</span></summary>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Event</th><th>Date</th><th>Deleted</th><th></th></tr></thead>
+              <tbody>
+                {trash.map((e) => (
+                  <tr key={e.id}>
+                    <td><strong>{e.title}</strong></td>
+                    <td>{formatLong(e.starts_on)}</td>
+                    <td>{formatLong(e.deleted_at!.slice(0, 10))}</td>
+                    <td>
+                      <form action={restoreEvent} className="row">
+                        <input type="hidden" name="org_slug" value={org.slug} />
+                        <input type="hidden" name="event_id" value={e.id} />
+                        <button className="btn small">Restore</button>
+                      </form>
+                      <details className="danger">
+                        <summary>Delete forever</summary>
+                        <form action={purgeEvent} className="row">
+                          <input type="hidden" name="org_slug" value={org.slug} />
+                          <input type="hidden" name="event_id" value={e.id} />
+                          <label className="small">
+                            This also deletes its registrations, planning, announcements and saved schedules. It can&apos;t be undone. Type DELETE to confirm.
+                            <input name="confirm_text" required autoComplete="off" placeholder="DELETE" pattern="[Dd][Ee][Ll][Ee][Tt][Ee]" />
+                          </label>
+                          <button className="btn ghost small">Delete forever</button>
+                        </form>
+                      </details>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
       {org.slug === HOME_ORG_SLUG && (
         <form action={importStarterEvents} className="card">
