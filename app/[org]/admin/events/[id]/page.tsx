@@ -17,6 +17,11 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
   return (
     <>
       <Notice ok={ok} error={error} />
+      <nav className="chips settings-jump" aria-label="Jump to a section">
+        {[["basics", "Details"], ["agenda", "Agenda and speakers"], ["food", "Food"], ["getting-here", "Getting here"], ["on-the-day", "On the day"], ["links", "Slides and links"]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="chip">{label}</a>
+        ))}
+      </nav>
       <details className="block copy-event">
         <summary><strong>Use as a template</strong> <span className="soft small">Copy this event, with all its sections, to a new date.</span></summary>
         <form action={copyEvent} className="form">

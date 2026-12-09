@@ -15,15 +15,11 @@ export default async function EventAdminLayout({ children, params }: { children:
     <div className="event-admin">
       <div className="card-head">
         <div>
-          <p className="label"><Link href={`/${org.slug}/admin`}>← All events</Link></p>
+          <p className="label"><Link href={`/${org.slug}/admin`}>← Events</Link></p>
           <h2 className="h2">{event.title}</h2>
           <p className="soft small">
             {formatLong(event.starts_on)} · <span className={`pill ${event.published ? "" : "soon"}`}>{event.published ? "Published" : "Draft"}</span>
           </p>
-        </div>
-        <div className="row">
-          {event.published && <Link href={`/${org.slug}/events/${event.slug}`} className="btn ghost small">Public page</Link>}
-          {org.addons.includes("participant_hub") && <Link href="/hub" className="btn ghost small">Attendee hub</Link>}
         </div>
       </div>
       {event.deleted_at && (
@@ -34,7 +30,7 @@ export default async function EventAdminLayout({ children, params }: { children:
           <button className="btn small">Restore it</button>
         </form>
       )}
-      <EventTabs base={`/${org.slug}/admin/events/${id}`} />
+      <EventTabs base={`/${org.slug}/admin/events/${id}`} reporting={org.addons.includes("reporting")} publicHref={event.published ? `/${org.slug}/events/${event.slug}` : undefined} />
       {children}
     </div>
   );

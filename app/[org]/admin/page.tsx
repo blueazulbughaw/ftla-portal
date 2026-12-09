@@ -1,19 +1,42 @@
 import Link from "next/link";
 import Notice from "@/components/hub/Notice";
-import { deleteEvent, importStarterEvents, purgeEvent, restoreEvent } from "@/app/manage/actions";
+import { importStarterEvents, purgeEvent, restoreEvent } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
 import { HOME_ORG_SLUG } from "@/lib/data";
-import { formatLong } from "@/lib/events";
+import { formatLong, monthDay } from "@/lib/events";
 
 type Row = { id: string; slug: string; title: string; starts_on: string; published: boolean; deleted_at: string | null; event_types: { name: string } | null };
 
 export default async function OrgEvents({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const [{ org: slug }, { ok, error }] = await Promise.all([params, searchParams]);
-  const { supabase, org, hasAddon } = await manageContext(slug);
+  const { supabase, org } = await manageContext(slug);
   const { data } = await supabase.from("events").select("id,slug,title,starts_on,published,deleted_at,event_types(name)").eq("org_id", org.id).order("starts_on", { ascending: false });
   const all = (data ?? []) as unknown as Row[];
   const events = all.filter((e) => !e.deleted_at);
   const trash = all.filter((e) => e.deleted_at);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+  const up = events.filter((e) => e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const done = events.filter((e) => e.starts_on < today);
+  // One card per event. Everything about the event is edited inside its Event Settings.
+  const card = (e: Row) => {
+    const { mo, dd } = monthDay(e.starts_on);
+    return (
+      <div key={e.id} className="admin-card">
+        <Link href={`/${org.slug}/admin/events/${e.id}`} className="admin-card-main">
+          <span className="date-tile"><span className="mo">{mo}</span><span className="dd">{dd}</span></span>
+          <span className="admin-card-body">
+            <b>{e.title}</b>
+            <span className="soft small">{formatLong(e.starts_on)}{e.event_types?.name ? ` · ${e.event_types.name}` : ""}</span>
+            <span><span className={`pill small ${e.published ? "" : "soon"}`}>{e.published ? "Published" : "Draft"}</span></span>
+          </span>
+        </Link>
+        <div className="row admin-card-actions">
+          <Link href={`/${org.slug}/admin/events/${e.id}`} className="btn small">Event settings</Link>
+          {e.published && <a href={`/${org.slug}/events/${e.slug}`} target="_blank" rel="noopener" className="btn ghost small">View page ↗</a>}
+        </div>
+      </div>
+    );
+  };
   return (
     <div className="block">
       <div className="card-head">
@@ -27,38 +50,16 @@ export default async function OrgEvents({ params, searchParams }: { params: Prom
       {events.length === 0 ? (
         <p className="soft">No events yet. Add your first one.</p>
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-              {events.map((e) => (
-                <tr key={e.id}>
-                  <td><Link href={`/${org.slug}/admin/events/${e.id}`}><strong>{e.title}</strong></Link></td>
-                  <td>{formatLong(e.starts_on)}</td>
-                  <td>{e.event_types?.name ?? "No type"}</td>
-                  <td><span className={`pill ${e.published ? "" : "soon"}`}>{e.published ? "Published" : "Draft"}</span></td>
-                  <td>
-                    <div className="row">
-                      <Link href={`/${org.slug}/admin/events/${e.id}`} className="btn ghost small">Edit</Link>
-                      <Link href={`/${org.slug}/admin/events/${e.id}/plan`} className="btn ghost small">Planning</Link>
-                      {e.published && <Link href={`/${org.slug}/events/${e.slug}`} className="btn ghost small">View</Link>}
-                      {hasAddon("reporting") && <Link href={`/${org.slug}/admin/events/${e.id}/attendees`} className="btn ghost small">Attendees report</Link>}
-                    </div>
-                    <details className="danger">
-                      <summary>Delete</summary>
-                      <form action={deleteEvent} className="row">
-                        <input type="hidden" name="org_slug" value={org.slug} />
-                        <input type="hidden" name="event_id" value={e.id} />
-                        <label className="inline small"><input type="checkbox" name="confirm" value="yes" required /> Yes, delete &quot;{e.title}&quot;. It moves to Recently deleted and can be restored.</label>
-                        <button className="btn ghost small">Delete event</button>
-                      </form>
-                    </details>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <h3 className="h3">Upcoming <span className="count">{up.length}</span></h3>
+          {up.length ? <div className="admin-cards">{up.map(card)}</div> : <p className="soft small">Nothing coming up. Add an event.</p>}
+          {done.length > 0 && (
+            <details className="past">
+              <summary>Past events ({done.length})</summary>
+              <div className="admin-cards">{done.map(card)}</div>
+            </details>
+          )}
+        </>
       )}
       {trash.length > 0 && (
         <details className="card" id="recently-deleted">
