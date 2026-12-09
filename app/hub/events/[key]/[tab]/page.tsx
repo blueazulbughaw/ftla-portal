@@ -30,6 +30,6 @@ export default async function EventTabPage({
       </>
     );
   }
-  if (tab === "participants") return <Participants eventKey={eventKey} />;
+  if (tab === "participants") return <Participants eventKey={eventKey} ok={ok} error={error} />;
   return <EventSections eventKey={eventKey} sections={def.sections} ok={ok} error={error} />;
 }

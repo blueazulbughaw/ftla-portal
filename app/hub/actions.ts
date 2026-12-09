@@ -199,3 +199,39 @@ export async function saveWelcome(formData: FormData) {
   revalidatePath("/", "layout");
   redirect(safe);
 }
+
+// ---------- Participants: going, here, and showing up on the list ----------
+
+/** "I'm going" (here = false) or "I'm here" (here = true) for one event, from its Participants tab. */
+export async function attendEvent(formData: FormData) {
+  const supabase = await createClient();
+  if (!(await getUser())) redirect("/login");
+  const key = String(formData.get("event_key") ?? "").slice(0, 80);
+  const here = formData.get("here") === "1";
+  const page = `/hub/events/${key}/participants`;
+  const { data, error } = await supabase.rpc("hub_attend", { event_key: key, here });
+  if (error) redirect(`${page}?error=${encodeURIComponent("This needs a database update. Ask an organizer to run the latest Supabase update.")}`);
+  if (data && data !== "ok") redirect(`${page}?error=${encodeURIComponent(String(data))}`);
+  revalidatePath(page);
+  redirect(`${page}?ok=${encodeURIComponent(here ? "You're checked in. Say hi to someone new!" : "You're going. See you there!")}`);
+}
+
+export async function unattendEvent(formData: FormData) {
+  const supabase = await createClient();
+  if (!(await getUser())) redirect("/login");
+  const key = String(formData.get("event_key") ?? "").slice(0, 80);
+  await supabase.rpc("hub_unattend", { event_key: key });
+  revalidatePath(`/hub/events/${key}/participants`);
+  redirect(`/hub/events/${key}/participants?ok=${encodeURIComponent("Got it. You're no longer going.")}`);
+}
+
+/** Lists the signed-in person in the member directory, so others at events can find them. */
+export async function listMeInDirectory(formData: FormData) {
+  const supabase = await createClient();
+  const user = await getUser();
+  if (!user) redirect("/login");
+  const back = String(formData.get("back") ?? "/hub");
+  await supabase.from("profiles").update({ in_directory: true }).eq("id", user.id);
+  revalidatePath(back);
+  redirect(`${back.startsWith("/") ? back : "/hub"}?ok=${encodeURIComponent("You're on the list. Others can now see your card.")}`);
+}

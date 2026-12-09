@@ -1353,3 +1353,7 @@ a.notif-card:hover b { text-decoration: underline; }
 .ess-tile .card-ico svg { width: 18px; height: 18px; }
 .ess-tile b { font-size: 15px; font-weight: 600; line-height: 1.25; }
 .ess-tile p { margin: 1px 0 0; font-size: 13px; line-height: 1.3; }
+
+/* Participants: I'm going / I'm here */
+.card.attend { display: grid; gap: 10px; }
+.card.attend form.row { justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
