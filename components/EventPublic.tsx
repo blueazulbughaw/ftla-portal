@@ -1,8 +1,15 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
+import Countdown from "@/components/Countdown";
 import { formatLong, mapsUrl } from "@/lib/events";
+import { eventStartIso } from "@/lib/time";
 import { to12 } from "@/lib/hub";
-import { isPastEvent, type FullEvent } from "@/lib/data";
+import { isPastEvent, todayLA, type FullEvent } from "@/lib/data";
 import { getUser, isAdminEmail } from "@/lib/supabase/server";
+import EventRich from "@/components/event/EventRich";
+
+/** "Ana", "Ana and Ben", "Ana, Ben and Cy". */
+const listNames = (n: string[]) => (n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 
 // The public page for one event. Each section only shows when the event's type has that feature on.
 export default async function EventPublic({ full }: { full: FullEvent }) {
@@ -10,32 +17,42 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
   const has = (f: string) => features.includes(f as never);
   const user = await getUser();
   const admin = isAdminEmail(user?.email);
+  // Events with page details get the full participant-hub layout.
+  if (full.page) return <EventRich full={full} page={full.page} admin={admin} />;
   const past = isPastEvent(full);
   const files = (event.artifacts ?? []).filter((a) => !a.adminOnly || admin);
   const hiddenCount = (event.artifacts ?? []).length - files.length;
   const sessions = [...hub.sessions].sort((a, b) => a.start.localeCompare(b.start));
+  const showLocation = has("location") && Boolean(event.place || event.address);
+  const tips = has("location")
+    ? ([
+        ["train", "Public transit", hub.gettingHere.transit],
+        ["car", "Carpool", hub.gettingHere.carpool],
+        ["car", "Rideshare drop-off", hub.gettingHere.rideshare],
+      ] as const).filter(([, , body]) => body)
+    : [];
+  const parking = has("parking") ? hub.gettingHere.parking ?? [] : [];
 
   return (
     <main>
       <section className="hero">
         <div className="wrap hero-in">
-          <p className="kicker">
-            {formatLong(event.date)} {event.tentative && "· to be confirmed"} · {full.typeName}
-          </p>
+          <p className="kicker">{full.typeName}</p>
           <h1>{event.title}</h1>
-          <p className="intro">{event.summary}</p>
-          <div className="hero-facts">
-            {has("location") && event.address ? (
-              <a className="venue" href={mapsUrl(event.address)} target="_blank" rel="noopener">
-                <b>{event.place}</b>
-                <span>{event.address} · {event.time}</span>
-              </a>
-            ) : (
-              <span className="venue">
-                <b>{event.place}</b>
-                <span>{event.time}</span>
-              </span>
+          {event.summary && <p className="intro">{event.summary}</p>}
+          <ul className="hero-details">
+            <li><Icon name="calendar" /> {formatLong(event.date)}{event.tentative && " (to be confirmed)"}</li>
+            {event.time && <li><Icon name="clock" /> {event.time}</li>}
+            {event.place && (
+              <li>
+                <Icon name="pin" />{" "}
+                {showLocation && event.address ? <a href="#location">{event.place}</a> : event.place}
+              </li>
             )}
+            {event.price && <li><Icon name="ticket" /> {event.price}</li>}
+          </ul>
+          {!past && <Countdown to={eventStartIso(event.date, event.time)} />}
+          <div className="hero-facts">
             {event.registerUrl && !past && (
               <a className="btn dark" href={event.registerUrl} target="_blank" rel="noopener">
                 {event.registerLabel ?? "Register"} →
@@ -45,6 +62,11 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
               <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Add to my upcoming events</Link>
             )}
             {past && <span className="pill soon dark">This event has ended</span>}
+            {full.surveyHref && event.date <= todayLA() && (
+              <a className="btn dark" href={full.surveyHref} {...(full.surveyHref.startsWith("/") ? {} : { target: "_blank", rel: "noopener" })}>
+                Take the after-event survey →
+              </a>
+            )}
           </div>
         </div>
       </section>
@@ -52,49 +74,102 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
       <div className="wrap section stack">
         {!full.published && <p className="notice">This event is a draft. Only your team can see it.</p>}
 
-        {(event.description || event.organizer || event.price) && (
+        {event.description && (
           <div className="block">
             <p className="label">About</p>
-            {event.description && <p style={{ whiteSpace: "pre-line" }}>{event.description}</p>}
-            <p className="soft">
-              {event.organizer && <>Hosted by <Link href={`/${full.org.slug}`}>{event.organizer}</Link>. </>}
-              {event.price && <>Price: {event.price}.</>}
-            </p>
+            <p style={{ whiteSpace: "pre-line" }}>{event.description}</p>
           </div>
         )}
 
-        {has("agenda") && sessions.length > 0 && (
+        {showLocation && (
+          <div className="block" id="location">
+            <p className="label">Location</p>
+            {event.place && <h2 className="h2">{event.place}</h2>}
+            {event.address && (
+              <>
+                <p>{event.address}</p>
+                <p><a className="btn small" href={mapsUrl(event.address)} target="_blank" rel="noopener">Open in Google Maps <Icon name="external" size={14} /></a></p>
+                {full.showMap !== false && <iframe
+                  className="map"
+                  title={`Map of ${event.place || event.address}`}
+                  loading="lazy"
+                  src={`https://www.google.com/maps?q=${encodeURIComponent([event.place, event.address].filter(Boolean).join(", "))}&output=embed`}
+                />}
+              </>
+            )}
+          </div>
+        )}
+
+        {(tips.length > 0 || parking.length > 0) && (
           <div className="block">
+            <p className="label">How to get there</p>
+            {tips.length > 0 && (
+              <div className="grid3">
+                {tips.map(([icon, title, body]) => (
+                  <div key={title} className="mini">
+                    <b><Icon name={icon} size={16} /> {title}</b>
+                    <p className="soft" style={{ whiteSpace: "pre-line" }}>{body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {parking.length > 0 && (
+              <>
+                <h3 className="h3 mt">Parking</h3>
+                <div className="grid2">
+                  {parking.map((p) => (
+                    <div key={p.name} className="mini">
+                      <b>{p.name}</b>
+                      <p className="soft">{p.price && <strong>{p.price} </strong>}{p.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {has("agenda") && (
+          <div className="block" id="agenda">
             <p className="label">The day</p>
             <h2 className="h2">Agenda</h2>
-            <ol className="agenda">
-              {sessions.map((s) => (
-                <li key={s.id}>
-                  <time>{to12(s.start)}{s.end ? `–${to12(s.end)}` : ""}</time>
-                  <span>
-                    <b>{s.title}</b>
-                    {s.kind && <span className="pill small agenda-kind">{s.kind}</span>}
-                    {s.speaker && <span className="soft"> · {s.speaker}</span>}
-                    {s.description && <span className="soft"> {s.description}</span>}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {sessions.length === 0 ? (
+              <p className="soft">The agenda will be posted here soon.</p>
+            ) : (
+              <ol className="agenda">
+                {sessions.map((s) => {
+                  const who = s.speakers?.length ? s.speakers.join(", ") : s.speaker;
+                  return (
+                    <li key={s.id}>
+                      <time>{to12(s.start)}{s.end ? `–${to12(s.end)}` : ""}</time>
+                      <span>
+                        <b>{s.title}</b>
+                        {s.kind && <span className="pill small agenda-kind">{s.kind}</span>}
+                        {who && <span className="soft"> · {who}</span>}
+                        {s.room && <span className="soft"> · {s.room}</span>}
+                        {s.description && <span className="soft agenda-desc">{s.description}</span>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </div>
         )}
 
         {has("speakers") && (hub.speakers ?? []).length > 0 && (
-          <div className="block">
+          <div className="block" id="speakers">
             <p className="label">Speakers</p>
-            <ul className="leaders">
+            <div className="grid3">
               {hub.speakers!.map((sp) => (
-                <li key={sp.name}>
-                  <span className="avatar">{sp.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
-                  <b>{sp.name}</b>
-                  {sp.title && <span className="soft">{sp.title}</span>}
-                </li>
+                <div key={sp.name} className="mini speaker-card">
+                  <b><span className="mini-avatar">{sp.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span> {sp.name}</b>
+                  {sp.title && <span className="soft small">{sp.title}</span>}
+                  {sp.bio && <p className="soft">{sp.bio}</p>}
+                  {sp.url && <a className="cta" href={sp.url} target="_blank" rel="noopener">Profile <Icon name="external" size={14} /></a>}
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         )}
 
@@ -106,18 +181,6 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
             <div className="grid">
               {hub.hackathon.tracks.map((t) => (
                 <div key={t.name} className="qlink"><b>{t.name}</b><span>{t.body}</span></div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {(has("parking") && (hub.gettingHere.parking ?? []).length > 0) && (
-          <div className="block">
-            <p className="label">Getting here</p>
-            <h2 className="h2">Parking</h2>
-            <div className="grid">
-              {hub.gettingHere.parking!.map((p) => (
-                <div key={p.name} className="qlink"><b>{p.name}</b><span>{p.price && <strong>{p.price} </strong>}{p.body}</span></div>
               ))}
             </div>
           </div>
@@ -174,6 +237,24 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
             {hiddenCount > 0 && !user && <p className="soft"><Link href="/login">Sign in</Link> to see organizer files.</p>}
           </div>
         )}
+
+        <div className="block event-credits">
+          {(full.hosts ?? []).length > 0 && (
+            <div>
+              <p className="label">Hosted by</p>
+              <p>{listNames(full.hosts!)}</p>
+            </div>
+          )}
+          <div>
+            <p className="label">Brought to you by</p>
+            <ul className="credit-orgs">
+              <li><Link href={`/${full.org.slug}`}>{full.org.name}</Link></li>
+              {(full.partners ?? []).map((p) => (
+                <li key={p.name}>{p.url ? <a href={p.url} target="_blank" rel="noopener">{p.name}</a> : p.name}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
 
         <p><Link href={`/${full.org.slug}`}>← All {full.org.name} events</Link></p>
       </div>

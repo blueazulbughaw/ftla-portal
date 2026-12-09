@@ -10,7 +10,7 @@ One home for FaithTech LA events: a public page for each event, sign in and sign
 | `/events/<slug>` | One event: date, venue, register button, agenda, artifacts | Everyone (admin-only files hidden) |
 | `/login` | Sign in with Google or email, and create an account | Everyone |
 | `/hub` | The attendee hub (see below) | Anyone signed in |
-| `/hub/admin` | Announcements, roles, every event with Luma guest numbers, every artifact | Organizers and admins |
+| `/[org]/admin/leads` | Everyone ticked as Lead, with their titles | Organization team |
 | `/c/<code>` | Someone's contact card, opened from their QR code | Everyone (only the fields they chose to share) |
 
 ### The attendee hub
@@ -33,7 +33,7 @@ Any signed-in person can **start an organization** at `/manage/new` (it asks whe
 
 - **Events**: add, edit, publish, delete. Deleting moves an event to **Recently deleted** (bottom of the Events page), where it can be restored or deleted forever. **Use as a template** copies an event (and its planning lists) to a new date.
 - **Event types**: like post types in WordPress. Each type picks the sections its events get: location, parking, registration, agenda, speakers, food, hackathon, perks, on the day, announcements, activity forms (sign-up form links) and connect cards (QR contact cards). The **Social** type is the light one, for dinners and parties: just announcements, activity forms and connect cards.
-- **Planning** (team only, per event): to-do list, budget, venues, date options, promotion plan, shopping list, roles and helpers, partners and outreach. Admins choose which of these each event uses.
+- **Planning** (team only, per event): to-do list, budget, venues, date options, promotion plan, shopping list, volunteers, partners and outreach. Admins choose which of these each event uses.
 - **Look and feel**: everyone picks a preset theme and accent color. The Custom branding add-on unlocks any colors, a font, a logo and extra CSS.
 - **Add-ons** (paid extras, switched on by a site admin until billing is connected): Participant hub, Luma and webhooks, Reporting, Custom branding.
 

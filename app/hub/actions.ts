@@ -9,6 +9,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { HUB_EVENT_COOKIE, MEAL_OPTIONS } from "@/lib/hub";
+import { readServe } from "@/lib/serve";
+import { readGender } from "@/lib/gender";
+
+/** "What do you do?" answers: up to 12 short choices. */
+const readWork = (f: FormData) => [...new Set(f.getAll("work").map((v) => String(v).trim().slice(0, 80)).filter((v) => v && v !== "__other__" && v !== "__line__"))].slice(0, 12);
 import { findEvent } from "@/lib/data";
 
 async function signedIn() {
@@ -93,6 +98,11 @@ export async function saveProfile(formData: FormData) {
     skills: tags(formData.get("skills")),
     interests: tags(formData.get("interests")),
   };
+  // Sign-up questions: required once answered, so a blank choice never wipes an answer.
+  for (const k of ["region", "heard_from"] as const) {
+    const v = clean(formData.get(k), 80);
+    if (v) update[k] = v;
+  }
 
   const photo = formData.get("photo");
   if (photo instanceof File && photo.size > 0) {
@@ -104,7 +114,12 @@ export async function saveProfile(formData: FormData) {
     update.avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
   }
 
-  const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
+  const gender = readGender(formData.get("gender"));
+  // Community involvement tab: what they do and how they would like to help.
+  const involvement = { work: readWork(formData), serve: readServe(formData.getAll("serve")), contact_to_volunteer: formData.get("contact_to_volunteer") === "on" };
+  let { error } = await supabase.from("profiles").update({ ...update, ...involvement, ...(gender ? { gender } : {}) }).eq("id", user.id);
+  // Before the member-reporting and gender database updates are run, save the rest.
+  if (error && /work|serve|contact_to_volunteer|gender/.test(error.message)) ({ error } = await supabase.from("profiles").update(update).eq("id", user.id));
   if (error) back("/hub/profile", "Couldn't save. Has the database been set up?", "error");
   revalidatePath("/hub", "layout");
   back("/hub/profile", "Profile saved.");
@@ -136,55 +151,26 @@ export async function dismissAnnouncement(formData: FormData) {
   revalidatePath("/hub");
 }
 
-// ---------- Admin ----------
 
-export async function publishAnnouncement(formData: FormData) {
+/** The first-sign-in questions: LA region and how they heard about FaithTech. Both are required. */
+export async function saveWelcome(formData: FormData) {
   const { user, supabase } = await signedIn();
-  const id = clean(formData.get("id"), 60);
-  const title = clean(formData.get("title"), 140);
-  const body = String(formData.get("body") ?? "").trim().slice(0, 2000);
-  const eventSlug = String(formData.get("event_slug") || "");
-  if (!title) back("/hub/admin", "Add a title for the announcement.", "error");
-  let publishAt = new Date().toISOString();
-  if (formData.get("when") === "later") {
-    // The form sends Los Angeles local time, like 2026-12-12T09:00.
-    const local = String(formData.get("publish_at") || "");
-    if (!local) back("/hub/admin", "Pick a date and time, or choose Show immediately.", "error");
-    publishAt = laLocalToIso(local);
-  }
-  const row = { title, body, event_slug: eventSlug, publish_at: publishAt };
-  const { error } = id
-    ? await supabase.from("announcements").update(row).eq("id", id)
-    : await supabase.from("announcements").insert({ ...row, created_by: user.id, active: true });
-  if (error) back("/hub/admin", `Couldn't save: ${error.message}`, "error");
-  revalidatePath("/hub", "layout");
-  back("/hub/admin", id ? "Announcement updated." : "Announcement published.");
-}
-
-export async function setAnnouncementState(formData: FormData) {
-  const { supabase } = await signedIn();
-  const id = String(formData.get("id"));
-  const op = String(formData.get("op"));
-  const patch = op === "archive" ? { archived: true } : { active: op === "activate" };
-  await supabase.from("announcements").update(patch).eq("id", id);
-  revalidatePath("/hub", "layout");
-}
-
-export async function setRoles(userId: string, roles: string[]) {
-  const { supabase } = await signedIn();
-  const allowed = roles.filter((r) => ["volunteer", "speaker", "organizer", "admin"].includes(r));
-  const { error } = await supabase.rpc("set_user_roles", { target: userId, new_roles: allowed });
-  revalidatePath("/hub/admin");
-  return error ? error.message : null;
-}
-
-/** "2026-12-12T09:00" in Los Angeles time -> an ISO timestamp. */
-function laLocalToIso(local: string): string {
-  const asUtc = new Date(`${local}:00Z`);
-  const laHour = Number(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(asUtc),
-  );
-  let offset = asUtc.getUTCHours() - laHour;
-  if (offset < 0) offset += 24;
-  return new Date(asUtc.getTime() + offset * 3600_000).toISOString();
+  const region = clean(formData.get("region"), 80);
+  const heardFrom = clean(formData.get("heard_from"), 80);
+  const next = String(formData.get("next") ?? "");
+  const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/welcome") ? next : "/hub";
+  const self = `/welcome?next=${encodeURIComponent(safe)}`;
+  const gender = readGender(formData.get("gender"));
+  // Gender is asked only once its database update has been run.
+  if (!region || !heardFrom || (formData.has("gender") && !gender)) back(self, "Please answer the required questions.", "error");
+  const update: Record<string, unknown> = { region, heard_from: heardFrom };
+  const name = clean(formData.get("display_name"), 80);
+  if (name) update.display_name = name;
+  const serve = { serve: readServe(formData.getAll("serve")), contact_to_volunteer: formData.get("contact_to_volunteer") === "on", work: readWork(formData), ...(gender ? { gender } : {}) };
+  let { error } = await supabase.from("profiles").update({ ...update, ...serve }).eq("id", user.id);
+  // Before the member-reporting database update is run, save the rest.
+  if (error && /serve|contact_to_volunteer|work|gender/.test(error.message)) ({ error } = await supabase.from("profiles").update(update).eq("id", user.id));
+  if (error) back(self, "Couldn't save. Has the database update been run?", "error");
+  revalidatePath("/", "layout");
+  redirect(safe);
 }

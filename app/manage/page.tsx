@@ -19,7 +19,7 @@ export default async function ManageHome({ searchParams }: { searchParams: Promi
         <p className="label">Admin</p>
         <h1 className="h2">Your organizations</h1>
         <Notice error={error} />
-        {orgs.length === 0 && <p className="soft">You&apos;re not on an organization&apos;s team yet. Start one, or ask an organization&apos;s owner to add you.</p>}
+        {orgs.length === 0 && <p className="soft">You&apos;re not on an organization&apos;s team yet. Start one, or ask an organization&apos;s admin to add you.</p>}
         <div className="grid">
           {orgs.map((o) => (
             <Link key={o.id} href={`/${o.slug}/admin`} className="card">

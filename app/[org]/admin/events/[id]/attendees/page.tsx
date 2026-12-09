@@ -2,6 +2,7 @@ import Link from "next/link";
 import AddonGate from "@/components/manage/AddonGate";
 import Bars from "@/components/manage/Bars";
 import CopyEmails from "@/components/manage/CopyEmails";
+import SurveyResults from "@/components/manage/SurveyResults";
 import Notice from "@/components/hub/Notice";
 import { addRegistration, toggleCheckIn } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
@@ -28,11 +29,15 @@ export default async function Attendees({
   const [{ org: slug, id }, sp] = await Promise.all([params, searchParams]);
   const { supabase, org, hasAddon } = await manageContext(slug);
   if (!hasAddon("reporting")) return <AddonGate addon="reporting" org={org.slug} />;
-  const [{ data: event }, { data: rep }, { data: regData }] = await Promise.all([
-    supabase.from("events").select("id,starts_on,details,luma_event_id").eq("id", id).single(),
+  const [{ data: event }, { data: rep }, { data: regData }, { data: surveyData }] = await Promise.all([
+    supabase.from("events").select("id,slug,starts_on,details,luma_event_id").eq("id", id).single(),
     supabase.rpc("event_report", { event_key: id }),
     supabase.from("event_registrations").select("*").eq("event_id", id).order("created_at"),
+    // Empty until the December 2026 database update (event_survey_responses) has been run.
+    supabase.from("event_survey_responses").select("answers,updated_at").eq("event_id", id).order("updated_at"),
   ]);
+  const surveyQuestions = (event?.details as EventDetails | undefined)?.surveyQuestions ?? [];
+  const surveyResponses = (surveyData ?? []) as { answers: Record<string, string | string[]>; updated_at: string }[];
   const r = ((Array.isArray(rep) ? rep[0] : rep) ?? { registered: 0, going: 0, checked_in: 0, hub_people: 0, meal_counts: {}, session_counts: {} }) as Report;
   const regs = (regData ?? []) as Reg[];
   const sessions = (event?.details as EventDetails | undefined)?.sessions ?? [];
@@ -130,6 +135,8 @@ export default async function Attendees({
           </div>
         )}
       </div>
+
+      <SurveyResults questions={surveyQuestions} responses={surveyResponses} surveyHref={event ? `/${org.slug}/events/${event.slug}/survey` : undefined} />
 
       <div className="block">
         <div className="card-head">

@@ -38,7 +38,7 @@ export default async function Integrations({ params, searchParams }: { params: P
       <div className="block">
         <h2 className="h3">Luma</h2>
         <p className="soft small">Paste your Luma API key (Luma: Calendar, Settings, Developer). Then add each event&apos;s Luma event id on the event&apos;s page, and press Sync to pull in guests.</p>
-        {!isOrgAdmin && <p className="notice">Only owners and admins can see or change the key.</p>}
+        {!isOrgAdmin && <p className="notice">Only admins can see or change the key.</p>}
         {isOrgAdmin && (
           <form action={saveLumaKey} className="form">
             {hidden}

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The admin tools now live in the hub.
+// Organization admin lives at /<org>/admin. /manage picks the organization.
 export default function AdminRedirect() {
-  redirect("/hub/admin");
+  redirect("/manage");
 }

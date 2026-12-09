@@ -46,3 +46,11 @@ export async function orgLists(supabase: Client, orgId: string) {
     series: (series ?? []) as (Named & { slug: string; description: string; chapter_id: string | null })[],
   };
 }
+
+/** The organization's team (admins and organizers), for picking event hosts. */
+export async function orgTeam(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
+  const { data } = await supabase.rpc("org_people", { o: orgId });
+  return ((data ?? []) as { user_id: string; role: string; display_name: string | null; email: string | null }[])
+    .filter((p) => p.role !== "member")
+    .map((p) => ({ id: p.user_id, name: p.display_name || (p.email ?? "").split("@")[0], role: p.role }));
+}

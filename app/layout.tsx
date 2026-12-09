@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Header from "@/components/Header";
+import { MODE_COOKIE, modeCss, userMode } from "@/lib/themes";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,7 +9,9 @@ export const metadata: Metadata = {
   description: "Homepages, event pages, attendee hubs and planning tools for communities.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // A signed-in person's own light or dark choice applies on every page, not only community pages.
+  const mode = modeCss(userMode((await cookies()).get(MODE_COOKIE)?.value));
   return (
     <html lang="en">
       <head>
@@ -18,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
         />
+        {mode && <style>{mode}</style>}
       </head>
       <body>
         <Header />

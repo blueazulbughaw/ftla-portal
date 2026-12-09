@@ -20,7 +20,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <form action={updateOrg} className="block form">
         {hidden}
         <h2 className="h3">Organization details</h2>
-        {!isOrgAdmin && <p className="notice">Only owners and admins can change these.</p>}
+        {!isOrgAdmin && <p className="notice">Only admins can change these.</p>}
         <label>Name<input name="name" required maxLength={120} defaultValue={org.name} /></label>
         <label>About<textarea name="about" rows={3} maxLength={2000} defaultValue={org.about} /></label>
         <label>Website<input name="website" defaultValue={org.website ?? ""} /></label>

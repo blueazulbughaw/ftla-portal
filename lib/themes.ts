@@ -12,10 +12,24 @@ export type Theme = {
   surface?: string;
   fg?: string;
   link?: string;
+  /** Button fill. Its text turns black or white to stay readable. */
+  button?: string;
   font?: string;
   logo?: string;
+  /** Light (the default), dark, or follow each visitor's device. */
+  mode?: ColorMode;
   css?: string;
 };
+
+export type ColorMode = "light" | "dark" | "system";
+export const COLOR_MODES: { key: ColorMode; label: string; help: string }[] = [
+  { key: "light", label: "Light", help: "Light background for everyone." },
+  { key: "dark", label: "Dark", help: "Dark background for everyone." },
+  { key: "system", label: "Match each visitor's device", help: "Dark for people whose phone or computer is set to dark mode." },
+];
+
+/** The dark colors. Custom branding colors still win over these. */
+const DARK = "--deep-bg:var(--yellow);--deep-fg:var(--on-fill);--deep-text:var(--on-fill);--bg:#16160c;--surface:#222218;--surface-2:#2e2e23;--fg:#f5f0f0;--fg-soft:#b7b2a6;--line:#34342a;--link:#ff9572;--focus:#8adfff;--hero-end:#3a3410;color-scheme:dark";
 
 type Preset = { key: string; label: string; accent: string; soft: string; link: string; bg?: string; surface?: string; fg?: string };
 
@@ -51,26 +65,60 @@ function onFill(c: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#16160c" : "#ffffff";
 }
 
-/** The CSS for an organization's pages. Returns "" for the default look. */
-export function themeCss(theme: Theme | null | undefined, custom: boolean): string {
-  if (!theme || (!theme.preset && !theme.accent && !custom)) return "";
+/** The name of the cookie that keeps a person's own light or dark choice on this device. */
+export const MODE_COOKIE = "color_mode";
+/** A person's own choice, or undefined to follow each organization. */
+export const userMode = (v: string | undefined): ColorMode | undefined => (v === "light" || v === "dark" || v === "system" ? v : undefined);
+
+/** The CSS that switches the page to dark, for a mode. Empty for light. */
+export const modeCss = (mode: ColorMode | undefined) =>
+  mode === "dark" ? `:root{${DARK}}` : mode === "system" ? `@media (prefers-color-scheme: dark){:root{${DARK}}}` : "";
+
+/**
+ * The CSS for an organization's pages. Returns "" for the default look.
+ * `chosen` is the visitor's own light or dark choice, which wins over the organization's.
+ */
+export function themeCss(theme: Theme | null | undefined, custom: boolean, chosen?: ColorMode): string {
+  const own = theme?.mode ?? "light";
+  const m = chosen ?? own;
+  // The visitor picked a different mode than the organization designed for, so the
+  // organization's own background and text colors (made for its mode) are left out.
+  const sameMode = m === own;
+  // Color mode comes first, so a preset or custom colors below can still change any color.
+  const mode = modeCss(m);
+  if (!theme) return mode;
+  if (!theme.preset && !theme.accent && !custom) return mode;
   const p = PRESETS.find((x) => x.key === theme.preset) ?? PRESETS[0];
   const accent = hex(theme.accent) ?? p.accent;
+  const soft = theme.accent ? soften(accent) : p.soft;
+  const fill = onFill(accent);
   const vars: Record<string, string> = {
     "--yellow": accent,
-    "--yellow-soft": theme.accent ? soften(accent) : p.soft,
-    "--on-fill": onFill(accent),
-    "--link": p.link,
+    "--yellow-soft": soft,
+    "--on-fill": fill,
+    // Text on the soft accent, which can be light or (in dark presets) dark.
+    "--on-soft": onFill(soft),
   };
-  if (p.bg) Object.assign(vars, { "--bg": p.bg, "--surface": p.surface!, "--surface-2": p.surface!, "--fg": p.fg!, "--fg-soft": "#b5b5b5", "--line": "#333333" });
+  // A dark accent: strong chips use the accent itself with white text, and buttons
+  // on accent banners turn white with dark text.
+  if (fill === "#ffffff") Object.assign(vars, { "--deep-bg": accent, "--deep-fg": "#ffffff", "--deep-text": "#ffffff", "--on-fill-2": "#16160c" });
+  // A light preset's link color is too dark to read in dark mode, so it only applies in light.
+  let lightLink = "";
+  const darkPreset = Boolean(p.bg) && m !== "light";
+  if (darkPreset || m === "light") vars["--link"] = p.bg && !darkPreset ? PRESETS[0].link : p.link;
+  else if (m === "system") lightLink = `@media (prefers-color-scheme: light){:root{--link:${p.link}}}`;
+  if (darkPreset) Object.assign(vars, { "--deep-bg": accent, "--deep-fg": fill, "--deep-text": fill, "--bg": p.bg, "--surface": p.surface!, "--surface-2": p.surface!, "--fg": p.fg!, "--fg-soft": "#b5b5b5", "--line": "#333333" });
   if (custom) {
-    if (hex(theme.bg)) vars["--bg"] = theme.bg!;
-    if (hex(theme.surface)) vars["--surface"] = vars["--surface-2"] = theme.surface!;
-    if (hex(theme.fg)) vars["--fg"] = theme.fg!;
-    if (hex(theme.link)) vars["--link"] = theme.link!;
+    if (sameMode && hex(theme.bg)) vars["--bg"] = theme.bg!;
+    if (sameMode && hex(theme.surface)) vars["--surface"] = vars["--surface-2"] = theme.surface!;
+    if (sameMode && hex(theme.fg)) vars["--fg"] = theme.fg!;
+    if (sameMode && hex(theme.link)) vars["--link"] = theme.link!;
     if (theme.font && FONTS.includes(theme.font)) vars["--font"] = `"${theme.font}", system-ui, sans-serif`;
   }
-  let css = `:root{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";")}}`;
+  let css = mode + lightLink + `:root{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";")}}`;
+  // A chosen button color applies everywhere, banners included.
+  const button = custom ? hex(theme.button) : undefined;
+  if (button) css += `:root,.hero{--btn:${button};--on-btn:${onFill(button)}}`;
   // Custom CSS can't close the style tag or load outside files.
   if (custom && theme.css) css += theme.css.replace(/<\/?style/gi, "").replace(/@import/gi, "").slice(0, 8000);
   return css;

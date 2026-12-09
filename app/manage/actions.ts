@@ -1,6 +1,7 @@
 "use server";
 
 import { RESERVED_SLUGS } from "@/lib/slugs";
+import { titleList } from "@/lib/titles";
 
 // Organization tools: create an organization, manage its event types and events,
 // team, add-ons and integrations. The database rules check that you're on the team.
@@ -14,19 +15,24 @@ import { HOME_ORG_SLUG, type EventDetails } from "@/lib/data";
 import { copyBuiltins } from "@/lib/builtins";
 import { readSections } from "@/lib/home";
 import { lumaGuests } from "@/lib/luma";
-import { FONTS, PRESETS, hex, type Theme } from "@/lib/themes";
+import { COLOR_MODES, FONTS, PRESETS, hex, type Theme } from "@/lib/themes";
 import { laLocalToIso } from "@/lib/time";
 import { PLAN_TOOLS, money, planTool, type PlanTool } from "@/lib/planning";
 import {
   parseList,
   parseMeals,
   parsePairs,
+  parseTracks,
   parseParking,
   parseSessions,
   parseSpeakers,
   parseArtifacts,
   parseActivities,
+  parsePartners,
+  parseSurveyQuestions,
 } from "@/lib/details-format";
+import { readPage } from "@/lib/event-page";
+import { parseChoices } from "@/lib/signup";
 
 async function signedIn() {
   const user = await getUser();
@@ -150,7 +156,13 @@ export async function addTeammate(formData: FormData) {
 export async function removeTeammate(formData: FormData) {
   const { supabase } = await signedIn();
   const slug = str(formData, "org_slug", 60);
-  await supabase.from("org_members").delete().match({ org_id: str(formData, "org_id", 60), user_id: str(formData, "user_id", 60) }).neq("role", "owner");
+  const orgId = str(formData, "org_id", 60);
+  const userId = str(formData, "user_id", 60);
+  // Owners are admins. Never remove the last admin.
+  const { data: admins } = await supabase.from("org_members").select("user_id").eq("org_id", orgId).in("role", ["owner", "admin"]);
+  if ((admins ?? []).length <= 1 && (admins ?? []).some((a) => a.user_id === userId))
+    back(`/${slug}/admin/community`, "Every organization needs at least one admin. Make someone else an admin first.", "error");
+  await supabase.from("org_members").delete().match({ org_id: orgId, user_id: userId });
   back(`/${slug}/admin/community`, "Removed from the organization.");
 }
 
@@ -297,7 +309,7 @@ export async function saveEvent(formData: FormData) {
     details.hackathon = {
       theme: text("hack_theme") || undefined,
       teamSize: text("hack_team") || undefined,
-      tracks: parsePairs(text("tracks")),
+      tracks: parseTracks(text("tracks")),
       rules: parseList(text("rules")),
       judging: parseList(text("judging")),
       submissionUrl: text("submission_url") || undefined,
@@ -306,6 +318,27 @@ export async function saveEvent(formData: FormData) {
   if (has("perks")) details.perks = parsePairs(text("perks")).map((p) => ({ title: p.name, body: p.body }));
   if (has("artifacts")) details.artifacts = parseArtifacts(text("artifacts"));
   if (has("activities")) details.activities = parseActivities(text("activities"));
+  if (has("show_map_field")) details.showMap = formData.get("d_show_map") === "on";
+  if (has("survey_questions")) {
+    const qs = parseSurveyQuestions(text("survey_questions"));
+    details.surveyQuestions = qs.length ? qs : undefined;
+  }
+  if (has("hosts_field")) {
+    // Only people on this organization's team can be hosts. Names come from their profiles, not the form.
+    const picked = formData.getAll("d_hosts").map(String);
+    const { data: people } = await supabase.rpc("org_people", { o: orgId });
+    const team = ((people ?? []) as { user_id: string; role: string; display_name: string | null; email: string | null }[]).filter((p) => p.role !== "member");
+    const hosts = picked
+      .map((pid) => team.find((p) => p.user_id === pid))
+      .filter((p): p is (typeof team)[number] => Boolean(p))
+      .map((p) => ({ id: p.user_id, name: p.display_name || (p.email ?? "").split("@")[0] }));
+    details.hosts = hosts.length ? hosts : undefined;
+  }
+  if (has("partners")) {
+    const partners = parsePartners(text("partners"));
+    details.partners = partners.length ? partners : undefined;
+  }
+  if (formData.has("p_quick_links")) details.page = readPage((k) => String(formData.get(`p_${k}`) ?? ""));
   if (has("on_the_day")) details.onTheDay = parsePairs(text("on_the_day")).map((p) => ({ title: p.name, body: p.body }));
 
   const row = {
@@ -683,7 +716,7 @@ export async function setPlanningTools(formData: FormData) {
   const org = str(formData, "org_slug", 60);
   const eventId = str(formData, "event_id", 60);
   const { data: me } = await supabase.from("org_members").select("role").eq("org_id", str(formData, "org_id", 60)).eq("user_id", user.id).maybeSingle();
-  if (!me || !["owner", "admin"].includes(me.role)) back(planPath(org, eventId, "tasks"), "Only owners and admins can change which tools this event uses.", "error");
+  if (!me || !["owner", "admin"].includes(me.role)) back(planPath(org, eventId, "tasks"), "Only admins can change which tools this event uses.", "error");
   const tools = formData.getAll("tools").map(String).filter((t) => PLAN_TOOLS.some((p) => p.key === t));
   const { error } = await supabase.from("events").update({ planning_tools: tools }).eq("id", eventId);
   if (error) back(planPath(org, eventId, "tasks"), error.message, "error");
@@ -701,13 +734,17 @@ export async function saveTheme(formData: FormData) {
     preset: PRESETS.some((p) => p.key === str(formData, "preset", 20)) ? str(formData, "preset", 20) : undefined,
     accent: hex(str(formData, "accent", 7)),
   };
+  // Light, dark, or match each visitor's device. Light is the default.
+  const mode = COLOR_MODES.find((m) => m.key === str(formData, "mode", 10))?.key;
+  if (mode && mode !== "light") theme.mode = mode;
+  // Every organization can show its logo in the top bar.
+  const logo = url(formData, "logo");
+  if (logo) theme.logo = logo;
   if (custom && str(formData, "accent", 7) === "custom") theme.accent = hex(str(formData, "accent_custom", 7));
   if (custom) {
-    for (const k of ["bg", "surface", "fg", "link"] as const) if (formData.get(`use_${k}`) === "on") theme[k] = hex(str(formData, k, 7));
+    for (const k of ["bg", "surface", "fg", "link", "button"] as const) if (formData.get(`use_${k}`) === "on") theme[k] = hex(str(formData, k, 7));
     const font = str(formData, "font", 40);
     if (FONTS.includes(font)) theme.font = font;
-    const logo = url(formData, "logo");
-    if (logo) theme.logo = logo;
     const css = String(formData.get("css") ?? "").slice(0, 8000).trim();
     if (css) theme.css = css;
   }
@@ -749,4 +786,180 @@ export async function setEventAnnouncementState(formData: FormData) {
   await supabase.from("announcements").update(patch).eq("id", str(formData, "id", 60));
   revalidatePath("/hub", "layout");
   revalidatePath(`/${str(formData, "org_slug", 60)}/admin/events/${str(formData, "event_id", 60)}/announcements`);
+}
+
+// ---------- Sign-up questions (FaithTech LA's admin) ----------
+
+export async function saveSignupQuestions(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const path = `/${slug}/admin/signup`;
+  const regions = parseChoices(String(formData.get("regions") ?? ""));
+  const sources = parseChoices(String(formData.get("sources") ?? ""));
+  const work = parseChoices(String(formData.get("work") ?? ""));
+  if (!regions.length || !sources.length || !work.length) back(path, "Each question needs at least one choice.", "error");
+  // Row-level security only lets this organization's admins save it.
+  const { data, error } = await supabase.from("organizations").update({ signup_questions: { regions, sources, work } }).eq("id", str(formData, "org_id", 60)).select("id");
+  if (error) back(path, `Couldn't save: ${error.message}`, "error");
+  if (!data?.length) back(path, "Only admins can change these.", "error");
+  revalidatePath("/", "layout");
+  back(path, "Choices saved.");
+}
+
+/** The Admin checkbox on the Members page: ticked makes someone an admin, unticked a member. */
+export async function toggleOrgAdmin(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const makeAdmin = formData.get("is_admin") === "on";
+  const { error } = await supabase.rpc("set_org_role", {
+    o: str(formData, "org_id", 60),
+    target: str(formData, "user_id", 60),
+    new_role: makeAdmin ? "admin" : "member",
+  });
+  if (error) back(`/${slug}/admin/community`, error.message, "error");
+  revalidatePath(`/${slug}/admin`, "layout");
+  back(`/${slug}/admin/community`, makeAdmin ? "They're now an admin." : "They're now a member.");
+}
+
+/** A community leader's title (like "City Director") on the Members page. Blank removes it. */
+export async function setMemberTitle(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  // A new title typed under the list wins over the list.
+  const picked = str(formData, "title", 60);
+  const title = str(formData, "new_title", 60) || (picked === "__add__" ? "" : picked) || null;
+  if (picked === "__add__" && !title) back(`/${slug}/admin/leads`, "Type the new title, then press Add.", "error");
+  // Row-level security lets only this organization's admins change team rows.
+  const { data, error } = await supabase
+    .from("org_members")
+    .update({ title })
+    .eq("org_id", str(formData, "org_id", 60))
+    .eq("user_id", str(formData, "user_id", 60))
+    .select("user_id");
+  if (error) back(`/${slug}/admin/leads`, `Couldn't save: ${error.message}`, "error");
+  if (!data?.length) back(`/${slug}/admin/leads`, "Only admins can change titles.", "error");
+  const typed = str(formData, "new_title", 60);
+  if (typed) {
+    const list = await currentTitles(supabase, str(formData, "org_id", 60));
+    if (list && !list.includes(typed)) await saveTitles(supabase, str(formData, "org_id", 60), [...list, typed]);
+  }
+  back(`/${slug}/admin/leads`, title ? `Title saved: ${title}.` : "Title removed.");
+}
+
+// ---------- Lead titles (the dropdown choices on the Leads page) ----------
+
+type Supa = Awaited<ReturnType<typeof createClient>>;
+const LEADS_SQL = "Run supabase/updates/2026-12-lead-titles.sql in the Supabase SQL Editor to edit the title list.";
+
+/** The organization's title list as it stands, including titles still in use. Null if the column is missing. */
+async function currentTitles(supabase: Supa, orgId: string): Promise<string[] | null> {
+  const { data, error } = await supabase.from("organizations").select("lead_titles").eq("id", orgId).maybeSingle();
+  if (error) return null;
+  const { data: used } = await supabase.from("org_members").select("title").eq("org_id", orgId).not("title", "is", null);
+  return titleList((data as { lead_titles?: string[] | null } | null)?.lead_titles, (used ?? []).map((r) => r.title as string));
+}
+
+async function saveTitles(supabase: Supa, orgId: string, list: string[]) {
+  const { data, error } = await supabase.from("organizations").update({ lead_titles: [...new Set(list)].slice(0, 60) }).eq("id", orgId).select("id");
+  if (error) return error.message;
+  return data?.length ? null : "Only admins can change titles.";
+}
+
+/** Edit a title in the list. Every lead who has it gets the new name. */
+export async function renameMemberTitle(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const orgId = str(formData, "org_id", 60);
+  const page = `/${slug}/admin/leads`;
+  const from = str(formData, "old_title", 60);
+  const to = str(formData, "new_title", 60);
+  if (!from) back(page, "Pick a title to edit.", "error");
+  if (!to) back(page, "Type the new name, or press Delete to remove the title.", "error");
+  if (to === from) back(page, "No change.");
+  const list = await currentTitles(supabase, orgId);
+  if (!list) back(page, LEADS_SQL, "error");
+  const err = await saveTitles(supabase, orgId, list!.map((t) => (t === from ? to : t)));
+  if (err) back(page, `Couldn't save: ${err}`, "error");
+  // Row-level security lets only this organization's admins change team rows.
+  const { data } = await supabase.from("org_members").update({ title: to }).eq("org_id", orgId).eq("title", from).select("user_id");
+  const n = data?.length ?? 0;
+  back(page, n ? `Renamed "${from}" to "${to}" for ${n} ${n === 1 ? "lead" : "leads"}.` : `Renamed "${from}" to "${to}".`);
+}
+
+/** Remove a title from the list. Leads who had it are left without a title. */
+export async function deleteMemberTitle(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const orgId = str(formData, "org_id", 60);
+  const page = `/${slug}/admin/leads`;
+  const title = str(formData, "old_title", 60);
+  const list = await currentTitles(supabase, orgId);
+  if (!list) back(page, LEADS_SQL, "error");
+  const err = await saveTitles(supabase, orgId, list!.filter((t) => t !== title));
+  if (err) back(page, `Couldn't delete: ${err}`, "error");
+  const { data } = await supabase.from("org_members").update({ title: null }).eq("org_id", orgId).eq("title", title).select("user_id");
+  const n = data?.length ?? 0;
+  back(page, n ? `Deleted "${title}" and took it off ${n} ${n === 1 ? "lead" : "leads"}.` : `Deleted "${title}".`);
+}
+
+/** Add a title to the dropdown list. */
+export async function addMemberTitle(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const orgId = str(formData, "org_id", 60);
+  const page = `/${slug}/admin/leads`;
+  const title = str(formData, "new_title", 60);
+  if (!title) back(page, "Type the title to add.", "error");
+  const list = await currentTitles(supabase, orgId);
+  if (!list) back(page, LEADS_SQL, "error");
+  if (list!.includes(title)) back(page, `"${title}" is already on the list.`);
+  const err = await saveTitles(supabase, orgId, [...list!, title]);
+  if (err) back(page, `Couldn't add: ${err}`, "error");
+  back(page, `Added "${title}".`);
+}
+
+/** The Admin and Organizer checkboxes on the Members page. Both, either or neither. */
+export async function setMemberRoles(formData: FormData) {
+  const { supabase, user } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  // You can change your own Lead box, never your own Admin box: it keeps whatever it was.
+  const self = str(formData, "user_id", 60) === user.id;
+  const { data: mine } = self
+    ? await supabase.from("org_members").select("role").eq("org_id", str(formData, "org_id", 60)).eq("user_id", user.id).maybeSingle()
+    : { data: null };
+  const { error } = await supabase.rpc("set_org_roles", {
+    o: str(formData, "org_id", 60),
+    target: str(formData, "user_id", 60),
+    make_admin: self ? ["admin", "owner"].includes(mine?.role ?? "") : formData.get("is_admin") === "on",
+    make_organizer: formData.get("is_organizer") === "on",
+  });
+  if (error) back(`/${slug}/admin/community`, error.message, "error");
+  // The older database function quietly skipped the organization's creator ("owner"). Say so instead of "Roles updated."
+  const { data: after } = await supabase.from("org_members").select("role")
+    .eq("org_id", str(formData, "org_id", 60)).eq("user_id", str(formData, "user_id", 60)).maybeSingle();
+  if (after?.role === "owner") {
+    back(`/${slug}/admin/community`, "Not saved: this person created the organization, and the database still locks their Admin and Lead boxes. Run supabase/updates/2026-12-owner-is-admin.sql in the Supabase SQL Editor, then try again.", "error");
+  }
+  // Titles belong to leads: someone who is no longer a lead loses their title.
+  if (formData.get("is_organizer") !== "on") {
+    await supabase.from("org_members").update({ title: null })
+      .eq("org_id", str(formData, "org_id", 60)).eq("user_id", str(formData, "user_id", 60));
+  }
+  revalidatePath(`/${slug}/admin`, "layout");
+  back(`/${slug}/admin/community`, "Roles updated.");
+}
+
+/** Add someone to the team by email, ticking Admin, Organizer or both. */
+export async function addTeamMember(formData: FormData) {
+  const { supabase } = await signedIn();
+  const slug = str(formData, "org_slug", 60);
+  const { data, error } = await supabase.rpc("add_team_member", {
+    o: str(formData, "org_id", 60),
+    member_email: str(formData, "email", 200),
+    make_admin: formData.get("is_admin") === "on",
+    make_organizer: formData.get("is_organizer") === "on",
+  });
+  if (error) back(`/${slug}/admin/community`, error.message, "error");
+  if (data === "not_found") back(`/${slug}/admin/community`, "No account with that email yet. Ask them to sign in to the portal once, then try again.", "error");
+  back(`/${slug}/admin/community`, "Teammate added.");
 }

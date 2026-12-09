@@ -30,7 +30,7 @@ export default async function EventAdminLayout({ children, params }: { children:
           <button className="btn small">Restore it</button>
         </form>
       )}
-      <EventTabs base={`/${org.slug}/admin/events/${id}`} reporting={org.addons.includes("reporting")} publicHref={event.published ? `/${org.slug}/events/${event.slug}` : undefined} />
+      <EventTabs base={`/${org.slug}/admin/events/${id}`} reporting={org.addons.includes("reporting")} />
       {children}
     </div>
   );

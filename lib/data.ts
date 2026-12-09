@@ -61,6 +61,16 @@ export type EventDetails = {
   artifacts?: Artifact[];
   /** Activity forms: sign-up links like a potluck list or gift exchange. */
   activities?: { title: string; url: string; note?: string }[];
+  /** People on the team hosting the event, picked from the organization's admins and organizers. */
+  hosts?: { id: string; name: string }[];
+  /** Other organizations bringing the event, shown after the event's own organization. */
+  partners?: { name: string; url?: string }[];
+  /** Whether the event page shows a map of the address. Unset means yes. */
+  showMap?: boolean;
+  /** The after-event survey, answered on the event's /survey page. */
+  surveyQuestions?: import("./details-format").SurveyQuestion[];
+  /** The richer event page: quick links, parking maps, tracks, judging, slides and more. */
+  page?: import("./event-page").EventPage;
 };
 
 export type EventRow = {
@@ -106,6 +116,18 @@ export type FullEvent = {
   published: boolean;
   event: PortalEvent;
   hub: HubInfo;
+  /** Names of the team members hosting it. */
+  hosts?: string[];
+  /** Other organizations bringing it, after the event's own. */
+  partners?: { name: string; url?: string }[];
+  orgWebsite?: string;
+  /** The after-event survey's questions (built in the admin), and where to take it. */
+  surveyQuestions?: import("./details-format").SurveyQuestion[];
+  surveyHref?: string;
+  /** Show a map of the address on the event page. */
+  showMap?: boolean;
+  /** The richer event page parts. */
+  page?: import("./event-page").EventPage;
 };
 
 const slugWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
@@ -126,10 +148,15 @@ function builtIn(e: PortalEvent): FullEvent {
 
 export function fromRow(r: EventRow): FullEvent {
   const org = r.organizations!;
-  const features = (r.features ?? r.event_types?.features ?? DEFAULT_FEATURES) as FeatureKey[];
+  // Location (date, time, place) is always on; the rest are switched per event.
+  const features = [...new Set(["location", ...((r.features ?? r.event_types?.features ?? DEFAULT_FEATURES) as FeatureKey[])])] as FeatureKey[];
   const typeName = r.event_types?.name ?? "Event";
   const d = r.details ?? {};
   const has = (f: FeatureKey) => features.includes(f);
+  // A survey built in the admin is answered on the event's own survey page; otherwise an outside link.
+  const survey = d.surveyQuestions?.length
+    ? { url: `/${org.slug}/events/${r.slug}/survey`, label: d.survey?.label || "Take the after-event survey", note: d.survey?.note || "Takes two minutes." }
+    : d.survey;
   const event: PortalEvent = {
     slug: r.slug,
     title: r.title,
@@ -160,7 +187,7 @@ export function fromRow(r: EventRow): FullEvent {
   if (has("activity_forms"))
     for (const [i, a] of (d.activities ?? []).entries())
       checklist.push({ id: `activity-${i}`, title: a.title, body: a.note || "Fill in this quick form.", icon: "message", cta: "Open form", href: a.url, external: true });
-  if (d.survey?.url) checklist.push({ id: "survey", title: d.survey.label || "Share your feedback", body: d.survey.note || "A short survey about the event.", icon: "message", cta: "Open survey", href: d.survey.url, external: true });
+  if (survey?.url) checklist.push({ id: "survey", title: survey.label || "Share your feedback", body: survey.note || "A short survey about the event.", icon: "message", cta: "Open survey", href: survey.url, external: !survey.url.startsWith("/") });
   if (has("connect_cards"))
     checklist.push({ id: "profile", title: "Set up your connect card", body: "Choose what to share when you meet people.", icon: "user", cta: "My profile", href: "/hub/profile" });
 
@@ -175,12 +202,12 @@ export function fromRow(r: EventRow): FullEvent {
       ? [
           ...(d.wifi?.network ? [{ title: "Wi-Fi", body: [`Network: ${d.wifi.network}`, d.wifi.password ? `Password: ${d.wifi.password}` : "", d.wifi.note ?? ""].filter(Boolean).join(" · "), icon: "wifi" as const }] : []),
           ...(d.onTheDay ?? []),
-          ...(d.survey?.url ? [{ title: d.survey.label || "Feedback survey", body: d.survey.note || "Tell us how it went. It helps us plan the next one.", icon: "message" as const, items: [d.survey.url] }] : []),
+          ...(survey?.url ? [{ title: survey.label || "Feedback survey", body: survey.note || "Tell us how it went. It helps us plan the next one.", icon: "message" as const, items: [survey.url] }] : []),
         ]
       : [],
     sessionKinds: d.sessionKinds,
     wifi: d.wifi,
-    survey: d.survey,
+    survey,
     communities: org.slug === HOME_ORG_SLUG ? FTLA_COMMUNITIES : org.website ? [{ kind: "Organization", name: org.name, body: org.about || "Visit our website.", url: org.website }] : [],
     guides: DEFAULT_GUIDES,
     faqs: DEFAULT_FAQS,
@@ -199,6 +226,13 @@ export function fromRow(r: EventRow): FullEvent {
     published: r.published,
     event,
     hub,
+    hosts: (d.hosts ?? []).map((x) => x.name),
+    partners: d.partners ?? [],
+    surveyQuestions: d.surveyQuestions ?? [],
+    surveyHref: survey?.url,
+    showMap: d.showMap !== false,
+    page: d.page,
+    orgWebsite: org.website ?? undefined,
   };
 }
 
@@ -270,7 +304,7 @@ export async function myOrgs(): Promise<(Org & { my_role: string })[]> {
     .map((m) => ({ ...m.organizations, my_role: m.role }));
 }
 
-const todayLA = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+export const todayLA = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
 export const isPastEvent = (e: FullEvent) => e.event.date < todayLA();
 export const upcoming = (list: FullEvent[]) => list.filter((e) => !isPastEvent(e)).sort((a, b) => a.event.date.localeCompare(b.event.date));
 export const past = (list: FullEvent[]) => list.filter(isPastEvent).sort((a, b) => b.event.date.localeCompare(a.event.date));

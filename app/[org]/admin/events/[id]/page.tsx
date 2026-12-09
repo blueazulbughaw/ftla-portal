@@ -2,23 +2,24 @@ import { notFound } from "next/navigation";
 import EventForm from "@/components/manage/EventForm";
 import Notice from "@/components/hub/Notice";
 import { copyEvent, deleteEvent } from "@/app/manage/actions";
-import { manageContext } from "@/lib/manage";
+import { manageContext, orgTeam } from "@/lib/manage";
 import type { EventRow } from "@/lib/data";
 import type { FeatureKey } from "@/lib/features";
 
 export default async function EditEvent({ params, searchParams }: { params: Promise<{ org: string; id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const [{ org: slug, id }, { ok, error }] = await Promise.all([params, searchParams]);
   const { supabase, org } = await manageContext(slug);
-  const [{ data: event }, { data: types }] = await Promise.all([
+  const [{ data: event }, { data: types }, team] = await Promise.all([
     supabase.from("events").select("*").eq("id", id).eq("org_id", org.id).maybeSingle(),
     supabase.from("event_types").select("id,name,features").eq("org_id", org.id).order("name"),
+    orgTeam(supabase, org.id),
   ]);
   if (!event) notFound();
   return (
     <>
       <Notice ok={ok} error={error} />
       <nav className="chips settings-jump" aria-label="Jump to a section">
-        {[["basics", "Details"], ["agenda", "Agenda and speakers"], ["food", "Food"], ["getting-here", "Getting here"], ["on-the-day", "On the day"], ["links", "Slides and links"]].map(([id, label]) => (
+        {[["basics", "Details"], ["sections", "Sections"], ["hosts", "Hosts"], ["links", "Slides and links"], ["survey", "Survey"]].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="chip">{label}</a>
         ))}
       </nav>
@@ -35,7 +36,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
           <p><button className="btn small">Make a copy</button></p>
         </form>
       </details>
-      <EventForm org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} />
+      <EventForm org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} />
       {!event.deleted_at && (
         <details className="block danger" id="delete">
           <summary><strong>Delete this event</strong> <span className="soft small">Takes it off your public page and the hub. You can restore it later.</span></summary>

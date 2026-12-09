@@ -3,62 +3,119 @@ import { saveEvent } from "@/app/manage/actions";
 import { DEFAULT_FEATURES, FEATURES, type FeatureKey } from "@/lib/features";
 import type { EventDetails, EventRow, Org } from "@/lib/data";
 import { DEFAULT_SESSION_KINDS, SPEAKER_KINDS } from "@/lib/hub";
-import AgendaEditor from "./AgendaEditor";
+import AgendaEditor, { AgendaProvider, SpeakersEditor } from "./AgendaEditor";
 import TypeDefaults from "./TypeDefaults";
+import RowsField from "./RowsField";
+import ExampleText from "./ExampleText";
 import {
-  FORMATS,
   listToText,
   mealsToText,
   pairsToText,
+  tracksToText,
   parkingToText,
   artifactsToText,
   activitiesToText,
+  partnersToText,
+  surveyToText,
+  STARTER_SURVEY,
 } from "@/lib/details-format";
+import { pageText } from "@/lib/event-page";
 
 type Type = { id: string; name: string; features: FeatureKey[] };
+/** Someone on the organization's team (admin or organizer) who can host an event. */
+export type TeamPerson = { id: string; name: string; role: string };
 
-// The add/edit event form. The Sections switches pick what this event has (Food & drinks,
-// Agenda, Speakers...). A section's settings only show while its switch is on. A small
-// <style> block does this, so it works without JavaScript.
+// The add/edit event form. Details (date, time, place) are always on top. Below, each section
+// has a switch with its settings right underneath, shown only while the switch is on.
+// Plain CSS (:has) does the showing and hiding, so it works without JavaScript.
 
-export default function EventForm({ org, types, event }: { org: Org; types: Type[]; event?: EventRow }) {
+export default function EventForm({ org, types, event, team = [] }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[] }) {
   const d: EventDetails = event?.details ?? {};
   const h = d.hackathon;
-  const showRules = FEATURES.map((f) => `.event-form:has(input[name=features][value="${f.key}"]:checked) .f-${f.key}`);
   // Switched on: what this event saved, else what its type usually has.
   const typeOf = (id?: string | null) => types.find((t) => t.id === id);
   const startType = typeOf(event?.type_id ?? types[0]?.id);
   const onNow: FeatureKey[] = event?.features ?? startType?.features ?? DEFAULT_FEATURES;
-  const label = (k: FeatureKey) => FEATURES.find((f) => f.key === k)!.label;
-  const Hint = ({ f }: { f: string }) => <span className="soft small hint">One per line: <code>{f}</code></span>;
+  const feature = (k: FeatureKey) => FEATURES.find((f) => f.key === k)!;
+  const mapOn = d.showMap !== false;
+
+  /** One section: its switch, then its settings right below while it is on. */
+  const Section = ({ k, id, children }: { k: FeatureKey; id?: string; children?: React.ReactNode }) => {
+    const f = feature(k);
+    return (
+      <div className="sec" id={id}>
+        <label className="section-toggle">
+          <span className="switch">
+            <input type="checkbox" role="switch" name="features" value={f.key} defaultChecked={onNow.includes(f.key)} />
+            <span aria-hidden="true" />
+          </span>
+          <span><b>{f.label}</b><br /><span className="soft small">{f.help}</span></span>
+        </label>
+        {children && <div className="sec-body">{children}</div>}
+      </div>
+    );
+  };
 
   return (
     <form action={saveEvent} className="form event-form">
-      <style>{`.event-form .feat{display:none}${showRules.join(",")}{display:grid}`}</style>
       <input type="hidden" name="org_slug" value={org.slug} />
       <input type="hidden" name="org_id" value={org.id} />
       {event && <input type="hidden" name="event_id" value={event.id} />}
+      {/* Location is always on: every event has a date, time and place. */}
+      <input type="hidden" name="features" value="location" />
 
       <fieldset className="block" id="basics">
-        <legend className="h3">Basics</legend>
+        <legend className="h3">Details</legend>
         <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>
-        <label>
-          Event type
-          <select name="type_id" defaultValue={event?.type_id ?? types[0]?.id ?? ""}>
-            {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            <option value="">No type (just the basics)</option>
-          </select>
-          <span className="soft small hint">Picking a type switches on its usual sections. You can change any of them under Sections.</span>
-        </label>
         <div className="form two">
           <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
           <label>Time<input name="time_text" maxLength={80} placeholder="6:30 PM - 9:00 PM" defaultValue={event?.time_text} /></label>
         </div>
         <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place} /></label>
-        <label>Address<input name="address" maxLength={240} defaultValue={event?.address ?? ""} /></label>
+        <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
+
+        <div className="sec">
+          <input type="hidden" name="d_show_map_field" value="1" />
+          <label className="section-toggle">
+            <span className="switch">
+              <input type="checkbox" role="switch" name="d_show_map" defaultChecked={mapOn} />
+              <span aria-hidden="true" />
+            </span>
+            <span><b>Show map</b><br /><span className="soft small">A map of the address on the event page, with an Open in Google Maps button.</span></span>
+          </label>
+          <div className="sec-body">
+            {event?.address ? (
+              <iframe
+                className="map"
+                title={`Map of ${event.place || event.address}`}
+                loading="lazy"
+                src={`https://www.google.com/maps?q=${encodeURIComponent([event.place, event.address].filter(Boolean).join(", "))}&output=embed`}
+              />
+            ) : (
+              <p className="soft small">Add an address and save to see the map here.</p>
+            )}
+            {event?.address && <p className="soft small">If you change the address, save to update the map.</p>}
+          </div>
+        </div>
+
+        <details className="getting-here" id="getting-here" open={Boolean(d.transit || d.carpool || d.rideshare)}>
+          <summary><b>How to get there</b> <span className="soft small">Optional tips for transit, carpool and rideshare</span></summary>
+          <label>Public transit<textarea name="d_transit" rows={2} defaultValue={d.transit} /></label>
+          <label>Carpool<textarea name="d_carpool" rows={2} defaultValue={d.carpool} /></label>
+          <label>Rideshare drop-off<textarea name="d_rideshare" rows={2} defaultValue={d.rideshare} /></label>
+        </details>
+
         <label>Short summary<textarea name="summary" rows={2} maxLength={400} defaultValue={event?.summary} /></label>
         <label>Full description<textarea name="description" rows={5} maxLength={5000} defaultValue={event?.description ?? ""} /></label>
         <label>Registration link<input name="register_url" placeholder="https://lu.ma/..." defaultValue={event?.register_url ?? ""} /></label>
+        <label>
+          Event type
+          <select name="type_id" defaultValue={event?.type_id ?? types[0]?.id ?? ""}>
+            {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <option value="">No type (just the details)</option>
+          </select>
+          <span className="soft small hint">Picking a type switches on its usual sections below. You can change any of them.</span>
+        </label>
         <label className="inline"><input type="checkbox" name="published" defaultChecked={event?.published} /> Published (shows on your public page)</label>
         {org.addons.includes("participant_hub") ? (
           <label className="inline">
@@ -73,114 +130,233 @@ export default function EventForm({ org, types, event }: { org: Org; types: Type
 
       <fieldset className="block" id="sections">
         <legend className="h3">Sections</legend>
-        <p className="soft small">Switch on what this event needs. Each section&apos;s settings appear below while it is on, and its tab shows in the attendee hub.</p>
+        <p className="soft small">Switch on what this event needs. Its settings open right below the switch, and its tab shows in the attendee hub.</p>
         <input type="hidden" name="features_field" value="1" />
-        <div className="section-toggles">
-          {FEATURES.map((f) => (
-            <label key={f.key} className="section-toggle">
-              <span className="switch">
-                <input type="checkbox" role="switch" name="features" value={f.key} defaultChecked={onNow.includes(f.key)} />
-                <span aria-hidden="true" />
-              </span>
-              <span><b>{f.label}</b><br /><span className="soft small">{f.help}</span></span>
-            </label>
-          ))}
-        </div>
         <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
+
+        <Section k="registration">
+          <label>What to know<textarea name="d_reg_body" rows={2} defaultValue={d.registration?.body} /></label>
+          <RowsField name="d_reg_steps" label="Check-in steps" addLabel="Add a step" initial={listToText(d.registration?.steps)} cols={[{ label: "Step", placeholder: "Show your QR code at the front desk" }]} />
+        </Section>
+
+        <Section k="parking">
+          <RowsField name="d_parking" label="Parking options" addLabel="Add a parking option" initial={parkingToText(d.parking)} cols={[{ label: "Lot name", placeholder: "North parking structure" }, { label: "Price", placeholder: "Free", span: 1 }, { label: "Details", placeholder: "Enter on Main St. Take a ticket.", type: "long" }]} />
+        </Section>
+
+
+        <Section k="food" id="food">
+          <label>What&apos;s included<input name="d_food_included" defaultValue={d.food?.included} placeholder="Lunch and snacks are free for everyone." /></label>
+          <RowsField name="d_meals" label="Meals" addLabel="Add a meal" initial={mealsToText(d.food?.meals)} cols={[{ label: "Time", placeholder: "12:30 PM", span: 1 }, { label: "Meal", placeholder: "Lunch" }, { label: "Details", placeholder: "Tacos, with vegetarian options", type: "long" }]} />
+        </Section>
+
+        <Section k="hackathon">
+          <div className="form two">
+            <label>Theme<input name="d_hack_theme" defaultValue={h?.theme} /></label>
+            <label>Team size<input name="d_hack_team" defaultValue={h?.teamSize} placeholder="2 to 5 people" /></label>
+          </div>
+          <RowsField name="d_tracks" label="Tracks" addLabel="Add a track" initial={tracksToText(h?.tracks)} cols={[{ label: "Track name", placeholder: "Church operations" }, { label: "Short label", placeholder: "Ops", span: 1 }, { label: "What teams build", placeholder: "Tools that save church staff time", type: "long" }, { label: "Link to the brief", placeholder: "https://...", type: "url", span: 3 }]} />
+          <RowsField name="d_rules" label="Rules" addLabel="Add a rule" initial={listToText(h?.rules)} cols={[{ label: "Rule", placeholder: "All code is written during the event" }]} />
+          <RowsField name="d_judging" label="Judging" addLabel="Add a judging point" initial={listToText(h?.judging)} cols={[{ label: "Judging point", placeholder: "Impact on the community" }]} />
+          <div className="form two">
+            <label>Submission link<input name="d_submission_url" defaultValue={h?.submissionUrl} placeholder="https://devpost.com/..." /></label>
+            <label>Resources link<input name="d_resources_url" defaultValue={h?.resourcesUrl} /></label>
+          </div>
+        </Section>
+
+        <Section k="perks">
+          <RowsField name="d_perks" label="Perks" addLabel="Add a perk" initial={pairsToText(d.perks)} cols={[{ label: "Perk", placeholder: "Free T-shirt" }, { label: "Details", placeholder: "Pick it up at check-in", type: "long" }]} />
+        </Section>
+
+        <Section k="on_the_day" id="on-the-day">
+          <div className="form two">
+            <label>Wi-Fi network<input name="d_wifi_network" defaultValue={d.wifi?.network} /></label>
+            <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
+          </div>
+          <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
+          <RowsField name="d_on_the_day" label="Day-of checklist and notes" addLabel="Add a note" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring your laptop" }, { label: "Details", placeholder: "And a charger. Outlets are limited.", type: "long" }]} />
+        </Section>
+
+        <Section k="activity_forms" id="activities">
+          <p className="soft small">Sign-up forms attendees fill in, like a potluck dish list, a gift exchange or a carpool sheet. Make the form in Google Forms, Tally or similar, then paste its link here.</p>
+          <RowsField name="d_activities" label="Forms" addLabel="Add a form" initial={activitiesToText(d.activities)} cols={[{ label: "Title", placeholder: "Potluck dish sign-up" }, { label: "Form link", placeholder: "https://forms.gle/...", type: "url" }, { label: "Short note", placeholder: "Bring enough for 6 people", span: 3 }]} />
+        </Section>
+
+        <Section k="announcements">
+          <p className="soft small">Post updates on this event&apos;s <strong>Announcements</strong> tab{event ? "" : " once the event is saved"}.</p>
+        </Section>
+
+        <Section k="connect_cards">
+          <p className="soft small">Nothing to fill in. Each attendee picks what to share on their QR card in their hub profile.</p>
+        </Section>
       </fieldset>
 
-      <fieldset className="block feat f-location" id="getting-here">
-        <legend className="h3">{label("location")}</legend>
-        <label>Public transit<textarea name="d_transit" rows={2} defaultValue={d.transit} /></label>
-        <label>Carpool<textarea name="d_carpool" rows={2} defaultValue={d.carpool} /></label>
-        <label>Rideshare drop-off<textarea name="d_rideshare" rows={2} defaultValue={d.rideshare} /></label>
-      </fieldset>
-
-      <fieldset className="block feat f-parking">
-        <legend className="h3">{label("parking")}</legend>
-        <label>Parking options<textarea name="d_parking" rows={4} defaultValue={parkingToText(d.parking)} /><Hint f={FORMATS.parking} /></label>
-      </fieldset>
-
-      <fieldset className="block feat f-registration">
-        <legend className="h3">{label("registration")}</legend>
-        <label>What to know<textarea name="d_reg_body" rows={2} defaultValue={d.registration?.body} /></label>
-        <label>Check-in steps<textarea name="d_reg_steps" rows={3} defaultValue={listToText(d.registration?.steps)} /><span className="soft small hint">One step per line.</span></label>
-      </fieldset>
-
-      <fieldset className="block feat f-agenda f-speakers" id="agenda">
+      <fieldset className="block" id="agenda-block">
         <legend className="h3">Agenda and speakers</legend>
-        <label>
-          Agenda types
-          <input name="d_session_kinds" defaultValue={(d.sessionKinds ?? DEFAULT_SESSION_KINDS).join(", ")} placeholder="talk, workshop, panel, dining" />
-          <span className="soft small hint">Separate with commas. These are the choices for each item&apos;s Type, and attendees can filter the agenda by them.</span>
-        </label>
-        <AgendaEditor
-          initial={d.sessions ?? []}
-          initialSpeakers={d.speakers ?? []}
-          kinds={d.sessionKinds ?? DEFAULT_SESSION_KINDS}
-          speakerKinds={SPEAKER_KINDS}
-        />
+        <p className="soft small">The schedule for the day and who is speaking. Switch the agenda on to show it on the event page and in the attendee hub.</p>
+        {/* Agenda and Speakers are separate sections that share one speaker list. */}
+        <AgendaProvider initial={d.sessions ?? []} initialSpeakers={d.speakers ?? []} speakerKinds={SPEAKER_KINDS}>
+          <Section k="agenda" id="agenda">
+            <label>
+              Agenda types
+              <input name="d_session_kinds" defaultValue={(d.sessionKinds ?? DEFAULT_SESSION_KINDS).join(", ")} placeholder="talk, workshop, panel, dining" />
+              <span className="soft small hint">Separate with commas. These are the choices for each item&apos;s Type, and attendees can filter the agenda by them.</span>
+            </label>
+            <AgendaEditor kinds={d.sessionKinds ?? DEFAULT_SESSION_KINDS} />
+          </Section>
+
+          <Section k="speakers" id="speakers">
+            <SpeakersEditor />
+          </Section>
+        </AgendaProvider>
       </fieldset>
 
-      <fieldset className="block feat f-food" id="food">
-        <legend className="h3">{label("food")}</legend>
-        <label>What&apos;s included<input name="d_food_included" defaultValue={d.food?.included} placeholder="Lunch and snacks are free for everyone." /></label>
-        <label>Meals<textarea name="d_meals" rows={4} defaultValue={mealsToText(d.food?.meals)} /><Hint f={FORMATS.meals} /></label>
-      </fieldset>
-
-      <fieldset className="block feat f-hackathon">
-        <legend className="h3">{label("hackathon")}</legend>
-        <div className="form two">
-          <label>Theme<input name="d_hack_theme" defaultValue={h?.theme} /></label>
-          <label>Team size<input name="d_hack_team" defaultValue={h?.teamSize} placeholder="2 to 5 people" /></label>
+      <fieldset className="block" id="hosts">
+        <legend className="h3">Hosts and organizations</legend>
+        <p className="soft small">These show at the bottom of the event page.</p>
+        <input type="hidden" name="d_hosts_field" value="1" />
+        <div>
+          <b>Hosted by</b>
+          {team.length === 0 ? (
+            <p className="soft small">No one on your team yet. Add admins or organizers under Members.</p>
+          ) : (
+            <div className="section-toggles">
+              {team.map((p) => (
+                <label key={p.id} className="inline">
+                  <input type="checkbox" name="d_hosts" value={p.id} defaultChecked={(d.hosts ?? []).some((x) => x.id === p.id)} /> {p.name} <span className="soft small">({p.role})</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
-        <label>Tracks<textarea name="d_tracks" rows={4} defaultValue={pairsToText(h?.tracks)} /><Hint f={FORMATS.tracks} /></label>
-        <label>Rules<textarea name="d_rules" rows={4} defaultValue={listToText(h?.rules)} /><span className="soft small hint">One rule per line.</span></label>
-        <label>Judging<textarea name="d_judging" rows={3} defaultValue={listToText(h?.judging)} /><span className="soft small hint">One judging point per line.</span></label>
-        <div className="form two">
-          <label>Submission link<input name="d_submission_url" defaultValue={h?.submissionUrl} placeholder="https://devpost.com/..." /></label>
-          <label>Resources link<input name="d_resources_url" defaultValue={h?.resourcesUrl} /></label>
-        </div>
-      </fieldset>
-
-      <fieldset className="block feat f-perks">
-        <legend className="h3">{label("perks")}</legend>
-        <label>Perks<textarea name="d_perks" rows={4} defaultValue={pairsToText(d.perks)} /><Hint f={FORMATS.perks} /></label>
-      </fieldset>
-
-      <fieldset className="block feat f-on_the_day" id="on-the-day">
-        <legend className="h3">{label("on_the_day")}</legend>
-        <div className="form two">
-          <label>Wi-Fi network<input name="d_wifi_network" defaultValue={d.wifi?.network} /></label>
-          <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
-        </div>
-        <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
-        <label>Day-of checklist and notes<textarea name="d_on_the_day" rows={5} defaultValue={pairsToText(d.onTheDay)} /><Hint f={FORMATS.onTheDay} /></label>
-      </fieldset>
-
-      <fieldset className="block feat f-activity_forms" id="activities">
-        <legend className="h3">{label("activity_forms")}</legend>
-        <p className="soft small">Sign-up forms attendees fill in, like a potluck dish list, a gift exchange or a carpool sheet. Make the form in Google Forms, Tally or similar, then paste its link here. Each one shows in the attendee hub checklist, on its Activities tab, and on the public page.</p>
-        <label>Forms<textarea name="d_activities" rows={4} defaultValue={activitiesToText(d.activities)} placeholder="Potluck dish sign-up | https://forms.gle/... | Bring enough for 6 people" /><Hint f={FORMATS.activities} /></label>
-      </fieldset>
-
-      <fieldset className="block feat f-announcements f-connect_cards">
-        <legend className="h3">Announcements and connect cards</legend>
-        <p className="soft small">
-          Nothing to fill in here. Post updates on this event&apos;s <strong>Announcements</strong> tab (save the event first). Connect cards come from each attendee&apos;s profile in the hub, where they pick what to share on their QR card.
-        </p>
+        <RowsField name="d_partners" label="Brought to you by" hint={`${org.name} is always listed first. Add any other organizations.`} addLabel="Add an organization" initial={partnersToText(d.partners)} cols={[{ label: "Organization", placeholder: "Baptize The World" }, { label: "Website", placeholder: "https://example.org", type: "url" }]} />
       </fieldset>
 
       <fieldset className="block" id="links">
         <legend className="h3">Slides and links</legend>
-        <p className="soft small">Shows on the event page, like the links on DevFest. Mark a line &quot;team&quot; to keep it to your team.</p>
-        <label>Links<textarea name="d_artifacts" rows={4} defaultValue={artifactsToText(d.artifacts)} /><Hint f={FORMATS.artifacts} /></label>
+        <p className="soft small">Shows on the event page. Tick &quot;Team only&quot; to keep a link to your team.</p>
+        <RowsField name="d_artifacts" label="Links" addLabel="Add a link" initial={artifactsToText(d.artifacts)} cols={[{ label: "Title", placeholder: "Opening slides" }, { label: "Link", placeholder: "https://docs.google.com/...", type: "url" }, { label: "Short description", placeholder: "From the welcome talk", span: 2 }, { label: "Team only", type: "check", checkValue: "team" }]} />
       </fieldset>
 
-      <fieldset className="block">
-        <legend className="h3">Feedback survey</legend>
-        <p className="soft small">Shows in the attendee hub checklist and on the On the day tab.</p>
-        <label>Survey link<input name="d_survey_url" defaultValue={d.survey?.url} placeholder="https://forms.gle/..." /></label>
+      <fieldset className="block" id="page">
+        <legend className="h3">Event page</legend>
+        <p className="soft small">
+          Fill in any of these to turn the event page into a full participant hub, with quick links, parking maps, tracks,
+          how teams build, rules, demos, judging, worship, slides and giving. Leave a part empty to hide it.
+          The agenda, tracks, food, on the day and survey come from the sections above.
+        </p>
+        {(() => {
+          const P = pageText(d.page);
+          const T = ({ k, label, rows = 4, ph }: { k: string; label: string; rows?: number; ph?: string }) => (
+            <label>{label}<textarea name={`p_${k}`} rows={rows} defaultValue={P[k]} placeholder={ph} /></label>
+          );
+          const R = ({ k, label, add, cols, hint }: { k: string; label: string; add: string; cols: React.ComponentProps<typeof RowsField>["cols"]; hint?: string }) => (
+            <RowsField name={`p_${k}`} label={label} addLabel={add} initial={P[k]} cols={cols} hint={hint} />
+          );
+          const L = ({ k, label, add, ph }: { k: string; label: string; add: string; ph: string }) => <R k={k} label={label} add={add} cols={[{ label, placeholder: ph }]} />;
+          const I = ({ k, label, ph }: { k: string; label: string; ph?: string }) => <label>{label}<input name={`p_${k}`} defaultValue={P[k]} placeholder={ph} /></label>;
+          return (
+            <>
+              <details className="page-part" open={Boolean(P.quick_links || P.bring)}>
+                <summary><b>Quick links and what to bring</b></summary>
+                <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #agenda." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
+                <L k="bring" label="What to bring" add="Add an item" ph="Laptop and charger" />
+                <I k="host_about" label="About the host (page footer)" />
+              </details>
+              <details className="page-part" open={Boolean(P.parking_maps)}>
+                <summary><b>Parking maps</b></summary>
+                <T k="parking_intro" label="Parking in one line" rows={2} />
+                <ExampleText name="p_parking_maps" label="Maps" rows={10} defaultValue={P.parking_maps} example={"## On site · 75 spots | /events/my-event/map.jpg | /events/my-event/map-large.jpg\nA | North lot | Free after 6 PM | 2 min walk\nB | Street parking | Read the signs | 5 min walk\n> Carpool if you can. Spots fill by 9 AM.\n## Overflow | /events/my-event/overflow.jpg\nC | Church lot | Free | 8 min walk"} hint="Each map starts with a ## line: tab name | map picture | larger picture. Then one line per lot: letter | name | details | walk time. A > line is a note." />
+              </details>
+              <details className="page-part" open={Boolean(P.spot_title)}>
+                <summary><b>Partner spotlight</b></summary>
+                <div className="form two"><I k="spot_eyebrow" label="Small heading" /><I k="spot_title" label="Title" ph="Meet our partner" /></div>
+                <T k="spot_body" label="What they do" rows={2} />
+                <R k="spot_stats" label="Numbers" add="Add a number" cols={[{ label: "Number", placeholder: "17,910", span: 1 }, { label: "What it counts", placeholder: "baptisms" }]} />
+                <div className="form two"><I k="spot_highlight" label="Highlight" /><I k="spot_note" label="Source note" /></div>
+              </details>
+              <details className="page-part" open={Boolean(P.track_intro || P.good)}>
+                <summary><b>Tracks: intro and what good looks like</b></summary>
+                <T k="track_intro" label="Intro above the tracks" rows={2} />
+                <div className="form two"><I k="good_title" label="Heading" ph="What good looks like" /><I k="good_note" label="Note" /></div>
+                <R k="good" label="Marks of a strong solution" add="Add a mark" cols={[{ label: "Title", placeholder: "Solves a real problem" }, { label: "Short explanation", placeholder: "Someone at a church asked for it", type: "long" }]} />
+              </details>
+              <details className="page-part" open={Boolean(P.phases)}>
+                <summary><b>How teams build</b></summary>
+                <div className="form two"><I k="process_title" label="Title" ph="How we build" /><I k="process_eyebrow" label="Small heading" ph="The Create Cycle" /></div>
+                <T k="process_body" label="Intro" rows={2} />
+                <ExampleText name="p_phases" label="Phases" rows={12} defaultValue={P.phases} example={"## Discover | 10:30 to 11:00 | Find the real problem\n* Listen, Ask, Notice\nInterview | Talk to someone who has the problem\nDefine | Write the problem in one sentence\n## Build | 11:00 to 3:00 | Make the smallest thing that helps\n* Prototype, Test\nSketch | Draw it before you code it"} hint="Each phase starts with a ## line: name | time | one line about it. A * line lists key words. Then one line per step: step | what it means." />
+                <div className="form two"><I k="template_label" label="Template heading" /><I k="template_text" label="Template" /></div>
+                <R k="team_tips" label="Team tips" add="Add a tip" cols={[{ label: "Tip", placeholder: "Pick a scribe" }, { label: "Why", placeholder: "Someone keeps notes for the demo", type: "long" }]} />
+              </details>
+              <details className="page-part" open={Boolean(P.rules2)}>
+                <summary><b>Build rules</b></summary>
+                <R k="rules2" label="Rules" add="Add a rule" cols={[{ label: "Rule", placeholder: "Start from scratch" }, { label: "Short explanation", placeholder: "Ideas are fine; code is written today" }, { label: "Highlight", type: "check", checkValue: "key" }]} />
+                <T k="rules_note" label="Note under the rules" rows={2} />
+              </details>
+              <details className="page-part" open={Boolean(P.demo_steps || P.submit_items)}>
+                <summary><b>Submitting and demos</b></summary>
+                <div className="form two"><I k="submit_title" label="Submit heading" /><I k="submit_body" label="Submit note" /></div>
+                <L k="submit_items" label="What to submit" add="Add an item" ph="A 2-minute demo video" />
+                <div className="form two"><I k="demo_title" label="Demo heading" /><I k="demo_body" label="Demo intro" /></div>
+                <R k="demo_steps" label="Demo steps" add="Add a step" cols={[{ label: "Time", placeholder: "0:00 to 0:30", span: 1 }, { label: "Step", placeholder: "The problem" }, { label: "What to show", placeholder: "Who it helps and why", span: 2 }, { label: "Highlight", type: "check", checkValue: "key" }]} />
+                <L k="demo_tips" label="Demo tips" add="Add a tip" ph="Show it working, don't describe it" />
+              </details>
+              <details className="page-part" open={Boolean(P.criteria || P.honors)}>
+                <summary><b>Judging, honors and mentors</b></summary>
+                <T k="judging_body" label="How scoring works" rows={2} />
+                <R k="criteria" label="Criteria" add="Add a criterion" cols={[{ label: "Criterion", placeholder: "Impact" }, { label: "The question", placeholder: "Does it help a real person?" }, { label: "Scores a 5 when", placeholder: "A church could use it next week", span: 3 }]} />
+                <R k="honors" label="Honors" add="Add an honor" cols={[{ label: "Label", placeholder: "Top honor", span: 1 }, { label: "Honor name", placeholder: "Kingdom Impact" }, { label: "What it means", placeholder: "The project most likely to serve the church", type: "long" }]} />
+                <I k="prize" label="Prizes" />
+                <I k="people_title" label="Mentors heading" ph="Mentors and judges" />
+                <L k="people_points" label="What mentors do" add="Add a point" ph="Help teams get unstuck" />
+                <R k="people" label="Mentors and judges" add="Add a person" cols={[{ label: "Name", placeholder: "Jane Doe" }, { label: "Role", placeholder: "Mentor · Product design" }]} />
+              </details>
+              <details className="page-part" open={Boolean(P.songs)}>
+                <summary><b>Worship</b></summary>
+                <div className="form two"><I k="worship_time" label="Time" ph="9:15 AM" /><I k="worship_body" label="Note" /></div>
+                <R k="songs" label="Songs" add="Add a song" cols={[{ label: "Song", placeholder: "Way Maker" }, { label: "Artist", placeholder: "Sinach" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
+              </details>
+              <details className="page-part" open={Boolean(P.slides)}>
+                <summary><b>Slides</b></summary>
+                <R k="slides" label="Slides, in order" add="Add a slide" cols={[{ label: "Title", placeholder: "Welcome" }, { label: "Picture link", placeholder: "/events/my-event/slide-1.jpg", type: "url" }, { label: "Section", placeholder: "Opening", span: 1 }]} />
+              </details>
+              <details className="page-part" open={Boolean(P.give_levels || P.next)}>
+                <summary><b>Giving and what comes next</b></summary>
+                <div className="form two"><I k="give_eyebrow" label="Small heading" /><I k="give_title" label="Title" /></div>
+                <I k="give_body" label="Note" />
+                <I k="give_url" label="Give link" ph="https://..." />
+                <R k="give_levels" label="Gift levels" add="Add a level" cols={[{ label: "Amount", placeholder: "$50", span: 1 }, { label: "What it pays for", placeholder: "Lunch for five builders", type: "long" }]} />
+                <R k="next" label="Coming up next" add="Add an event" cols={[{ label: "Label", placeholder: "Next month", span: 1 }, { label: "Title", placeholder: "Build night" }, { label: "Date and place", placeholder: "Jan 15 · Pasadena" }, { label: "Link", placeholder: "https://...", type: "url", span: 3 }]} />
+              </details>
+            </>
+          );
+        })()}
+      </fieldset>
+
+      <fieldset className="block" id="survey">
+        <legend className="h3">After-event survey</legend>
+        <p className="soft small">
+          Build the survey here. From the day of the event, its page shows a button to take it, and it shows in the attendee hub.
+          Answers appear under Reporting and in this event&apos;s Attendees report.
+        </p>
+        <RowsField
+          name="d_survey_questions"
+          label="Questions"
+          hint="Choices are only for Pick one and Pick any; separate them with commas. Rewording a question starts it fresh in the report."
+          addLabel="Add a question"
+          initial={d.surveyQuestions ? surveyToText(d.surveyQuestions) : event ? "" : STARTER_SURVEY}
+          cols={[
+            { label: "Question", placeholder: "What was most meaningful to you?", span: 3 },
+            { label: "Answer type", type: "select", options: [{ value: "text", label: "Written answer" }, { value: "rating", label: "1 to 5 stars" }, { value: "choice", label: "Pick one" }, { value: "multi", label: "Pick any" }] },
+            { label: "Choices", placeholder: "Yes, Maybe, No" },
+            { label: "Required", type: "check", checkValue: "required" },
+          ]}
+        />
+        <label>
+          Or use an outside survey link instead
+          <input name="d_survey_url" defaultValue={d.survey?.url} placeholder="https://forms.gle/..." />
+          <span className="soft small hint">Only used when there are no questions above.</span>
+        </label>
         <div className="form two">
           <label>Button text<input name="d_survey_label" defaultValue={d.survey?.label} placeholder="Share your feedback" /></label>
           <label>Short note<input name="d_survey_note" defaultValue={d.survey?.note} placeholder="Takes two minutes." /></label>
