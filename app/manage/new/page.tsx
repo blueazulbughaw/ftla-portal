@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Starting a community moved into the Site admin.
+// Starting a community: /start, for community admins.
 export default function OldNew() {
-  redirect("/ch-admin/new");
+  redirect("/start");
 }

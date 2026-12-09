@@ -1327,3 +1327,4 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 @media (max-width: 640px) { .portal-btn { justify-self: stretch; width: 100%; padding: 18px 20px; } }
 @media (prefers-reduced-motion: reduce) { .portal-btn { transition: none; } .portal-btn:active { transform: none; } }
 .hero .portal-btn { background: var(--deep-bg); color: var(--deep-fg); }
+.start-link { padding-bottom: 32px; }

@@ -28,7 +28,6 @@ export default async function Landing() {
             planning tools and attendee reports.
           </p>
           <div className="row">
-            <Link href="/manage/new" className="btn dark">Create an organization →</Link>
             {user ? (
               <Link href="/manage" className="btn ghost">Go to your admin</Link>
             ) : (
@@ -51,6 +50,8 @@ export default async function Landing() {
         </div>
       </section>
 
+      {/* Kept small on purpose, so members aren't confused. */}
+      <p className="wrap soft small start-link">Leading a community? <Link href="/start">Start your community</Link> and become its admin.</p>
     </main>
   );
 }

@@ -137,10 +137,6 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
           )}
 
           <div className="side-foot">
-            {/* Starting an organization is for community leaders: site admins only. */}
-            {siteAdmin && !orgs.length && (
-              <Link href="/ch-admin/new" className={`hub-link ${path === "/ch-admin/new" ? "on" : ""}`} onClick={close}><Icon name="plus" /> <span>Create an organization</span></Link>
-            )}
             <SignOut />
           </div>
         </nav>

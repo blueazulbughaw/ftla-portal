@@ -7,8 +7,8 @@ export const metadata = { title: "Site admin" };
 
 type Row = { id: string; slug: string; name: string; created_at: string | null; people: number; admins: number; leads: number };
 
-// Every community on the Community Hub. Site admins don't manage a community from inside:
-// they start one (handing it to its leader), give it an admin, or delete it.
+// Every community on the Community Hub. Site admins don't start or manage communities:
+// they can give one an admin (when it has none) or delete it.
 export default async function SiteAdminCommunities({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
   const supabase = await createClient();
@@ -20,9 +20,8 @@ export default async function SiteAdminCommunities({ searchParams }: { searchPar
       <div className="card-head">
         <div>
           <h2 className="h3">Communities <span className="count">{orgs.length}</span></h2>
-          <p className="soft small">Each community is run by its own admins and leads. From here you can start one, give one an admin, or delete one.</p>
+          <p className="soft small">Each community is run by its own admins and leads, who start it from /start. From here you can give one an admin or delete one.</p>
         </div>
-        <Link href="/ch-admin/new" className="btn small">+ Start a community</Link>
       </div>
       <Notice ok={ok} error={error} />
       {loadError && (
