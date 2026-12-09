@@ -8,9 +8,10 @@ import { redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { pushEnabled, sendPush, type Sub } from "@/lib/push";
 import { cleanOrgSlug } from "@/lib/slugs";
+import { loadPrayerBank } from "@/lib/prayer";
 
 const MINE = "/hub/prayer";
-const BANK = "/hub/prayer/bank";
+const BANK = "/hub/prayer/requests";
 
 async function signedIn() {
   const user = await getUser();
@@ -48,13 +49,36 @@ export async function deletePrayerRequest(formData: FormData) {
   back(from, "Prayer request removed.");
 }
 
+/**
+ * The requester marks a prayer answered (or not yet). The first time it's answered, everyone who prayed
+ * gets a notification (the database adds it to their bell) and a push on their devices.
+ */
 export async function setPrayerAnswered(formData: FormData) {
-  const { supabase } = await signedIn();
+  const { user, supabase } = await signedIn();
+  const id = String(formData.get("id") ?? "");
   const answered = formData.get("answered") === "yes";
-  const { error } = await supabase.rpc("set_prayer_answered", { request: String(formData.get("id") ?? ""), answered });
+  const { requests } = await loadPrayerBank(supabase);
+  const before = requests.find((r) => r.id === id && r.is_mine);
+  const { error } = await supabase.rpc("set_prayer_answered", { request: id, answered });
   if (error) back(MINE, error.message, "error");
+  let told = 0;
+  if (answered && before && !before.answered_at && pushEnabled()) {
+    const { data } = await supabase.rpc("answered_push_targets", { request: id });
+    const subs = (data ?? []) as Sub[];
+    if (subs.length) {
+      const who = before.show_name ? await myName(supabase, user.id) : "";
+      const body = who && who !== "Someone"
+        ? `Your prayers for a ${before.org_name} member: ${who} has been marked as answered.`
+        : `Your prayers for a ${before.org_name} member have been marked as answered.`;
+      const results = await sendPush(supabase, subs, { title: "🙌 Answered prayer", body, url: BANK, tag: `answered-${id}` });
+      told = results.filter((r) => r.status === "sent").length;
+    }
+  }
   revalidatePath("/hub/prayer", "layout");
-  back(MINE, answered ? "Praise God! Your community will see this prayer was answered." : "Marked as still praying.");
+  const prayed = before?.prayers?.length ?? 0;
+  back(MINE, answered
+    ? `Praise God! ${prayed ? `The ${prayed === 1 ? "person" : `${prayed} people`} who prayed for you will be notified${told ? "" : " in their notifications"}.` : "Your community will see this prayer was answered."}`
+    : "Marked as still praying.");
 }
 
 /**
@@ -72,7 +96,7 @@ export async function prayFor(requestId: string, message: string | null): Promis
       const name = await myName(supabase, user.id);
       await sendPush(supabase, subs, {
         title: message?.trim() ? `🙏 ${name} wrote a prayer for you` : `🙏 ${name} prayed for you`,
-        body: message?.trim() ? "Open the prayer bank to read it." : "Someone in your community is praying for you.",
+        body: message?.trim() ? "Open My Requests to read it. Only you can see it." : "Someone in your community is praying for you.",
         url: MINE,
         tag: `prayed-${requestId}-${user.id}`,
       });
@@ -109,4 +133,12 @@ export async function thankPrayer(formData: FormData) {
   }
   revalidatePath("/hub/prayer", "layout");
   back(MINE, "Thank-you sent.");
+}
+
+/** "Mark All as Read" on the Notifications page. */
+export async function readAllNotifications() {
+  const { supabase } = await signedIn();
+  await supabase.rpc("read_all_notifications");
+  revalidatePath("/hub", "layout");
+  redirect("/hub/notifications");
 }

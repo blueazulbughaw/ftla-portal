@@ -121,15 +121,17 @@ announcement with **Show now**, it goes to that event's registered attendees and
 Files: `public/sw.js` (shows notifications), `app/manifest.ts`, `public/icons/`, `components/InstallBanner.tsx`,
 `components/NotificationsPanel.tsx`, `app/hub/push-actions.ts`, `lib/push.ts`.
 
-### 7. Prayer bank
+### 7. Community Prayers and notifications
 
-Members share prayer requests with their community (with or without their name) under **Prayer** in the hub,
-tap 🙏 to pray for others and can add a prayer only the requester reads. Requesters see who prayed, read the
-prayers and can send a thank-you, with or without their name. The community's team can remove a request.
+**Community Prayers** in the hub has two tabs. **My Requests**: share a request (with or without your name), read the prayers
+people send you (only you can), thank them (with or without your name) and mark a request as an answered prayer. **Prayer Requests**:
+other members' requests with who prayed (names only); tap 🙏 to pray and add a prayer only the requester reads.
+The **bell** at the top lists notifications: someone prayed for you, a prayer you prayed for was answered ("Your prayers for a
+<Community> member: <Name> has been marked as answered."), and thank-you notes. They also go out as push notifications.
 
-1. Run `supabase/updates/2026-12-prayer-bank.sql` in the Supabase SQL Editor.
+1. Run `supabase/updates/2026-12-prayer-bank.sql`, then `supabase/updates/2026-12-notifications.sql`, in the Supabase SQL Editor.
 
-Files: `app/hub/prayer/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButton.tsx`, `lib/prayer.ts`.
+Files: `app/hub/prayer/`, `app/hub/notifications/`, `app/hub/prayer-actions.ts`, `components/hub/PrayButton.tsx`, `components/Bell.tsx`, `lib/prayer.ts`.
 
 ### 8. Leaders, leaders' email domain and deleting users
 

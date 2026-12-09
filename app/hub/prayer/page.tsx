@@ -7,7 +7,7 @@ import { hubBasics } from "@/lib/hub-server";
 import { loadPrayerBank, PRAYER_SETUP } from "@/lib/prayer";
 import { laTime } from "@/lib/time";
 
-export const metadata = { title: "My prayer requests" };
+export const metadata = { title: "My Requests" };
 
 // Share a prayer request, then see who prayed for you, read their prayers and thank them.
 export default async function MyPrayers({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -24,8 +24,8 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
     <>
       <Hero
         kicker="Carry each other's burdens"
-        title="My prayer requests."
-        intro="Share what you'd like prayer for. You choose whether your name shows. Prayers people write for you are only for you to read."
+        title="My Requests."
+        intro="Share what you'd like prayer for and choose whether your name shows. The prayers people send you are only for you to read. When God answers, mark it answered and everyone who prayed will hear."
       />
       <div className="hub-body">
         <PrayerTabs />
@@ -83,7 +83,7 @@ export default async function MyPrayers({ searchParams }: { searchParams: Promis
                   <form action={setPrayerAnswered}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="answered" value={r.answered_at ? "no" : "yes"} />
-                    <button className="btn ghost small">{r.answered_at ? "Mark as still praying" : "🙌 Mark as answered"}</button>
+                    <button className="btn ghost small">{r.answered_at ? "Mark as still praying" : "🙌 Mark as answered prayer"}</button>
                   </form>
                   <form action={deletePrayerRequest}>
                     <input type="hidden" name="id" value={r.id} />
