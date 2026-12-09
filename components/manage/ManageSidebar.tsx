@@ -18,9 +18,8 @@ type Item = { href: string; label: string; icon: AnyIcon; children?: Sub[]; exac
  * closed from its heading: My Community Hub (everyone) and Admin hub (the organization's team).
  * The section for the page you're on starts open.
  */
-export default function ManageSidebar({ orgs, events, home, siteAdmin = false }: { orgs: SideOrg[]; events: SideEvent[]; home: { slug: string; name: string }; siteAdmin?: boolean }) {
+export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs: SideOrg[]; events: SideEvent[]; home: { slug: string; name: string }; siteAdmin?: boolean }) {
   const path = usePathname();
-  const [hash, setHash] = useState("");
   const [open, setOpen] = useState(false);
   const inAdmin = /^\/[^/]+\/admin(\/|$)/.test(path) || path.startsWith("/manage");
   const [hubOpen, setHubOpen] = useState(!inAdmin);
@@ -30,35 +29,9 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
   const m = path.match(/^\/([^/]+)\/admin(?:\/events\/([^/]+))?/);
   const org = orgs.find((o) => o.slug === m?.[1]) ?? orgs.find((o) => o.slug === home.slug) ?? orgs[0] ?? null;
   const base = org ? `/${org.slug}/admin` : "";
-  const mine = events.filter((e) => e.org === org?.slug);
-  const current = mine.find((e) => e.id === m?.[2]) ?? null;
 
   const isOn = (href: string, exact = false) => (exact ? path === href : path === href || path.startsWith(href + "/"));
   const close = () => setOpen(false);
-
-  const eventPages = (e: SideEvent): Sub[] => {
-    const eb = `${base}/events/${e.id}`;
-    return [
-      {
-        href: eb,
-        label: "Event Settings",
-        exact: true,
-        deep: [
-          { href: `${eb}#basics`, label: "Details" },
-          { href: `${eb}#sections`, label: "Sections" },
-          { href: `${eb}#agenda-block`, label: "Agenda" },
-          { href: `${eb}#hosts`, label: "Hosts" },
-          { href: `${eb}#links`, label: "Slides and links" },
-          { href: `${eb}#page`, label: "Event page" },
-          { href: `${eb}#survey`, label: "Survey" },
-        ],
-      },
-      { href: `${eb}/plan`, label: "Planning" },
-      { href: `${eb}/announcements`, label: "Announcements" },
-      ...(org?.reporting ? [{ href: `${eb}/attendees`, label: "Attendees report" }] : []),
-      { href: `/${e.org}/events/${e.slug}`, label: "View Event Page", external: true },
-    ];
-  };
 
   const hubItems: Item[] = [
     { href: "/hub/profile", label: "My Profile", icon: "user" },
@@ -72,7 +45,7 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
         { href: "/hub/directory", label: "Member directory" },
       ],
     },
-    { href: "/hub/settings", label: "My Settings", icon: "settings" },
+    { href: "/hub/settings", label: "My Settings", icon: "settings", children: [{ href: "/hub/settings/notifications", label: "Notifications" }] },
     { href: "/hub/guide", label: "Hub Guide", icon: "book" },
   ];
 
@@ -90,8 +63,7 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
           exact: true,
           // Event types is a tab on the Events page.
           also: [`${base}/types`],
-          // No list of events here. Inside an event, its pages (Settings, Planning...) show underneath.
-          children: current ? [{ href: `${base}/events/${current.id}`, label: current.title }] : undefined,
+          // No list of events here: each event's pages are tabs on the event itself.
         },
         // Demographics is a tab on the Members page.
         { href: `${base}/community`, label: "Members", icon: "users", also: [`${base}/reports`] },
@@ -103,7 +75,7 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
   const groupOn = (it: Item) =>
     isOn(it.href, it.exact) || (it.match ? path.startsWith(it.match) : false) || (it.also ?? []).some((h) => isOn(h)) || (it.children ?? []).some((c) => isOn(c.href, c.exact));
 
-  const renderItems = (items: Item[], admin: boolean) =>
+  const renderItems = (items: Item[]) =>
     items.map((it) => {
       const on = groupOn(it);
       return (
@@ -114,37 +86,13 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
           </Link>
           {it.children && on && (
             <div className="hub-sub">
-              {it.children.map((c) => {
-                const ev = admin && it.label === "Events" ? mine.find((e) => c.href === `${base}/events/${e.id}`) : undefined;
-                const here = current && ev?.id === current.id;
-                return (
-                  <div key={c.href}>
-                    <Link href={c.href} className={path === c.href || here ? "on" : ""} aria-current={path === c.href ? "page" : undefined} onClick={close}>
-                      {c.label}
-                    </Link>
-                    {here && ev && (
-                      <div className="side-event">
-                        {eventPages(ev).map((p) => (
-                          <div key={p.href}>
-                            {p.external ? (
-                              <a href={p.href} target="_blank" rel="noopener">{p.label} ↗</a>
-                            ) : (
-                              <Link href={p.href} className={(p.exact ? path === p.href : isOn(p.href)) ? "on" : ""} onClick={close}>{p.label}</Link>
-                            )}
-                            {p.deep && path === p.href && (
-                              <div className="side-deep">
-                                {p.deep.map((d) => (
-                                  <a key={d.href} href={d.href} className={hash === d.href ? "on" : ""} onClick={() => { setHash(d.href); close(); }}>{d.label}</a>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {it.children.map((c) => (
+                <div key={c.href}>
+                  <Link href={c.href} className={isOn(c.href, c.exact) ? "on" : ""} aria-current={path === c.href ? "page" : undefined} onClick={close}>
+                    {c.label}
+                  </Link>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -156,7 +104,7 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
   return (
     <aside className={`hub-side ${open ? "is-open" : ""}`} onKeyDown={(e) => e.key === "Escape" && close()}>
       {/* Phones only: the menu is a drawer from the left, like the glad.codes admin. */}
-      <button className="hub-menu" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="side-menu">
+      <button className="hub-menu" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="side-menu" aria-label="Menu">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
         Menu
       </button>
@@ -170,7 +118,7 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
             <span>My Community Hub</span>
             <Icon name="chevron" size={16} className="chev" />
           </button>
-          {hubOpen && <div className="side-group">{renderItems(hubItems, false)}</div>}
+          {hubOpen && <div className="side-group">{renderItems(hubItems)}</div>}
 
           {showAdmin && (
             <>
@@ -183,7 +131,7 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
               </button>
               {adminOpen && (
                 <div className="side-group">
-                  {org ? renderItems(adminItems, true) : null}
+                  {org ? renderItems(adminItems) : null}
                   {orgs.length > 1 && (
                     <Link href="/manage" className={`hub-link ${path === "/manage" ? "on" : ""}`} onClick={close}><Icon name="arrow" /> <span>Switch organization</span></Link>
                   )}
@@ -193,7 +141,8 @@ export default function ManageSidebar({ orgs, events, home, siteAdmin = false }:
           )}
 
           <div className="side-foot">
-            {!orgs.length && (
+            {/* Starting an organization is for community leaders: site admins only. */}
+            {siteAdmin && !orgs.length && (
               <Link href="/manage/new" className={`hub-link ${path === "/manage/new" ? "on" : ""}`} onClick={close}><Icon name="plus" /> <span>Create an organization</span></Link>
             )}
             <SignOut />

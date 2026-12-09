@@ -1,4 +1,5 @@
 import AddonGate from "@/components/manage/AddonGate";
+import { signupOptions } from "@/lib/signup";
 import AutoSubmitCheckbox from "@/components/manage/AutoSubmitCheckbox";
 import { manageContext } from "@/lib/manage";
 
@@ -12,6 +13,7 @@ type Person = {
   heard_from?: string | null;
   gender?: string | null;
   work?: string[] | null;
+  signup_answers?: Record<string, string | string[]> | null;
   serve?: string[] | null;
   contact_to_volunteer?: boolean | null;
 };
@@ -67,7 +69,7 @@ export default async function Reports({ params, searchParams }: { params: Promis
   const { supabase, org, hasAddon } = await manageContext(slug);
   if (!hasAddon("reporting")) return <AddonGate addon="reporting" org={org.slug} />;
 
-  const { data, error } = await supabase.rpc("org_people", { o: org.id });
+  const [{ data, error }, options] = await Promise.all([supabase.rpc("org_people", { o: org.id }), signupOptions(supabase)]);
   const everyone = (data ?? []) as Person[];
   const onTeam = (p: Person) => p.role !== "member" || Boolean(p.organizer);
   const teamCount = everyone.filter(onTeam).length;
@@ -122,6 +124,22 @@ export default async function Reports({ params, searchParams }: { params: Promis
           <h3 className="h3">How they&apos;d like to help</h3>
           <Breakdown rows={tally(people, (p) => p.serve ?? [])} empty={notYet} />
         </div>
+        {/* The questions added under Sign-up questions. Paragraph answers are long, so only how many answered. */}
+        {options.custom.map((q) => {
+          const answer = (p: Person) => p.signup_answers?.[q.id];
+          return (
+            <div key={q.id} className="block">
+              <h3 className="h3">{q.label}</h3>
+              {people.length > 0 && !("signup_answers" in people[0]) ? (
+                <p className="soft small">Run <code>supabase/updates/2026-12-custom-signup-questions.sql</code> in Supabase to see this.</p>
+              ) : q.type === "long" ? (
+                <p className="soft">{people.filter((p) => answer(p)).length} of {people.length} answered.</p>
+              ) : (
+                <Breakdown rows={tally(people, (p) => { const a = answer(p); return Array.isArray(a) ? a : a ? [a] : []; })} empty={notYet} />
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="block">

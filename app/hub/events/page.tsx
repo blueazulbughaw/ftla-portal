@@ -33,7 +33,7 @@ function EventGrid({ title, list }: { title: string; list: FullEvent[] }) {
   return (
     <section>
       <h2 className="h3">{title}</h2>
-      <div className="tiles">
+      <div className="event-list">
         {list.map((e) => (
           <Link key={e.key} href={`/hub/events/${e.key}`} className="tile">
             <span className="card-ico"><Icon name="calendar" /></span>

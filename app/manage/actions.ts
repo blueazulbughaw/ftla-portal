@@ -2,6 +2,8 @@
 
 import { RESERVED_SLUGS } from "@/lib/slugs";
 import { titleList } from "@/lib/titles";
+import { isPlatformOwner, isSiteAdmin } from "@/lib/site-admin";
+import { pushEnabled, sendPush, type Sub } from "@/lib/push";
 
 // Organization tools: create an organization, manage its event types and events,
 // team, add-ons and integrations. The database rules check that you're on the team.
@@ -32,7 +34,7 @@ import {
   parseSurveyQuestions,
 } from "@/lib/details-format";
 import { readPage } from "@/lib/event-page";
-import { parseChoices } from "@/lib/signup";
+import { cleanBuiltin, cleanCustom, parseChoices } from "@/lib/signup";
 
 async function signedIn() {
   const user = await getUser();
@@ -70,6 +72,8 @@ function donationLinks(f: FormData) {
 
 export async function createOrg(formData: FormData) {
   const { user, supabase } = await signedIn();
+  // Starting an organization is for community leaders, set up by a site admin.
+  if (!(await isSiteAdmin())) back("/manage/new", "Only site admins can start an organization. Ask a FaithTech LA admin to set one up for your community.", "error");
   const name = str(formData, "name", 120);
   if (!name) back("/manage/new", "Give your organization a name.", "error");
   const slug = (await slugify(str(formData, "slug", 60) || name)) || `org-${Date.now()}`;
@@ -252,6 +256,28 @@ function readSessions(json: string): EventDetails["sessions"] {
         speaker: speakers.length ? speakers.join(", ") : undefined,
       };
     });
+}
+
+/** The Details card above an event's tabs: name, date, time and place, saved on their own from any tab. */
+export async function saveEventDetails(formData: FormData) {
+  const { supabase } = await signedIn();
+  const orgSlug = str(formData, "org_slug", 60);
+  const id = str(formData, "event_id", 60);
+  const backTo = str(formData, "back", 200);
+  const page = backTo.startsWith(`/${orgSlug}/admin/events/${id}`) ? backTo : `/${orgSlug}/admin/events/${id}`;
+  const title = str(formData, "title", 160);
+  const date = str(formData, "starts_on", 10);
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) back(page, "Add a title and a date.", "error");
+  // Row-level security only lets this organization's team change its events.
+  const { data, error } = await supabase
+    .from("events")
+    .update({ title, starts_on: date, time_text: str(formData, "time_text", 80), place: str(formData, "place", 160), address: str(formData, "address", 240) || null })
+    .eq("id", id)
+    .select("id");
+  if (error) back(page, `Couldn't save: ${error.message}`, "error");
+  if (!data?.length) back(page, "Only your community's team can change this event.", "error");
+  revalidatePath(`/${orgSlug}`, "layout");
+  back(page, "Details saved.");
 }
 
 export async function saveEvent(formData: FormData) {
@@ -438,8 +464,14 @@ export async function importStarterEvents(formData: FormData) {
 
 // ---------- Add-ons and integrations ----------
 
+/** Add-ons, the Luma key and webhooks belong to the Community Hub owner, not to each community. */
+async function ownerOnly() {
+  if (!(await isPlatformOwner())) redirect("/manage");
+}
+
 export async function setAddons(formData: FormData) {
   const { supabase } = await signedIn();
+  await ownerOnly();
   const slug = str(formData, "org_slug", 60);
   const { error } = await supabase.rpc("set_org_addons", { o: str(formData, "org_id", 60), new_addons: formData.getAll("addons").map(String) });
   if (error) back(`/${slug}/admin/addons`, error.message, "error");
@@ -449,6 +481,7 @@ export async function setAddons(formData: FormData) {
 
 export async function saveLumaKey(formData: FormData) {
   const { supabase } = await signedIn();
+  await ownerOnly();
   const slug = str(formData, "org_slug", 60);
   const key = str(formData, "luma_api_key", 200);
   const { error } = await supabase.from("org_secrets").update({ luma_api_key: key || null }).eq("org_id", str(formData, "org_id", 60));
@@ -458,6 +491,7 @@ export async function saveLumaKey(formData: FormData) {
 
 export async function newWebhookSecret(formData: FormData) {
   const { supabase } = await signedIn();
+  await ownerOnly();
   const slug = str(formData, "org_slug", 60);
   await supabase.from("org_secrets").update({ webhook_secret: randomUUID().replace(/-/g, "") }).eq("org_id", str(formData, "org_id", 60));
   back(`/${slug}/admin/integrations`, "New webhook address made. Update it in any app that was using the old one.");
@@ -466,6 +500,7 @@ export async function newWebhookSecret(formData: FormData) {
 /** Pulls guests from Luma into each event that has a Luma event id. */
 export async function syncLuma(formData: FormData) {
   const { supabase } = await signedIn();
+  await ownerOnly();
   const slug = str(formData, "org_slug", 60);
   const orgId = str(formData, "org_id", 60);
   const { data: secret } = await supabase.from("org_secrets").select("luma_api_key").eq("org_id", orgId).single();
@@ -776,7 +811,19 @@ export async function saveEventAnnouncement(formData: FormData) {
     : await supabase.from("announcements").insert({ ...row, created_by: user.id, active: true });
   if (error) back(page, `Couldn't save: ${error.message}`, "error");
   revalidatePath("/hub", "layout");
-  back(page, id ? "Announcement updated." : "Announcement posted.");
+  // A new announcement shown now goes out as a push notification to the event's attendees and team.
+  // Scheduled ones show in the hub at their time, without a push.
+  let pushed = "";
+  if (!id && formData.get("when") !== "later" && formData.get("notify") !== "off" && pushEnabled()) {
+    const { data: targets } = await supabase.rpc("event_push_targets", { event_key: eventId });
+    const subs = (targets ?? []) as Sub[];
+    if (subs.length) {
+      const results = await sendPush(supabase, subs, { title, body: row.body.slice(0, 180), url: `/hub/events/${eventId}`, tag: `ann-${eventId}` });
+      const sent = results.filter((r) => r.status === "sent").length;
+      pushed = sent ? ` Sent as a notification to ${sent} ${sent === 1 ? "device" : "devices"}.` : "";
+    }
+  }
+  back(page, (id ? "Announcement updated." : "Announcement posted.") + pushed);
 }
 
 export async function setEventAnnouncementState(formData: FormData) {
@@ -794,16 +841,26 @@ export async function saveSignupQuestions(formData: FormData) {
   const { supabase } = await signedIn();
   const slug = str(formData, "org_slug", 60);
   const path = `/${slug}/admin/signup`;
-  const regions = parseChoices(String(formData.get("regions") ?? ""));
-  const sources = parseChoices(String(formData.get("sources") ?? ""));
-  const work = parseChoices(String(formData.get("work") ?? ""));
-  if (!regions.length || !sources.length || !work.length) back(path, "Each question needs at least one choice.", "error");
+  // The whole form, built like a Google Form, arrives as one JSON field from the builder.
+  let raw: { regions?: string[]; sources?: string[]; work?: string[]; builtin?: unknown; custom?: unknown } = {};
+  try {
+    raw = JSON.parse(String(formData.get("questions_json") ?? "{}"));
+  } catch {
+    back(path, "Couldn't read the questions. Please try again.", "error");
+  }
+  const list = (v?: string[]) => parseChoices((Array.isArray(v) ? v : []).map(String).join("\n"));
+  const regions = list(raw.regions);
+  const sources = list(raw.sources);
+  const work = list(raw.work);
+  if (!regions.length || !sources.length || !work.length) back(path, "Each built-in question needs at least one choice.", "error");
+  const custom = cleanCustom(raw.custom);
+  const builtin = cleanBuiltin(raw.builtin);
   // Row-level security only lets this organization's admins save it.
-  const { data, error } = await supabase.from("organizations").update({ signup_questions: { regions, sources, work } }).eq("id", str(formData, "org_id", 60)).select("id");
+  const { data, error } = await supabase.from("organizations").update({ signup_questions: { regions, sources, work, builtin, custom } }).eq("id", str(formData, "org_id", 60)).select("id");
   if (error) back(path, `Couldn't save: ${error.message}`, "error");
   if (!data?.length) back(path, "Only admins can change these.", "error");
   revalidatePath("/", "layout");
-  back(path, "Choices saved.");
+  back(path, "Questions saved.");
 }
 
 /** The Admin checkbox on the Members page: ticked makes someone an admin, unticked a member. */

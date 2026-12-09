@@ -128,3 +128,19 @@ export const fontHref = (theme: Theme | null | undefined, custom: boolean) =>
   custom && theme?.font && theme.font !== "Inter" && FONTS.includes(theme.font)
     ? `https://fonts.googleapis.com/css2?family=${encodeURIComponent(theme.font).replace(/%20/g, "+")}:wght@400;600;700&display=swap`
     : null;
+
+// ---------- Text size: a per-device choice on My Settings ----------
+export const TEXT_COOKIE = "text_size";
+export const TEXT_SIZES = [
+  { key: "normal", label: "Normal", zoom: 1 },
+  { key: "large", label: "Large", zoom: 1.15 },
+  { key: "larger", label: "Larger", zoom: 1.3 },
+  { key: "largest", label: "Largest", zoom: 1.5 },
+] as const;
+export type TextSize = (typeof TEXT_SIZES)[number]["key"];
+export const userTextSize = (v: string | undefined): TextSize => (TEXT_SIZES.some((t) => t.key === v) ? (v as TextSize) : "normal");
+/** Scales the whole page, so every size (even ones set in pixels) grows together and still reflows to fit. */
+export const textSizeCss = (size: TextSize) => {
+  const z = TEXT_SIZES.find((t) => t.key === size)!.zoom;
+  return z === 1 ? "" : `html{zoom:${z}}`;
+};

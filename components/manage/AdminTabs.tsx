@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
  * Homepage Settings (sections, look and feel), Community Settings (details, sign-up questions,
  * add-ons, Luma and webhooks), Events (events, event types) and Members (members, leads, demographics).
  */
-export default function AdminTabs({ org, home }: { org: string; home: boolean }) {
+export default function AdminTabs({ org, home, owner = false }: { org: string; home: boolean; owner?: boolean }) {
   const path = usePathname();
   const b = `/${org}/admin`;
   const groups: { label: string; href: string }[][] = [
@@ -19,8 +19,13 @@ export default function AdminTabs({ org, home }: { org: string; home: boolean })
     [
       { label: "Community details", href: `${b}/settings` },
       ...(home ? [{ label: "Sign-up questions", href: `${b}/signup` }] : []),
-      { label: "Add-ons", href: `${b}/addons` },
-      { label: "Luma and webhooks", href: `${b}/integrations` },
+      // Only the Community Hub owner sets up add-ons and integrations.
+      ...(owner
+        ? [
+            { label: "Add-ons", href: `${b}/addons` },
+            { label: "Luma and webhooks", href: `${b}/integrations` },
+          ]
+        : []),
     ],
     [
       { label: "Events", href: b },

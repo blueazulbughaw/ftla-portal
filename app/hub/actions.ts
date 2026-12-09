@@ -11,10 +11,31 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { HUB_EVENT_COOKIE, MEAL_OPTIONS } from "@/lib/hub";
 import { readServe } from "@/lib/serve";
 import { readGender } from "@/lib/gender";
+import { readCustomAnswers, signupOptions, type SignupAnswers } from "@/lib/signup";
 
 /** "What do you do?" answers: up to 12 short choices. */
 const readWork = (f: FormData) => [...new Set(f.getAll("work").map((v) => String(v).trim().slice(0, 80)).filter((v) => v && v !== "__other__" && v !== "__line__"))].slice(0, 12);
 import { findEvent } from "@/lib/data";
+
+/**
+ * Saves the answers to the questions an organization added to sign-up (built under Sign-up questions).
+ * Only questions shown on this form change. Says whether a required one was left blank.
+ */
+async function saveCustomAnswers(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, formData: FormData) {
+  const options = await signupOptions(supabase);
+  const asked = options.custom.filter((q) => formData.has(`q_${q.id}__asked`));
+  if (!asked.length) return { missing: false };
+  const { answers, missing } = readCustomAnswers(formData, asked);
+  // Before the database update is run, this fails quietly and the rest of the profile still saves.
+  const { data } = await supabase.from("profiles").select("signup_answers").eq("id", userId).maybeSingle();
+  const merged: SignupAnswers = { ...((data?.signup_answers as SignupAnswers | null) ?? {}) };
+  for (const q of asked) {
+    if (answers[q.id]) merged[q.id] = answers[q.id];
+    else delete merged[q.id];
+  }
+  await supabase.from("profiles").update({ signup_answers: merged }).eq("id", userId);
+  return { missing };
+}
 
 async function signedIn() {
   const user = await getUser();
@@ -121,7 +142,9 @@ export async function saveProfile(formData: FormData) {
   // Before the member-reporting and gender database updates are run, save the rest.
   if (error && /work|serve|contact_to_volunteer|gender/.test(error.message)) ({ error } = await supabase.from("profiles").update(update).eq("id", user.id));
   if (error) back("/hub/profile", "Couldn't save. Has the database been set up?", "error");
+  const { missing } = await saveCustomAnswers(supabase, user.id, formData);
   revalidatePath("/hub", "layout");
+  if (missing) back("/hub/profile", "Saved. One required question under Involvement is still blank.", "error");
   back("/hub/profile", "Profile saved.");
 }
 
@@ -171,6 +194,8 @@ export async function saveWelcome(formData: FormData) {
   // Before the member-reporting database update is run, save the rest.
   if (error && /serve|contact_to_volunteer|work|gender/.test(error.message)) ({ error } = await supabase.from("profiles").update(update).eq("id", user.id));
   if (error) back(self, "Couldn't save. Has the database update been run?", "error");
+  const { missing } = await saveCustomAnswers(supabase, user.id, formData);
+  if (missing) back(self, "Please answer the required questions.", "error");
   revalidatePath("/", "layout");
   redirect(safe);
 }

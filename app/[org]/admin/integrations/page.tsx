@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isPlatformOwner } from "@/lib/site-admin";
 import { headers } from "next/headers";
 import AddonGate from "@/components/manage/AddonGate";
 import Notice from "@/components/hub/Notice";
@@ -8,6 +10,8 @@ import { PROVIDERS } from "@/lib/integrations";
 export default async function Integrations({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const [{ org: slug }, { ok, error }] = await Promise.all([params, searchParams]);
   const { supabase, org, hasAddon, isOrgAdmin } = await manageContext(slug);
+  // Only the Community Hub owner sets this up; everyone else goes back to the community's settings.
+  if (!(await isPlatformOwner())) redirect(`/${org.slug}/admin/settings`);
   if (!hasAddon("integrations")) return <AddonGate addon="integrations" org={org.slug} />;
   const { data: secret } = await supabase.from("org_secrets").select("luma_api_key,webhook_secret").eq("org_id", org.id).maybeSingle();
   const h = await headers();

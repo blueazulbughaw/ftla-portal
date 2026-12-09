@@ -35,6 +35,13 @@ export default async function Announcements({ params, searchParams }: { params: 
           <label className="inline"><input type="radio" name="when" value="later" defaultChecked={Boolean(editing && editing.publish_at > now)} /> Schedule for (Los Angeles time)</label>
           <input type="datetime-local" name="publish_at" defaultValue={editing ? laInput(editing.publish_at) : ""} />
         </fieldset>
+        {!editing && (
+          <label className="inline">
+            {/* Unticked, the hidden "off" below is what's sent. */}
+            <input type="checkbox" name="notify" value="on" defaultChecked /> Also send as a notification to attendees&apos; phones (when shown now)
+            <input type="hidden" name="notify" value="off" />
+          </label>
+        )}
         <div className="row">
           <button className="btn">{editing ? "Save" : "Post"}</button>
           {editing && <Link href="?" className="btn ghost">Cancel</Link>}

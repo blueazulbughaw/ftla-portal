@@ -19,7 +19,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
     <>
       <Notice ok={ok} error={error} />
       <nav className="chips settings-jump" aria-label="Jump to a section">
-        {[["basics", "Details"], ["sections", "Sections"], ["hosts", "Hosts"], ["links", "Slides and links"], ["survey", "Survey"]].map(([id, label]) => (
+        {[["basics", "Details"], ["about", "About"], ["sections", "Sections"], ["agenda-block", "Agenda"], ["hosts", "Hosts"], ["links", "Slides and links"], ["page", "Event page"], ["survey", "Survey"]].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="chip">{label}</a>
         ))}
       </nav>
@@ -36,7 +36,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
           <p><button className="btn small">Make a copy</button></p>
         </form>
       </details>
-      <EventForm org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} />
+      <EventForm detailsOutside org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} />
       {!event.deleted_at && (
         <details className="block danger" id="delete">
           <summary><strong>Delete this event</strong> <span className="soft small">Takes it off your public page and the hub. You can restore it later.</span></summary>

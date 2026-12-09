@@ -6,6 +6,7 @@ import SurveyResults from "@/components/manage/SurveyResults";
 import Notice from "@/components/hub/Notice";
 import { addRegistration, toggleCheckIn } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
+import { isPlatformOwner } from "@/lib/site-admin";
 import type { EventDetails } from "@/lib/data";
 
 type Report = { registered: number; going: number; checked_in: number; hub_people: number; meal_counts: Record<string, number>; session_counts: Record<string, number> };
@@ -28,6 +29,7 @@ export default async function Attendees({
 }) {
   const [{ org: slug, id }, sp] = await Promise.all([params, searchParams]);
   const { supabase, org, hasAddon } = await manageContext(slug);
+  const owner = await isPlatformOwner();
   if (!hasAddon("reporting")) return <AddonGate addon="reporting" org={org.slug} />;
   const [{ data: event }, { data: rep }, { data: regData }, { data: surveyData }] = await Promise.all([
     supabase.from("events").select("id,slug,starts_on,details,luma_event_id").eq("id", id).single(),
@@ -147,7 +149,7 @@ export default async function Attendees({
           <div className="row">
             <CopyEmails emails={shown.map((g) => g.email)} label="Copy shown emails" />
             <a href={`/${org.slug}/admin/reports/${id}/csv`} className="btn ghost small">Download CSV</a>
-            {event?.luma_event_id && <Link href={`/${org.slug}/admin/integrations`} className="btn ghost small">Sync from Luma</Link>}
+            {owner && event?.luma_event_id && <Link href={`/${org.slug}/admin/integrations`} className="btn ghost small">Sync from Luma</Link>}
           </div>
         </div>
         <form className="row res-search">

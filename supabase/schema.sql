@@ -1258,3 +1258,66 @@ language sql stable security definer set search_path = public as $$
   order by (coalesce(m.title, '') = ''), case m.role when 'owner' then 0 when 'admin' then 1 when 'organizer' then 2 else 3 end, p.display_name;
 $$;
 grant execute on function public.org_people(uuid) to authenticated;
+
+-- ---------- Push notifications (supabase/updates/2026-12-push-notifications.sql) ----------
+-- One row per device that turned notifications on. People manage only their own devices.
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "own push subscriptions" on public.push_subscriptions;
+create policy "own push subscriptions" on public.push_subscriptions for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- The devices to notify about one event: everyone registered for it (matched by email) and its team.
+-- Only the event's own team can ask. The keys are useless without the site's private push key.
+create or replace function public.event_push_targets(event_key text)
+returns table (id uuid, endpoint text, p256dh text, auth text)
+language sql stable security definer set search_path = public as $$
+  select distinct s.id, s.endpoint, s.p256dh, s.auth
+  from public.push_subscriptions s
+  join public.profiles p on p.id = s.user_id
+  where public.manages_event(event_key)
+    and (
+      exists (select 1 from public.event_registrations r where r.event_id::text = event_key and lower(r.email) = lower(p.email))
+      or exists (select 1 from public.events e join public.org_members m on m.org_id = e.org_id where e.id::text = event_key and m.user_id = s.user_id)
+    );
+$$;
+grant execute on function public.event_push_targets(text) to authenticated;
+
+-- Removing a device that the push service says is gone (any signed-in sender may clean up a dead endpoint).
+create or replace function public.forget_push_endpoint(dead text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.push_subscriptions where endpoint = dead;
+$$;
+grant execute on function public.forget_push_endpoint(text) to authenticated;
+
+-- ---------- Sign-up questions built like a Google Form (supabase/updates/2026-12-custom-signup-questions.sql) ----------
+-- Admins add their own questions under Community Settings > Sign-up questions (saved in organizations.signup_questions).
+-- Each person's answers are saved on their profile, by question id. Only the organization's team (admins and leads)
+-- sees them, on Demographics, the same as gender.
+alter table public.profiles add column if not exists signup_answers jsonb not null default '{}'::jsonb;
+
+drop function if exists public.org_people(uuid);
+create or replace function public.org_people(o uuid)
+returns table (user_id uuid, role text, display_name text, email text, joined_at timestamptz, region text, share_token text, title text, organizer boolean,
+               serve text[], contact_to_volunteer boolean, heard_from text, work text[], gender text, signup_answers jsonb)
+language sql stable security definer set search_path = public as $$
+  with me as (
+    select exists (select 1 from public.org_members x where x.org_id = o and x.user_id = auth.uid() and x.role <> 'member') as team
+  )
+  select m.user_id, m.role, p.display_name, p.email, m.joined_at, p.region, p.share_token, m.title, m.organizer,
+         p.serve, p.contact_to_volunteer, p.heard_from, p.work,
+         case when me.team then p.gender end,
+         case when me.team then p.signup_answers end
+  from public.org_members m left join public.profiles p on p.id = m.user_id cross join me
+  where m.org_id = o and public.is_org_member(o)
+  order by (coalesce(m.title, '') = ''), case m.role when 'owner' then 0 when 'admin' then 1 when 'organizer' then 2 else 3 end, p.display_name;
+$$;
+grant execute on function public.org_people(uuid) to authenticated;

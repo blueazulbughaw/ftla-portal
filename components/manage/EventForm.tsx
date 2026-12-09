@@ -6,7 +6,9 @@ import { DEFAULT_SESSION_KINDS, SPEAKER_KINDS } from "@/lib/hub";
 import AgendaEditor, { AgendaProvider, SpeakersEditor } from "./AgendaEditor";
 import TypeDefaults from "./TypeDefaults";
 import RowsField from "./RowsField";
-import ExampleText from "./ExampleText";
+import GroupsField from "./GroupsField";
+import TagsField from "./TagsField";
+import TimeRangeField from "./TimeRangeField";
 import {
   listToText,
   mealsToText,
@@ -29,7 +31,7 @@ export type TeamPerson = { id: string; name: string; role: string };
 // has a switch with its settings right underneath, shown only while the switch is on.
 // Plain CSS (:has) does the showing and hiding, so it works without JavaScript.
 
-export default function EventForm({ org, types, event, team = [] }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[] }) {
+export default function EventForm({ org, types, event, team = [], detailsOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; detailsOutside?: boolean }) {
   const d: EventDetails = event?.details ?? {};
   const h = d.hackathon;
   // Switched on: what this event saved, else what its type usually has.
@@ -57,22 +59,27 @@ export default function EventForm({ org, types, event, team = [] }: { org: Org; 
   };
 
   return (
-    <form action={saveEvent} className="form event-form">
+    <form action={saveEvent} id="event-form" className="form event-form" data-warn-unsaved>
       <input type="hidden" name="org_slug" value={org.slug} />
       <input type="hidden" name="org_id" value={org.id} />
       {event && <input type="hidden" name="event_id" value={event.id} />}
       {/* Location is always on: every event has a date, time and place. */}
       <input type="hidden" name="features" value="location" />
 
-      <fieldset className="block" id="basics">
-        <legend className="h3">Details</legend>
-        <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>
-        <div className="form two">
-          <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
-          <label>Time<input name="time_text" maxLength={80} placeholder="6:30 PM - 9:00 PM" defaultValue={event?.time_text} /></label>
-        </div>
-        <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place} /></label>
-        <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
+      {/* When editing, the title, date, time and place are in the Details card at the top of the page (same form). */}
+      <fieldset className="block" id={detailsOutside ? "about" : "basics"}>
+        <legend className="h3">{detailsOutside ? "About the event" : "Details"}</legend>
+        {!detailsOutside && (
+          <>
+            <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>
+            <div className="form two">
+              <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
+              <TimeRangeField name="time_text" initial={event?.time_text} />
+            </div>
+            <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place} /></label>
+            <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
+          </>
+        )}
 
         <div className="sec">
           <input type="hidden" name="d_show_map_field" value="1" />
@@ -196,11 +203,14 @@ export default function EventForm({ org, types, event, team = [] }: { org: Org; 
         {/* Agenda and Speakers are separate sections that share one speaker list. */}
         <AgendaProvider initial={d.sessions ?? []} initialSpeakers={d.speakers ?? []} speakerKinds={SPEAKER_KINDS}>
           <Section k="agenda" id="agenda">
-            <label>
-              Agenda types
-              <input name="d_session_kinds" defaultValue={(d.sessionKinds ?? DEFAULT_SESSION_KINDS).join(", ")} placeholder="talk, workshop, panel, dining" />
-              <span className="soft small hint">Separate with commas. These are the choices for each item&apos;s Type, and attendees can filter the agenda by them.</span>
-            </label>
+            <TagsField
+              name="d_session_kinds"
+              label="Agenda types"
+              initial={d.sessionKinds ?? DEFAULT_SESSION_KINDS}
+              placeholder="workshop"
+              addLabel="Add a type"
+              hint="The choices for each item's Type. Attendees can filter the agenda by them. Save to use new types below."
+            />
             <AgendaEditor kinds={d.sessionKinds ?? DEFAULT_SESSION_KINDS} />
           </Section>
 
@@ -265,7 +275,16 @@ export default function EventForm({ org, types, event, team = [] }: { org: Org; 
               <details className="page-part" open={Boolean(P.parking_maps)}>
                 <summary><b>Parking maps</b></summary>
                 <T k="parking_intro" label="Parking in one line" rows={2} />
-                <ExampleText name="p_parking_maps" label="Maps" rows={10} defaultValue={P.parking_maps} example={"## On site · 75 spots | /events/my-event/map.jpg | /events/my-event/map-large.jpg\nA | North lot | Free after 6 PM | 2 min walk\nB | Street parking | Read the signs | 5 min walk\n> Carpool if you can. Spots fill by 9 AM.\n## Overflow | /events/my-event/overflow.jpg\nC | Church lot | Free | 8 min walk"} hint="Each map starts with a ## line: tab name | map picture | larger picture. Then one line per lot: letter | name | details | walk time. A > line is a note." />
+                <GroupsField
+                  name="p_parking_maps"
+                  label="Maps"
+                  hint="One card per map. Each map has its lots, and an optional note under it."
+                  initial={P.parking_maps}
+                  groupName="Map"
+                  head={[{ label: "Tab name", placeholder: "On site · 75 spots" }, { label: "Map picture link", placeholder: "/events/my-event/map.jpg", type: "url" }, { label: "Larger picture link (optional)", placeholder: "/events/my-event/map-large.jpg", type: "url", span: 3 }]}
+                  row={{ name: "Lot", cols: [{ label: "Letter", placeholder: "A", span: 1 }, { label: "Lot name", placeholder: "North lot" }, { label: "Details", placeholder: "Free after 6 PM", span: 2 }, { label: "Walk time", placeholder: "2 min walk", span: 1 }] }}
+                  note={{ label: "Note under the map", placeholder: "Carpool if you can. Spots fill by 9 AM." }}
+                />
               </details>
               <details className="page-part" open={Boolean(P.spot_title)}>
                 <summary><b>Partner spotlight</b></summary>
@@ -284,7 +303,16 @@ export default function EventForm({ org, types, event, team = [] }: { org: Org; 
                 <summary><b>How teams build</b></summary>
                 <div className="form two"><I k="process_title" label="Title" ph="How we build" /><I k="process_eyebrow" label="Small heading" ph="The Create Cycle" /></div>
                 <T k="process_body" label="Intro" rows={2} />
-                <ExampleText name="p_phases" label="Phases" rows={12} defaultValue={P.phases} example={"## Discover | 10:30 to 11:00 | Find the real problem\n* Listen, Ask, Notice\nInterview | Talk to someone who has the problem\nDefine | Write the problem in one sentence\n## Build | 11:00 to 3:00 | Make the smallest thing that helps\n* Prototype, Test\nSketch | Draw it before you code it"} hint="Each phase starts with a ## line: name | time | one line about it. A * line lists key words. Then one line per step: step | what it means." />
+                <GroupsField
+                  name="p_phases"
+                  label="Phases"
+                  hint="One card per phase, in order. Each phase has its steps."
+                  initial={P.phases}
+                  groupName="Phase"
+                  head={[{ label: "Phase name", placeholder: "Discover", span: 1 }, { label: "Time", placeholder: "10:30 to 11:00", span: 1 }, { label: "One line about it", placeholder: "Find the real problem", span: 3 }]}
+                  words={{ label: "Key words (separate with commas)", placeholder: "Listen, Ask, Notice" }}
+                  row={{ name: "Step", cols: [{ label: "Step", placeholder: "Interview", span: 1 }, { label: "What it means", placeholder: "Talk to someone who has the problem" }] }}
+                />
                 <div className="form two"><I k="template_label" label="Template heading" /><I k="template_text" label="Template" /></div>
                 <R k="team_tips" label="Team tips" add="Add a tip" cols={[{ label: "Tip", placeholder: "Pick a scribe" }, { label: "Why", placeholder: "Someone keeps notes for the demo", type: "long" }]} />
               </details>
