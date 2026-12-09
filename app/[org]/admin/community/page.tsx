@@ -3,6 +3,9 @@ import AutoSubmitCheckbox from "@/components/manage/AutoSubmitCheckbox";
 import { addTeamMember, removeTeammate, setMemberRoles } from "@/app/manage/actions";
 import Link from "next/link";
 import { manageContext } from "@/lib/manage";
+import QRCode from "qrcode";
+import { siteOrigin } from "@/lib/site";
+import CopyLink from "@/components/manage/CopyLink";
 
 export const metadata = { title: "Members" };
 
@@ -17,6 +20,13 @@ export default async function Members({ params, searchParams }: { params: Promis
   const everyone = (data ?? []) as Person[];
   const needle = q.trim().toLowerCase();
   const people = needle ? everyone.filter((p) => `${p.display_name ?? ""} ${p.email ?? ""} ${p.region ?? ""}`.toLowerCase().includes(needle)) : everyone;
+  // The community's invite link, with this site's own address so it works wherever it is pasted.
+  // Scanning the QR code opens the same link, so people at an event or a service can join from their phone.
+  const inviteUrl = `${await siteOrigin()}/join/${org.slug}`;
+  const [inviteQr, invitePng] = await Promise.all([
+    QRCode.toString(inviteUrl, { type: "svg", margin: 1, color: { dark: "#16160c", light: "#ffffff" } }),
+    QRCode.toDataURL(inviteUrl, { margin: 2, width: 1024, color: { dark: "#16160c", light: "#ffffff" } }),
+  ]);
   const memberCount = everyone.filter((p) => p.role === "member").length;
   const hidden = (
     <>
@@ -32,6 +42,19 @@ export default async function Members({ params, searchParams }: { params: Promis
           The members list needs a database update. Run supabase/updates/2026-12-profile-questions-and-surveys.sql in the Supabase SQL Editor.
         </p>
       )}
+      <div className="block">
+        <h2 className="h3">Invite people</h2>
+        <p className="soft small">
+          Share this link by email, text or on social media. Anyone who signs in or creates an account from it,
+          including with Google, joins {org.name} right away and lands on your community&apos;s page.
+        </p>
+        <CopyLink url={inviteUrl} />
+        <div className="qr-card">
+          <p className="soft small">Or let people scan this with their phone camera. Put it on a slide, a flyer or the welcome table.</p>
+          <div className="qr" dangerouslySetInnerHTML={{ __html: inviteQr }} />
+          <p className="center"><a className="btn ghost small" href={invitePng} download={`${org.slug}-invite-qr.png`}>Download QR code for printing</a></p>
+        </div>
+      </div>
       <div className="block">
         <h2 className="h3">Members</h2>
         <p className="soft small">

@@ -265,6 +265,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
 .btn.wide { width: 100%; justify-content: center; }
 .btn[disabled], .btn.is-disabled { opacity: 0.5; cursor: not-allowed; }
 .error-text { color: var(--orange); font-weight: 600; }
+.ok-text { color: #1d7a3e; font-weight: 600; }
 
 /* Overview */
 .ann-list { display: grid; gap: 10px; }
@@ -1276,3 +1277,29 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 .entry-chip { font: inherit; font-weight: 600; font-size: 15px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--fg-soft); cursor: pointer; }
 .entry-chip:hover { border-color: var(--btn); color: var(--fg); }
 .entry-chip.on { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+
+/* ---------- Prayer bank ---------- */
+.prayer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.prayer-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.prayer-head > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.avatar.anon { background: var(--surface-2); font-size: 18px; }
+.prayer-body { font-size: 1.1em; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.answered-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--yellow-soft); color: var(--on-soft); font-weight: 600; font-size: 14px; }
+.prayed-by { margin: 0; }
+.pray { display: grid; gap: 10px; }
+.pray-btn { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+.pray-btn span { font-size: 1.3em; line-height: 1; }
+.pray-btn.on { background: var(--yellow-soft); border-color: var(--yellow); color: var(--on-soft); }
+.pray-btn:disabled { opacity: 0.7; cursor: progress; }
+.pray-box { display: grid; gap: 8px; }
+.pray-box label { display: grid; gap: 6px; font-weight: 600; }
+.pray-box textarea, .thank textarea { width: 100%; }
+.thanks-note { padding: 12px 14px; border-radius: 12px; background: var(--surface); display: grid; gap: 4px; }
+.thanks-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prayer-mod { justify-self: end; }
+.prayers { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.prayers > p { margin: 0 0 4px; }
+.prayer-reply { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 10px 0 10px 12px; border-left: 3px solid var(--yellow-soft); }
+.prayer-reply-body { display: grid; gap: 4px; min-width: 0; }
+.prayer-words { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; font-style: italic; }
+.thank summary { cursor: pointer; color: var(--link); font-weight: 600; padding: 6px 0; min-height: 44px; display: flex; align-items: center; }

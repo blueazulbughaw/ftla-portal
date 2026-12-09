@@ -3,6 +3,7 @@ import { createClient, getUser, supabaseConfigured } from "@/lib/supabase/server
 import { getOrg } from "@/lib/data";
 import { cleanOrgSlug } from "@/lib/slugs";
 import { signIn, signInWithGoogle, signUp } from "./actions";
+import { afterSignIn, joinPendingOrg } from "@/lib/join";
 
 export const metadata = { title: "Sign in" };
 
@@ -15,9 +16,11 @@ export default async function LoginPage({
   const goTo = next && next.startsWith("/") && !next.startsWith("//") ? next : "/hub";
   // Signing up from an organization's page makes you one of its members.
   const org = cleanOrgSlug(orgParam) ? await getOrg(cleanOrgSlug(orgParam)!) : null;
-  if (await getUser()) {
-    if (org) await (await createClient()).rpc("join_org", { org_slug: org.slug });
-    redirect(goTo);
+  const user = await getUser();
+  if (user) {
+    // Already signed in (for example, opening an invite link): join and go straight there.
+    const joined = await joinPendingOrg(await createClient(), user, org?.slug);
+    redirect(afterSignIn(goTo, joined));
   }
 
   return (

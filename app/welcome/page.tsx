@@ -6,6 +6,8 @@ import { signupOptions } from "@/lib/signup";
 import ServeFields from "@/components/ServeFields";
 import SignupFields from "@/components/SignupFields";
 import { GENDERS } from "@/lib/gender";
+import { HOME_ORG_SLUG } from "@/lib/data";
+import { orgFromPath } from "@/lib/slugs";
 
 export const metadata = { title: "Welcome", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -31,12 +33,21 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   // Answers to questions the organization added (none before its database update is run).
   const { data: extra } = await supabase.from("profiles").select("signup_answers").eq("id", user.id).maybeSingle();
   const answers = (extra?.signup_answers ?? {}) as Record<string, string | string[]>;
+  // Welcome them to the community they are joining: the one whose page they're headed to,
+  // else the first one they belong to, else the home community.
+  let orgSlug = orgFromPath(next.split("?")[0]);
+  if (!orgSlug) {
+    const { data: m } = await supabase.from("org_members").select("organizations(slug)").eq("user_id", user.id).limit(1).maybeSingle();
+    orgSlug = (m as unknown as { organizations: { slug: string } | null } | null)?.organizations?.slug ?? HOME_ORG_SLUG;
+  }
+  const { data: community } = await supabase.from("organizations").select("name").eq("slug", orgSlug).maybeSingle();
+  const communityName = (community?.name as string | undefined) ?? "FaithTech LA";
   const suggested = (profile?.display_name as string | null) || (user.user_metadata?.full_name as string | undefined) || "";
 
   return (
     <main className="wrap narrow section">
       <div className="block">
-        <p className="label">Welcome to FaithTech LA</p>
+        <p className="label">Welcome to {communityName}</p>
         <h1 className="h2">A few quick questions before you start</h1>
         <p className="soft">They help us plan events near you, understand how people find us and know who would like to help.</p>
         <Notice error={error} />

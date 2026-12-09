@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Needs NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 export type Sub = { id?: string; endpoint: string; p256dh: string; auth: string; user_agent?: string | null };
-export type PushMessage = { title: string; body?: string; url?: string; tag?: string };
+export type PushMessage = { title: string; body?: string; url?: string; tag?: string; icon?: string };
 export type PushResult = { endpoint: string; device: string; status: "sent" | "expired" | "rejected" | "error"; detail?: string };
 
 export const pushEnabled = () => Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
@@ -30,7 +30,7 @@ export function deviceName(ua?: string | null): string {
 export async function sendPush(supabase: SupabaseClient, subs: Sub[], msg: PushMessage): Promise<PushResult[]> {
   if (!pushEnabled() || subs.length === 0) return [];
   setup();
-  const payload = JSON.stringify({ title: msg.title, body: msg.body ?? "", url: msg.url ?? "/hub", tag: msg.tag });
+  const payload = JSON.stringify({ title: msg.title, body: msg.body ?? "", url: msg.url ?? "/hub", tag: msg.tag, icon: msg.icon });
   return Promise.all(
     subs.map(async (s): Promise<PushResult> => {
       const device = deviceName(s.user_agent);

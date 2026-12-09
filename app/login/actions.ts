@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 import { cleanOrgSlug } from "@/lib/slugs";
+import { afterSignIn, joinPendingOrg } from "@/lib/join";
 
 function back(message: string, kind: "error" | "info" = "error", formData?: FormData): never {
   // Keep the organization and the page to return to, so a retry still joins the right one.
@@ -43,11 +44,11 @@ export async function signIn(formData: FormData) {
   if (!supabaseConfigured()) back("Sign in isn't set up yet.", "error", formData);
   const { email, password } = readForm(formData);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) back(error.message, "error", formData);
-  const org = cleanOrgSlug(formData.get("org"));
-  if (org) await supabase.rpc("join_org", { org_slug: org });
-  redirect(nextPath(formData));
+  // The community from the link they used, or the one they signed up through (even on another device).
+  const org = await joinPendingOrg(supabase, data.user, formData.get("org"));
+  redirect(afterSignIn(nextPath(formData), org));
 }
 
 export async function signUp(formData: FormData) {
@@ -57,10 +58,13 @@ export async function signUp(formData: FormData) {
   if (password.length < 8) back("Use a password with at least 8 characters.", "error", formData);
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
+  // The community is also kept on the account, so they still join it if they open the
+  // confirmation email on a different phone or computer than the one they signed up on.
+  const org = cleanOrgSlug(formData.get("org"));
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${origin}/auth/confirm` },
+    options: { emailRedirectTo: `${origin}/auth/confirm`, ...(org ? { data: { join_org: org } } : {}) },
   });
   if (error) back(error.message, "error", formData);
   back("Check your email for a link to confirm your account.", "info", formData);
