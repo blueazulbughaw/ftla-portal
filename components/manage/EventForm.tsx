@@ -50,7 +50,7 @@ const TABS: EditorTab[] = [
   { key: "basics", label: "Basics", hint: "What the event is, its type, and whether it's published." },
   { key: "before", label: "Before you go", hint: "What people need before they arrive: things to know, registration, getting there and parking." },
   { key: "day", label: "The day", hint: "What happens at the event: the agenda, speakers, food, worship, sign-ups and perks." },
-  { key: "hackathon", label: "Hackathon", hint: "Tracks, how teams build, rules, demos, judging and mentors.", onlyWith: "hackathon" },
+  { key: "hackathon", label: "Hackathon", hint: "Tracks, how teams build, rules, demos, judging and mentors." },
   { key: "people", label: "People", hint: "Who hosts it, partner organizations and a partner spotlight." },
   { key: "after", label: "After", hint: "The survey, slides and links, giving, and what comes next." },
   { key: "hub", label: "Hub only", hint: "Things only signed-in attendees see in the hub." },
@@ -182,11 +182,6 @@ export default function EventForm({ org, types, event, team = [], members = [], 
         ) : (
           <p className="soft small">This event will be a public landing page. Turn on the Participant hub add-on to let people sign in.</p>
         )}
-        <div className="ed-hackswitch">
-          <Section k="hackathon">
-            <p className="soft small">Turns on the <b>Hackathon</b> tab above, with tracks, rules, demos, judging and mentors.</p>
-          </Section>
-        </div>
       </Group>
 
       {/* ---------- Before you go ---------- */}
@@ -282,8 +277,10 @@ export default function EventForm({ org, types, event, team = [], members = [], 
         </Section>
       </Group>
 
-      {/* ---------- Hackathon (only while the Hackathon switch is on) ---------- */}
+      {/* ---------- Hackathon: its switch, then its parts while it is on ---------- */}
       <Group tab="hackathon">
+        <Section k="hackathon" />
+        <p className="soft small hack-off-note">Switch Hackathon on to add tracks, rules, demos, judging and mentors.</p>
         <Part title="Theme and tracks" help="The theme, team size, tracks and what a strong solution looks like." filled={Boolean(h?.tracks?.length || h?.theme)} icon="laptop" tint="t-html">
           <div className="form two">
             <label>Theme<input name="d_hack_theme" defaultValue={h?.theme} /></label>
