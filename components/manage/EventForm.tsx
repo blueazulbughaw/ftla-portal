@@ -182,7 +182,8 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
             <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
           </div>
           <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
-          <RowsField name="d_on_the_day" label="Day-of checklist and notes" addLabel="Add a note" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring your laptop" }, { label: "Details", placeholder: "And a charger. Outlets are limited.", type: "long" }]} />
+          <RowsField name="d_on_the_day" label="Know before you go" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
+          <p className="soft small">Shows on the event page and at the top of the attendee hub. To add a link inside the details, write [the words](https://the-link).</p>
         </Section>
 
         <Section k="activity_forms" id="activities">
@@ -254,7 +255,7 @@ export default function EventForm({ org, types, event, team = [], detailsOutside
         <p className="soft small">
           Fill in any of these to turn the event page into a full participant hub, with quick links, parking maps, tracks,
           how teams build, rules, demos, judging, worship, slides and giving. Leave a part empty to hide it.
-          The agenda, tracks, food, on the day and survey come from the sections above.
+          The agenda, tracks, food, know before you go and survey come from the sections above.
         </p>
         {(() => {
           const P = pageText(d.page);

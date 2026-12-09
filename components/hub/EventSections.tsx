@@ -1,4 +1,5 @@
 import Icon, { type AnyIcon } from "@/components/Icon";
+import LinkText from "@/components/LinkText";
 import Notice, { SetupNotice } from "@/components/hub/Notice";
 import { saveMealPrefs } from "@/app/hub/actions";
 import { hubContext } from "@/lib/hub-server";
@@ -208,15 +209,15 @@ export default async function EventSections({ eventKey, sections, ok, error }: {
         )}
 
         {show("on-the-day") && (
-          <Card title={label("on-the-day")} sub={`Everything you need to know for ${formatLong(event.date)} will be posted here.`} icon="calendar">
+          <Card title="Know before you go" sub={`What to know for ${formatLong(event.date)}.`} icon="calendar">
             {hub.onTheDay.length === 0 ? (
-              <p className="soft">Day-of details will be posted here closer to the event.</p>
+              <p className="soft">Details will be posted here closer to the event.</p>
             ) : (
               <div className="grid3">
                 {hub.onTheDay.map((c) => (
                   <div key={c.title} className="mini">
                     <b>{c.icon && <Icon name={c.icon} size={18} />} {c.title}</b>
-                    {c.body && <p className="soft">{c.body}</p>}
+                    {c.body && <p className="soft"><LinkText text={c.body} /></p>}
                     {c.items && <ul className="bullets">{c.items.map((i) => <li key={i}>{i}</li>)}</ul>}
                   </div>
                 ))}

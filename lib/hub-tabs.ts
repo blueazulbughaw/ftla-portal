@@ -8,7 +8,7 @@ export const EXPERIENCE_TABS: { slug: string; label: string; icon: "ticket" | "p
   { slug: "hackathon", label: "Hackathon", icon: "laptop", feature: "hackathon" },
   { slug: "food", label: "Food & drinks", icon: "food", feature: "food" },
   { slug: "perks", label: "Perks", icon: "gift", feature: "perks" },
-  { slug: "on-the-day", label: "On the day", icon: "calendar", feature: "on_the_day" },
+  { slug: "on-the-day", label: "Know before you go", icon: "calendar", feature: "on_the_day" },
   { slug: "activities", label: "Activities", icon: "message", feature: "activity_forms" },
 ];
 
@@ -22,7 +22,7 @@ export const EVENT_TABS: EventTab[] = [
   { slug: "agenda", label: "Agenda", features: ["agenda", "speakers"], sections: ["speakers"] },
   { slug: "getting-here", label: "Getting Here", features: ["location", "parking"], sections: ["getting-here"] },
   { slug: "food", label: "Food & Drinks", features: ["food"], sections: ["food"] },
-  { slug: "on-the-day", label: "On the Day", features: ["on_the_day", "hackathon", "perks"], sections: ["on-the-day", "hackathon", "perks"] },
+  { slug: "on-the-day", label: "Know Before You Go", features: ["on_the_day", "hackathon", "perks"], sections: ["on-the-day", "hackathon", "perks"] },
   { slug: "participants", label: "Participants", sections: [] },
 ];
 

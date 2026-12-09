@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import Countdown from "@/components/Countdown";
+import LinkText from "@/components/LinkText";
 import { formatLong, mapsUrl } from "@/lib/events";
 import { eventStartIso } from "@/lib/time";
 import { isPastEvent, type FullEvent } from "@/lib/data";
@@ -40,6 +41,7 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
   const onTheDay = hub.onTheDay.filter((x) => x.title !== "Feedback survey" && x.title !== hub.survey?.label);
 
   const nav = [
+    ["know", "Know before you go", onTheDay.length],
     ["day", "The day", sessions.length],
     ["where", "Where", event.place || event.address],
     ["parking", "Parking", page.parkingMaps?.length],
@@ -110,6 +112,17 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
 
         {event.description && <p className="ev-lead" style={{ whiteSpace: "pre-line" }}>{event.description}</p>}
 
+        {onTheDay.length > 0 && (
+          <section className="ev-sec">
+            <Head id="know" label="Know before you go" title="Know before you go" />
+            <div className="ev-grid3">
+              {onTheDay.map((o) => (
+                <div key={o.title} className="ev-card"><b>{o.title}</b><p className="soft"><LinkText text={o.body} /></p></div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {sessions.length > 0 && (
           <section className="ev-sec">
             <Head id="day" label="The day" title="Agenda" />
@@ -135,16 +148,6 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
                 </div>
               )}
             </div>
-            {onTheDay.length > 0 && (
-              <>
-                <h3 className="ev-sub">On the day</h3>
-                <div className="ev-grid3">
-                  {onTheDay.map((o) => (
-                    <div key={o.title} className="ev-card"><b>{o.title}</b><p className="soft">{o.body}</p></div>
-                  ))}
-                </div>
-              </>
-            )}
           </section>
         )}
 

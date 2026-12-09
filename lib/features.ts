@@ -26,7 +26,7 @@ export const FEATURES: { key: FeatureKey; label: string; help: string }[] = [
   { key: "food", label: "Food & drinks", help: "Meals, plus attendees' dietary preferences." },
   { key: "hackathon", label: "Hackathon", help: "Tracks, team size, rules, judging and submissions." },
   { key: "perks", label: "Perks", help: "Credits, swag and giveaways." },
-  { key: "on_the_day", label: "On the day", help: "What to bring, Wi-Fi and day-of notes." },
+  { key: "on_the_day", label: "Know before you go", help: "Parking tips, what to wear or bring, costs, Wi-Fi and what the day looks like." },
   { key: "announcements", label: "Announcements", help: "Updates you post that show at the top of the attendee hub." },
   { key: "activity_forms", label: "Activity forms", help: "Links to sign-up forms, like a potluck dish list or gift exchange." },
   { key: "connect_cards", label: "Connect cards", help: "Attendees share a QR contact card and save the people they meet." },
@@ -42,13 +42,13 @@ const HUB_BASICS: FeatureKey[] = ["announcements", "connect_cards"];
 
 /** Starter event types every new organization gets. They can rename or delete them. */
 export const STARTER_TYPES: { name: string; features: FeatureKey[] }[] = [
-  { name: "Meetup", features: ["location", "registration", ...HUB_BASICS] },
-  { name: "Dinner", features: ["location", "parking", "registration", "food", ...HUB_BASICS] },
+  { name: "Meetup", features: ["location", "registration", "on_the_day", ...HUB_BASICS] },
+  { name: "Dinner", features: ["location", "parking", "registration", "food", "on_the_day", ...HUB_BASICS] },
   { name: "Workshop", features: ["location", "parking", "registration", "agenda", "speakers", "food", ...HUB_BASICS] },
   { name: "Hackathon", features: ["location", "parking", "registration", "agenda", "food", "hackathon", "perks", "on_the_day", ...HUB_BASICS] },
   { name: "Conference", features: ["location", "parking", "registration", "agenda", "speakers", "food", "perks", "on_the_day", ...HUB_BASICS] },
   // A light type for gatherings like a Christmas dinner: just updates, sign-up forms and meeting people.
-  { name: "Social", features: ["announcements", "activity_forms", "connect_cards"] },
+  { name: "Social", features: ["on_the_day", "announcements", "activity_forms", "connect_cards"] },
 ];
 
 export type AddonKey = "participant_hub" | "integrations" | "reporting" | "custom_branding";

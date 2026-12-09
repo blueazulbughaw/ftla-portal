@@ -1339,3 +1339,8 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 a.notif-card:hover b { text-decoration: underline; }
 .notif-list .is-unread .notif-card { border-left: 4px solid var(--yellow); }
 .notif-list .is-read .notif-card { opacity: 0.65; }
+
+/* Know before you go, on the hub Overview */
+.know-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.know-list li { display: grid; gap: 4px; }
+.know-list p { margin: 0; }
