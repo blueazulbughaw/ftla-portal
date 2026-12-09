@@ -1,5 +1,6 @@
 "use client";
 
+import MemberSearch, { type Member } from "./MemberSearch";
 import { createContext, useContext, useState } from "react";
 import type { Session, Speaker } from "@/lib/hub";
 
@@ -80,7 +81,7 @@ export function AgendaProvider({ initial, initialSpeakers, speakerKinds, childre
 }
 
 /** The Speakers section: names, titles, links and bios. */
-export function SpeakersEditor() {
+export function SpeakersEditor({ members = [] }: { members?: Member[] }) {
   const { speakers, setSpeakers, setRows } = useStore();
   const setSpeaker = (i: number, patch: Partial<Speaker>) => {
     const old = speakers[i]?.name ?? "";
@@ -96,7 +97,7 @@ export function SpeakersEditor() {
   };
   return (
     <div className="agenda-editor">
-      {speakers.length === 0 && <p className="soft small">No speakers yet. Add them here; with Agenda on, you can then put them on agenda items.</p>}
+      {speakers.length === 0 && <p className="soft small">No speakers yet. Search your members or type a name; with Agenda on, you can then put them on agenda items.</p>}
       {speakers.map((sp, i) => (
         <div key={i} className="speaker-row">
           <label>Name<input value={sp.name} maxLength={120} onChange={(e) => setSpeaker(i, { name: e.target.value })} /></label>
@@ -106,7 +107,7 @@ export function SpeakersEditor() {
           <div className="row"><span className="grow" /><button type="button" className="btn ghost small" onClick={() => removeSpeaker(i)}>Remove speaker</button></div>
         </div>
       ))}
-      <p><button type="button" className="btn ghost small" onClick={() => setSpeakers([...speakers, { name: "" }])}>+ Add speaker</button></p>
+      <MemberSearch members={members} taken={speakers.map((s) => s.name)} label="Add a speaker" onPick={(n) => setSpeakers([...speakers, { name: n }])} />
     </div>
   );
 }

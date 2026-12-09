@@ -258,7 +258,7 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             <AgendaEditor kinds={d.sessionKinds ?? DEFAULT_SESSION_KINDS} />
           </Section>
           <Section k="speakers" id="speakers">
-            <SpeakersEditor />
+            <SpeakersEditor members={members} />
           </Section>
         </AgendaProvider>
 

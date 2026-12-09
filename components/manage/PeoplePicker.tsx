@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import MemberSearch, { type Member } from "./MemberSearch";
 
-export type Member = { id: string; name: string };
+export type { Member };
 type Pick = { name: string; role: string; focus: string };
 
 const ROLES = ["Mentor", "Judge", "Mentor and judge"];
@@ -22,48 +23,18 @@ function parse(initial: string): Pick[] {
 }
 
 /**
- * Mentors and judges, picked from the community's members with a search box.
+ * Mentors and judges: search the community's members, or add anyone by name.
  * Saves as "Name | Role · Focus" lines in a hidden field, which the event page lists.
  */
 export default function PeoplePicker({ name, members, initial = "" }: { name: string; members: Member[]; initial?: string }) {
   const [picked, setPicked] = useState<Pick[]>(() => parse(initial));
-  const [q, setQ] = useState("");
   const value = picked.map((p) => `${p.name.replace(/\|/g, "/")} | ${[p.role, p.focus.replace(/\|/g, "/")].filter(Boolean).join(" · ")}`).join("\n");
-  const matches = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
-    return members.filter((m) => m.name.toLowerCase().includes(t) && !picked.some((p) => p.name === m.name)).slice(0, 8);
-  }, [q, members, picked]);
   const set = (i: number, patch: Partial<Pick>) => setPicked((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   return (
     <div className="people-picker">
       <textarea name={name} value={value} readOnly hidden />
-      <label className="pp-search">
-        <span className="rows-label">Add a mentor or judge from your members</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" autoComplete="off" />
-      </label>
-      {q.trim() && (
-        <ul className="pp-results">
-          {matches.length === 0 && <li className="soft small">No member matches &quot;{q}&quot;.</li>}
-          {matches.map((m) => (
-            <li key={m.id}>
-              <button
-                type="button"
-                className="pp-add"
-                onClick={() => {
-                  setPicked((ps) => [...ps, { name: m.name, role: "Mentor", focus: "" }]);
-                  setQ("");
-                }}
-              >
-                <span className="mini-avatar">{m.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
-                {m.name}
-                <span className="pp-plus">+ Add</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <MemberSearch members={members} taken={picked.map((p) => p.name)} label="Add a mentor or judge" onPick={(n) => setPicked((ps) => [...ps, { name: n, role: "Mentor", focus: "" }])} />
       {picked.length === 0 ? (
         <p className="soft small">No mentors or judges yet.</p>
       ) : (
