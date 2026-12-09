@@ -72,7 +72,6 @@ export default async function Header() {
           {/* On every page, signed in or not: bigger words in one tap. */}
           <TextSizeButton current={textSize} />
           {user && <ModeToggle />}
-          {siteAdmin && <Link href="/ch-admin" className="btn small ghost">Site admin</Link>}
           {user ? (
             <Link href="/hub/profile" className="topbar-hi" title="My profile">Hi, {name}</Link>
           ) : (

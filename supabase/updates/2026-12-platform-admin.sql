@@ -1,5 +1,5 @@
 -- ============================================================
--- The platform admin: one account that runs the whole Community Hub from /admin
+-- The platform admin: one account that runs the whole Community Hub from /ch-admin
 -- without being a member of any community.
 --
 --   * Site admins (accounts with the admin role) can open and manage every
@@ -43,7 +43,7 @@ exception when undefined_table then
   return false;
 end $$;
 
--- Whoever starts a community becomes its admin, except site admins, who manage it from /admin.
+-- Whoever starts a community becomes its admin, except site admins, who manage it from /ch-admin.
 create or replace function public.handle_new_org() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
