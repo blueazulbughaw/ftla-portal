@@ -4,6 +4,7 @@ import Notice from "@/components/hub/Notice";
 import { createOrg } from "@/app/manage/actions";
 import { getUser, supabaseConfigured } from "@/lib/supabase/server";
 import { BASIC_PLAN } from "@/lib/features";
+import { isSiteAdmin } from "@/lib/site-admin";
 
 export const metadata = { title: "Start an organization" };
 export const dynamic = "force-dynamic";
@@ -12,6 +13,19 @@ export default async function NewOrg({ searchParams }: { searchParams: Promise<{
   const { error } = await searchParams;
   if (!supabaseConfigured()) redirect("/login");
   if (!(await getUser())) redirect("/login?next=/manage/new");
+  // Only site admins start organizations, for a new community and its leader.
+  if (!(await isSiteAdmin())) {
+    return (
+      <div className="manage">
+        <div className="block narrow-form">
+          <p className="label">Organizations</p>
+          <h1 className="h2">For community leaders</h1>
+          <p className="soft">Starting an organization is for community leaders. If you lead a community and want its own homepage and events here, ask a FaithTech LA admin to set it up for you.</p>
+          <p><a href="/hub" className="btn">Back to my hub</a></p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="manage">
       <form action={createOrg} className="block form narrow-form">

@@ -9,7 +9,7 @@ import { saveProfile } from "../actions";
 import { hubContext, displayName } from "@/lib/hub-server";
 import { siteOrigin } from "@/lib/site";
 import { signupOptions } from "@/lib/signup";
-import WorkFields from "@/components/WorkFields";
+import SignupFields from "@/components/SignupFields";
 import ServeFields from "@/components/ServeFields";
 import FolderTabs from "@/components/FolderTabs";
 import { GENDERS } from "@/lib/gender";
@@ -17,7 +17,6 @@ import { GENDERS } from "@/lib/gender";
 export const metadata = { title: "My profile" };
 
 /** The choices, plus their current answer if an admin has since removed it from the list. */
-const withCurrent = (list: string[], current?: string | null) => (current && !list.includes(current) ? [...list, current] : list);
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
@@ -28,7 +27,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const shareUrl = profile ? `${await siteOrigin()}/c/${profile.share_token}` : "";
   const qr = shareUrl ? await QRCode.toString(shareUrl, { type: "svg", margin: 1, color: { dark: "#16160c", light: "#ffffff" } }) : "";
 
-  const p = (profile ?? {}) as { gender?: string | null; work?: string[] | null; serve?: string[] | null; contact_to_volunteer?: boolean | null };
+  const p = (profile ?? {}) as { gender?: string | null; work?: string[] | null; serve?: string[] | null; contact_to_volunteer?: boolean | null; signup_answers?: Record<string, string | string[]> | null };
 
   const toggles = [
     { key: "share_name", label: "Name", value: name, on: profile?.share_name ?? true },
@@ -50,7 +49,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         {needsSetup && <SetupNotice />}
         <Notice ok={ok} error={error} />
         {/* One form across all tabs: Save profile saves every tab. */}
-        <form action={saveProfile} className="profile-form">
+        <form action={saveProfile} className="profile-form" data-warn-unsaved>
           <FolderTabs
             storageKey="profile-tab"
             tabs={[
@@ -59,6 +58,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 label: "About me",
                 content: (
                   <>
+                    <section className="card form-card">
+                    <h3 className="card-title">Your photo</h3>
                     <div className="callout">
                       <Avatar name={name} url={photo} size={72} />
                       <div className="photo-field">
@@ -67,6 +68,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         <PhotoCropper />
                       </div>
                     </div>
+                    </section>
+                    <section className="card form-card">
+                    <h3 className="card-title">Name and contact</h3>
                     <div className="form two">
                       <label>Display name<input name="display_name" defaultValue={profile?.display_name ?? name} maxLength={80} /></label>
                       <label>
@@ -78,13 +82,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       <label>Phone<input name="phone" type="tel" placeholder="+1 (555) 000-0000" defaultValue={profile?.phone ?? ""} /></label>
                       <label>LinkedIn URL<input name="linkedin_url" placeholder="https://linkedin.com/in/you" defaultValue={profile?.linkedin_url ?? ""} /></label>
                       <label>Website URL<input name="website_url" placeholder="https://" defaultValue={profile?.website_url ?? ""} /></label>
-                      <label>
-                        Where in the LA area are you?
-                        <select name="region" defaultValue={profile?.region ?? ""}>
-                          <option value="">Choose one</option>
-                          {withCurrent(options.regions, profile?.region).map((r) => <option key={r}>{r}</option>)}
-                        </select>
-                      </label>
+                    </div>
+                    </section>
+                    <section className="card form-card">
+                    <h3 className="card-title">About you</h3>
+                    <div className="form two">
+                      <SignupFields options={options} values={profile ?? {}} only={["region"]} custom={false} required={false} />
                       <label>
                         Are you male or female?
                         <select name="gender" required defaultValue={p.gender ?? ""}>
@@ -99,26 +102,31 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       <label>Skills<input name="skills" maxLength={300} placeholder="React, UX research, fundraising" defaultValue={(profile?.skills ?? []).join(", ")} /><span className="soft small hint">Separate with commas.</span></label>
                       <label>Interests<input name="interests" maxLength={300} placeholder="AI and faith, church tech, mentoring" defaultValue={(profile?.interests ?? []).join(", ")} /><span className="soft small hint">Separate with commas.</span></label>
                     </div>
+                    </section>
                   </>
                 ),
               },
               {
                 id: "community",
-                label: "Community involvement",
+                label: "Involvement",
                 content: (
                   <>
                     <p className="soft small">How you found us, what you do and how you would like to help. Your community&apos;s team sees these answers.</p>
+                    <section className="card form-card">
+                    <h3 className="card-title">How you found us and what you do</h3>
                     <div className="form two">
-                      <label>
-                        How did you hear about FaithTech?
-                        <select name="heard_from" defaultValue={profile?.heard_from ?? ""}>
-                          <option value="">Choose one</option>
-                          {withCurrent(options.sources, profile?.heard_from).map((s) => <option key={s}>{s}</option>)}
-                        </select>
-                      </label>
-                      <WorkFields options={options.work} value={p.work ?? []} />
+                      <SignupFields options={options} values={{ heard_from: profile?.heard_from, work: p.work }} only={["heard_from", "work"]} custom={false} required={false} />
                     </div>
+                    {options.custom.length > 0 && (
+                      <div className="form">
+                        <SignupFields options={options} values={{}} answers={p.signup_answers ?? {}} only={[]} />
+                      </div>
+                    )}
+                    </section>
+                    <section className="card form-card">
+                    <h3 className="card-title">How you would like to help</h3>
                     <ServeFields serve={p.serve ?? []} contact={Boolean(p.contact_to_volunteer)} />
+                    </section>
                   </>
                 ),
               },
@@ -127,7 +135,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 label: "Profile settings",
                 content: (
                   <div className="profile-settings">
-                    <div className="stack">
+                    <div className="card form-card">
                       <div>
                         <h3 className="h3">What your card shows</h3>
                         <p className="soft small">Turn on only the details you want on your share card. Your headline, skills and interests always show.</p>

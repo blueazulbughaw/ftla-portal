@@ -4,7 +4,7 @@ import { saveWelcome } from "@/app/hub/actions";
 import { createClient, getUser, supabaseConfigured } from "@/lib/supabase/server";
 import { signupOptions } from "@/lib/signup";
 import ServeFields from "@/components/ServeFields";
-import WorkFields from "@/components/WorkFields";
+import SignupFields from "@/components/SignupFields";
 import { GENDERS } from "@/lib/gender";
 
 export const metadata = { title: "Welcome", robots: { index: false } };
@@ -28,6 +28,9 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
     ? (await supabase.from("profiles").select("display_name,region,heard_from").eq("id", user.id).maybeSingle()).data
     : loaded;
   if (profile?.region && profile?.heard_from && (!askGender || profile?.gender)) redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/hub");
+  // Answers to questions the organization added (none before its database update is run).
+  const { data: extra } = await supabase.from("profiles").select("signup_answers").eq("id", user.id).maybeSingle();
+  const answers = (extra?.signup_answers ?? {}) as Record<string, string | string[]>;
   const suggested = (profile?.display_name as string | null) || (user.user_metadata?.full_name as string | undefined) || "";
 
   return (
@@ -40,20 +43,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         <form action={saveWelcome} className="form">
           <input type="hidden" name="next" value={next} />
           <label>Your name<input name="display_name" defaultValue={suggested} maxLength={80} /></label>
-          <label>
-            Where in the LA area are you? <span className="soft small">(required)</span>
-            <select name="region" required defaultValue={profile?.region ?? ""}>
-              <option value="" disabled>Choose one</option>
-              {options.regions.map((r) => <option key={r}>{r}</option>)}
-            </select>
-          </label>
-          <label>
-            How did you hear about FaithTech? <span className="soft small">(required)</span>
-            <select name="heard_from" required defaultValue={profile?.heard_from ?? ""}>
-              <option value="" disabled>Choose one</option>
-              {options.sources.map((s) => <option key={s}>{s}</option>)}
-            </select>
-          </label>
+          <SignupFields options={options} values={profile ?? {}} only={["region", "heard_from"]} custom={false} />
           {askGender && (
           <label>
             Are you male or female? <span className="soft small">(required)</span>
@@ -63,7 +53,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             </select>
           </label>
           )}
-          <WorkFields options={options.work} value={profile?.work ?? []} />
+          <SignupFields options={options} values={profile ?? {}} answers={answers} only={["work"]} />
           <ServeFields serve={profile?.serve ?? []} contact={profile?.contact_to_volunteer ?? false} />
           <p><button className="btn">Continue</button></p>
         </form>

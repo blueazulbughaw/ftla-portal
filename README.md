@@ -107,6 +107,20 @@ Luma gives out API keys only on calendars with **Luma Plus**. If you have it:
 1. In Luma, open the calendar → **Settings → Developer** and create an API key.
 2. Add `LUMA_API_KEY` in Vercel's Environment Variables, then redeploy.
 
+### 6. Install as an app, and push notifications
+
+The site installs as an app (Install, or Share → Add to Home Screen on iPhone). Signed-in people see an Install banner.
+Notifications: each person turns them on per device under **My Settings → Notifications**. When an admin posts an
+announcement with **Show now**, it goes to that event's registered attendees and team as a phone or computer banner.
+
+1. Run `supabase/updates/2026-12-push-notifications.sql` in the Supabase SQL Editor.
+2. In Vercel → **Settings → Environment Variables**, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`
+   (copy them from your `.env.local`; make new ones with `npx web-push generate-vapid-keys`). Then redeploy.
+3. Keep the same keys: changing them makes every device turn notifications on again.
+
+Files: `public/sw.js` (shows notifications), `app/manifest.ts`, `public/icons/`, `components/InstallBanner.tsx`,
+`components/NotificationsPanel.tsx`, `app/hub/push-actions.ts`, `lib/push.ts`.
+
 ## Running it on your own computer (optional)
 
 ```bash

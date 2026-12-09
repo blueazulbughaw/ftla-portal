@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isPlatformOwner } from "@/lib/site-admin";
 import Notice from "@/components/hub/Notice";
 import { setAddons } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
@@ -6,6 +8,8 @@ import { ADDONS, BASIC_PLAN } from "@/lib/features";
 export default async function Addons({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const [{ org: slug }, { ok, error }] = await Promise.all([params, searchParams]);
   const { org, siteAdmin, hasAddon } = await manageContext(slug);
+  // Only the Community Hub owner sets this up; everyone else goes back to the community's settings.
+  if (!(await isPlatformOwner())) redirect(`/${org.slug}/admin/settings`);
   return (
     <form action={setAddons} className="block">
       <input type="hidden" name="org_slug" value={org.slug} />

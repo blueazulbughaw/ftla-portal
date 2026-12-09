@@ -1,10 +1,14 @@
+import InstallBanner from "@/components/InstallBanner";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, getUser, supabaseConfigured } from "@/lib/supabase/server";
 import { orgFromPath } from "@/lib/slugs";
+import { HOME_ORG_SLUG } from "@/lib/data";
 import LoginLink from "./LoginLink";
 import { ModeToggle } from "./ModeSwitch";
+import TextSizeButton from "./TextSizeButton";
+import { TEXT_COOKIE, userTextSize } from "@/lib/themes";
 
 /** Pages someone can open before answering the welcome questions. */
 const BEFORE_WELCOME = ["/welcome", "/login", "/auth", "/api"];
@@ -12,9 +16,11 @@ const BEFORE_WELCOME = ["/welcome", "/login", "/auth", "/api"];
 export default async function Header() {
   const path = (await headers()).get("x-pathname") ?? "/";
   const user = await getUser();
+  const textSize = userTextSize((await cookies()).get(TEXT_COOKIE)?.value);
   let name = "";
   // The community shown at the top left: the organization whose page this is,
-  // else the one the signed-in person belongs to, else the Community Hub name.
+  // else the one the signed-in person belongs to, else the home community (signed in or in the hub),
+  // else the Community Hub name.
   let orgSlug = orgFromPath(path.split("?")[0]);
   let community: { slug: string; name: string; logo?: string } | null = null;
 
@@ -38,6 +44,9 @@ export default async function Header() {
       name = String(full).trim().split(/\s+/)[0] || "there";
       orgSlug ??= (m as unknown as { organizations: { slug: string } | null } | null)?.organizations?.slug ?? null;
     }
+    // In the hub (and anywhere for a signed-in person), show a community rather than "Community Hub":
+    // their own, else the home community. Tapping it opens that community's landing page.
+    if (!orgSlug && (user || path.startsWith("/hub"))) orgSlug = HOME_ORG_SLUG;
     const { data: o } = orgSlug ? await supabase.from("organizations").select("slug,name,theme").eq("slug", orgSlug).maybeSingle() : { data: null };
     if (o) community = { slug: o.slug as string, name: o.name as string, logo: (o.theme as { logo?: string } | null)?.logo };
   }
@@ -57,6 +66,8 @@ export default async function Header() {
           </Link>
         )}
         <nav className="nav">
+          {/* On every page, signed in or not: bigger words in one tap. */}
+          <TextSizeButton current={textSize} />
           {user && <ModeToggle />}
           {user ? (
             <Link href="/hub/profile" className="topbar-hi" title="My profile">Hi, {name}</Link>
@@ -65,6 +76,8 @@ export default async function Header() {
           )}
         </nav>
       </div>
+      {/* Signed in: offer to install the app, and register the notification worker. */}
+      {user && <InstallBanner />}
     </header>
   );
 }

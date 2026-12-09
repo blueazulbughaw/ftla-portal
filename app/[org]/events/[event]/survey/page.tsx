@@ -37,7 +37,7 @@ export default async function SurveyPage({ params, searchParams }: { params: Pro
           <p className="label">After-event survey</p>
           <h1 className="h2">{event.title}</h1>
           <p className="soft">{formatLong(event.date)} · Thank you for coming. Your answers help us plan the next one.</p>
-          {ok && <p className="notice">Thank you! Your answers are saved. You can change them here any time.</p>}
+          {ok && <p className="notice" role="status">Thank you! Your answers are saved. You can change them here any time.</p>}
           <Notice error={error} />
 
           {!open ? (
