@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { hubContext } from "@/lib/hub-server";
-import { EXPERIENCE_TABS } from "@/lib/hub-tabs";
 
+// Older link: the event's details now live on its page in My Events.
 export default async function ExperienceIndex() {
-  const { features } = await hubContext("/hub/experience");
-  const first = EXPERIENCE_TABS.find((t) => !t.feature || features.includes(t.feature));
-  redirect(first ? `/hub/experience/${first.slug}` : "/hub");
+  const { eventKey } = await hubContext("/hub/experience");
+  redirect(`/hub/events/${eventKey}`);
 }

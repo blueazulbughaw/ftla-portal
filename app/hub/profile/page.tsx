@@ -2,6 +2,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import Icon from "@/components/Icon";
 import Hero from "@/components/hub/Hero";
+import PhotoCropper from "@/components/hub/PhotoCropper";
 import Avatar from "@/components/hub/Avatar";
 import Notice, { SetupNotice } from "@/components/hub/Notice";
 import { saveProfile } from "../actions";
@@ -49,11 +50,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
             <div className="callout">
               <Avatar name={name} url={photo} size={72} />
-              <label className="photo-field">
+              <div className="photo-field">
                 <b>Profile photo</b>
-                <span className="soft small">Choose a new photo, up to 5 MB. Only shared when your photo switch is on.</span>
-                <input type="file" name="photo" accept="image/*" />
-              </label>
+                <span className="soft small">Choose a new photo, up to 5 MB, then crop it. Only shared when your photo switch is on.</span>
+                <PhotoCropper />
+              </div>
             </div>
 
             <div className="form two">
@@ -80,10 +81,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </div>
 
             <hr />
-            <h3 className="h3">Meal preference</h3>
-            <p className="soft small">Dietary needs saved for event meals. Private to your account and the organizers.</p>
-            <p className="small">{profile?.meal_prefs?.length ? profile.meal_prefs.join(", ") : <span className="soft">No meal preferences added yet.</span>}</p>
-            <Link className="cta" href="/hub/experience/food">Edit in Food &amp; drinks <Icon name="arrow" size={14} /></Link>
+            <h3 className="h3">Meal preferences</h3>
+            <p className="soft small">You pick meal preferences for each event on its Food &amp; Drinks tab. Private to your account and the organizers.</p>
+            <Link className="cta" href="/hub/events">Go to My Events <Icon name="arrow" size={14} /></Link>
 
             <hr />
             <h3 className="h3">Sharing controls</h3>

@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient, getUser, isAdminEmail, supabaseConfigured } from "./supabase/server";
 import { HUB_EVENT_COOKIE } from "./hub";
-import { allEvents, eventHref, upcoming, type FullEvent } from "./data";
+import { HOME_ORG_SLUG, allEvents, eventHref, upcoming, type FullEvent } from "./data";
 
 export type Profile = {
   id: string;
@@ -32,7 +32,7 @@ export type Profile = {
  * Everything a hub page needs: who is signed in, their profile, and which event the hub is showing.
  * Sends people to the sign-in page if they aren't signed in.
  */
-export async function hubContext(nextPath = "/hub") {
+export async function hubContext(nextPath = "/hub", eventKey?: string) {
   if (!supabaseConfigured()) redirect("/login");
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
@@ -40,9 +40,12 @@ export async function hubContext(nextPath = "/hub") {
   const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   const chosenKey = (await cookies()).get(HUB_EVENT_COOKIE)?.value;
   const hubEvents = await hubEventList();
-  const full = hubEvents.find((e) => e.key === chosenKey) ?? upcoming(hubEvents)[0] ?? hubEvents[0];
-  // No event has the attendee hub switched on yet.
-  if (!full) redirect("/?error=" + encodeURIComponent("No event has the attendee hub turned on yet."));
+  // An event page (/hub/events/[key]) names its event. Other pages use the last one picked.
+  const picked = eventKey ? hubEvents.find((e) => e.key === eventKey) : undefined;
+  if (eventKey && !picked) notFound();
+  const full = picked ?? hubEvents.find((e) => e.key === chosenKey) ?? upcoming(hubEvents)[0] ?? hubEvents[0];
+  // No event has the attendee hub switched on yet: My Events explains that.
+  if (!full) redirect("/hub/events");
   const roles: string[] = (profile as Profile | null)?.roles ?? ["attendee"];
   const isAdmin = roles.includes("admin") || isAdminEmail(user.email);
   // Site organizers, or the team of the organization running this event.
@@ -82,4 +85,36 @@ export async function hubEventList(): Promise<FullEvent[]> {
   const up = upcoming(list);
   const rest = list.filter((e) => !up.includes(e)).sort((a, b) => b.event.date.localeCompare(a.event.date));
   return [...up, ...rest];
+}
+
+/**
+ * What the hub menu needs, without picking an event: who is signed in, which organization's
+ * homepage to link to, and where their Admin Panel is (if they are on a team).
+ */
+export async function hubBasics(nextPath = "/hub") {
+  if (!supabaseConfigured()) redirect("/login");
+  const user = await getUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  const supabase = await createClient();
+  const [{ data: profile, error }, { data: memberships }, hubEvents] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("org_members").select("role, organizations(slug,name)").eq("user_id", user.id),
+    hubEventList(),
+  ]);
+  const mine = ((memberships ?? []) as unknown as { role: string; organizations: { slug: string; name: string } | null }[]).filter((m) => m.organizations);
+  const teamOrgs = mine.filter((m) => m.role !== "member").map((m) => m.organizations!);
+  const roles: string[] = (profile as Profile | null)?.roles ?? ["attendee"];
+  const siteAdmin = roles.includes("admin") || isAdminEmail(user.email);
+  // The organization they joined, else the one running the hub's events, else FaithTech LA.
+  const home = mine[0]?.organizations ?? (hubEvents[0] ? { slug: hubEvents[0].org.slug, name: hubEvents[0].org.name } : { slug: HOME_ORG_SLUG, name: "FaithTech LA" });
+  const adminHref = teamOrgs.length === 1 ? `/${teamOrgs[0].slug}/admin` : teamOrgs.length > 1 ? "/manage" : siteAdmin ? "/hub/admin" : null;
+  return {
+    user,
+    supabase,
+    profile: profile as Profile | null,
+    needsSetup: Boolean(error) || !profile,
+    hubEvents,
+    home,
+    adminHref,
+  };
 }

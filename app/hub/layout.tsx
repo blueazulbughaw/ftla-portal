@@ -1,22 +1,17 @@
 import Sidebar from "@/components/hub/Sidebar";
 import OrgTheme from "@/components/OrgTheme";
-import { hubContext } from "@/lib/hub-server";
+import { hubBasics } from "@/lib/hub-server";
 
 export const dynamic = "force-dynamic";
 
-// The attendee hub: a sidebar on the left, the page on the right.
+// The member hub: a sidebar on the left, the page on the right.
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
-  const { eventKey, hubEvents, isStaff, features, full } = await hubContext();
+  const { hubEvents, home, adminHref } = await hubBasics();
+  const themed = hubEvents.find((e) => e.org.slug === home.slug) ?? hubEvents[0];
   return (
     <div className="hub">
-      {full && <OrgTheme theme={full.org.theme} addons={full.org.addons} />}
-      <Sidebar
-        events={hubEvents.map((e) => ({ key: e.key, title: e.event.title }))}
-        current={eventKey}
-        features={features}
-        showAdmin={isStaff}
-        adminBase={full?.fromDb && full.org.id ? `/${full.org.slug}/admin/events/${full.key}` : undefined}
-      />
+      {themed && <OrgTheme theme={themed.org.theme} addons={themed.org.addons} />}
+      <Sidebar home={home} adminHref={adminHref} />
       <div className="hub-main">{children}</div>
     </div>
   );

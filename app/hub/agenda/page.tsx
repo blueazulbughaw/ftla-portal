@@ -1,8 +1,9 @@
-import Sessions from "@/components/hub/Sessions";
+import { redirect } from "next/navigation";
+import { hubContext } from "@/lib/hub-server";
+import { eventLink } from "@/lib/hub-tabs";
 
-export const metadata = { title: "Agenda" };
-
-export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
-  const { kind } = await searchParams;
-  return <Sessions mine={false} kind={kind} />;
+// Older link: the agenda now lives on the event's page in My Events.
+export default async function OldAgenda() {
+  const { eventKey } = await hubContext("/hub/agenda");
+  redirect(eventLink(eventKey, "/hub/agenda"));
 }

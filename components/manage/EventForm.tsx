@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
-import { FEATURES, type FeatureKey } from "@/lib/features";
+import { DEFAULT_FEATURES, FEATURES, type FeatureKey } from "@/lib/features";
 import type { EventDetails, EventRow, Org } from "@/lib/data";
 import { DEFAULT_SESSION_KINDS, SPEAKER_KINDS } from "@/lib/hub";
 import AgendaEditor from "./AgendaEditor";
+import TypeDefaults from "./TypeDefaults";
 import {
   FORMATS,
   listToText,
@@ -16,17 +17,18 @@ import {
 
 type Type = { id: string; name: string; features: FeatureKey[] };
 
-// The add/edit event form. Each feature's boxes only show when the chosen event type
-// has that feature. A small <style> block does this, so it works without JavaScript.
+// The add/edit event form. The Sections switches pick what this event has (Food & drinks,
+// Agenda, Speakers...). A section's settings only show while its switch is on. A small
+// <style> block does this, so it works without JavaScript.
 
 export default function EventForm({ org, types, event }: { org: Org; types: Type[]; event?: EventRow }) {
   const d: EventDetails = event?.details ?? {};
   const h = d.hackathon;
-  const showRules = [
-    ...types.flatMap((t) => t.features.map((f) => `.event-form:has(select[name=type_id] option[value="${t.id}"]:checked) .f-${f}`)),
-    `.event-form:has(select[name=type_id] option[value=""]:checked) .f-location`,
-    `.event-form:has(select[name=type_id] option[value=""]:checked) .f-registration`,
-  ];
+  const showRules = FEATURES.map((f) => `.event-form:has(input[name=features][value="${f.key}"]:checked) .f-${f.key}`);
+  // Switched on: what this event saved, else what its type usually has.
+  const typeOf = (id?: string | null) => types.find((t) => t.id === id);
+  const startType = typeOf(event?.type_id ?? types[0]?.id);
+  const onNow: FeatureKey[] = event?.features ?? startType?.features ?? DEFAULT_FEATURES;
   const label = (k: FeatureKey) => FEATURES.find((f) => f.key === k)!.label;
   const Hint = ({ f }: { f: string }) => <span className="soft small hint">One per line: <code>{f}</code></span>;
 
@@ -46,7 +48,7 @@ export default function EventForm({ org, types, event }: { org: Org; types: Type
             {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             <option value="">No type (just the basics)</option>
           </select>
-          <span className="soft small hint">The type decides which sections below appear. <Link href={`/${org.slug}/admin/types`}>Edit event types</Link></span>
+          <span className="soft small hint">Picking a type switches on its usual sections. You can change any of them under Sections.</span>
         </label>
         <div className="form two">
           <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
@@ -67,6 +69,24 @@ export default function EventForm({ org, types, event }: { org: Org; types: Type
         ) : (
           <p className="soft small">This event will be a public landing page. Turn on the Participant hub add-on to let people sign in and add it to their upcoming events.</p>
         )}
+      </fieldset>
+
+      <fieldset className="block" id="sections">
+        <legend className="h3">Sections</legend>
+        <p className="soft small">Switch on what this event needs. Each section&apos;s settings appear below while it is on, and its tab shows in the attendee hub.</p>
+        <input type="hidden" name="features_field" value="1" />
+        <div className="section-toggles">
+          {FEATURES.map((f) => (
+            <label key={f.key} className="section-toggle">
+              <span className="switch">
+                <input type="checkbox" role="switch" name="features" value={f.key} defaultChecked={onNow.includes(f.key)} />
+                <span aria-hidden="true" />
+              </span>
+              <span><b>{f.label}</b><br /><span className="soft small">{f.help}</span></span>
+            </label>
+          ))}
+        </div>
+        <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
       </fieldset>
 
       <fieldset className="block feat f-location" id="getting-here">

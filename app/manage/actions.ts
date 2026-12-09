@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
-import { STARTER_TYPES, ALL_FEATURES, type FeatureKey } from "@/lib/features";
+import { STARTER_TYPES, ALL_FEATURES, DEFAULT_FEATURES, type FeatureKey } from "@/lib/features";
 import { HOME_ORG_SLUG, type EventDetails } from "@/lib/data";
 import { copyBuiltins } from "@/lib/builtins";
 import { readSections } from "@/lib/home";
@@ -175,8 +175,8 @@ export async function saveType(formData: FormData) {
   const id = str(formData, "type_id", 60);
   const name = str(formData, "name", 60);
   if (!name) back(`/${slug}/admin/types`, "Give the event type a name.", "error");
-  const features = formData.getAll("features").map(String).filter((f) => ALL_FEATURES.includes(f as FeatureKey));
-  const row = { name, features };
+  // Sections are picked on each event now. A new type starts with the basics.
+  const row = id ? { name } : { name, features: DEFAULT_FEATURES };
   const { error } = id
     ? await supabase.from("event_types").update(row).eq("id", id)
     : await supabase.from("event_types").insert({ ...row, org_id: str(formData, "org_id", 60) });
@@ -327,6 +327,10 @@ export async function saveEvent(formData: FormData) {
     ...(formData.has("chapter_id") ? { chapter_id: opt(formData, "chapter_id", 60) } : {}),
     ...(formData.has("series_id") ? { series_id: opt(formData, "series_id", 60) } : {}),
     published: formData.get("published") === "on",
+    // The sections switched on for this event (Food & drinks, Agenda, Speakers...).
+    ...(formData.has("features_field")
+      ? { features: formData.getAll("features").map(String).filter((f) => ALL_FEATURES.includes(f as FeatureKey)) }
+      : {}),
     ...(formData.has("hub_field") ? { hub_enabled: formData.get("hub_enabled") === "on" } : {}),
     details,
   };

@@ -44,10 +44,17 @@ export async function toggleSession(eventSlug: string, sessionId: string, save: 
 export async function saveMealPrefs(formData: FormData) {
   const { user, supabase } = await signedIn();
   const prefs = formData.getAll("meal").map(String).filter((m) => MEAL_OPTIONS.includes(m));
-  const { error } = await supabase.from("profiles").update({ meal_prefs: prefs }).eq("id", user.id);
-  if (error) back("/hub/experience/food", "Couldn't save. Has the database been set up?", "error");
+  // Saved for this one event. The profile keeps the latest choice as a starting point for the next event.
+  const eventKey = String(formData.get("event_key") || "").slice(0, 80);
+  const { error } = eventKey
+    ? await supabase.from("event_meal_prefs").upsert({ user_id: user.id, event_key: eventKey, prefs, updated_at: new Date().toISOString() })
+    : await supabase.from("profiles").update({ meal_prefs: prefs }).eq("id", user.id);
+  if (!error && eventKey) await supabase.from("profiles").update({ meal_prefs: prefs }).eq("id", user.id);
+  const to = String(formData.get("back") || "");
+  const page = /^\/hub\/[a-z0-9/_-]*$/i.test(to) ? to : "/hub/events";
+  if (error) back(page, "Couldn't save. Has the database been set up?", "error");
   revalidatePath("/hub", "layout");
-  back("/hub/experience/food", "Meal preferences saved.");
+  back(page, "Meal preferences saved.");
 }
 
 const clean = (v: FormDataEntryValue | null, max = 200) => String(v ?? "").trim().slice(0, max) || null;

@@ -1,7 +1,7 @@
 import Notice from "@/components/hub/Notice";
 import { deleteType, saveType } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
-import { FEATURES, type FeatureKey } from "@/lib/features";
+import type { FeatureKey } from "@/lib/features";
 import type { Org } from "@/lib/data";
 
 type Type = { id: string; name: string; features: FeatureKey[] };
@@ -13,13 +13,6 @@ function TypeForm({ org, t }: { org: Org; t?: Type }) {
       <input type="hidden" name="org_id" value={org.id} />
       {t && <input type="hidden" name="type_id" value={t.id} />}
       <label>{t ? "Name" : "New event type"}<input name="name" required maxLength={60} defaultValue={t?.name} placeholder="Prayer night" /></label>
-      <div className="chips">
-        {FEATURES.map((f) => (
-          <label key={f.key} className="chip check" title={f.help}>
-            <input type="checkbox" name="features" value={f.key} defaultChecked={t?.features.includes(f.key)} /> {f.label}
-          </label>
-        ))}
-      </div>
       <div className="row">
         <button className="btn small">{t ? "Save" : "Add event type"}</button>
       </div>
@@ -35,7 +28,7 @@ export default async function Types({ params, searchParams }: { params: Promise<
   return (
     <div className="block">
       <h2 className="h3">Event types</h2>
-      <p className="soft small">Like post types in WordPress. Each type picks the sections its events get. Hover a section to see what it adds.</p>
+      <p className="soft small">Labels for your events, like Meetup or Social. Each event switches its own sections (Food &amp; drinks, Agenda, Speakers...) on or off in its settings.</p>
       <Notice ok={ok} error={error} />
       <div className="grid">
         {types.map((t) => (
