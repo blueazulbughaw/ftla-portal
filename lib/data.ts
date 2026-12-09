@@ -156,9 +156,9 @@ function builtIn(e: PortalEvent): FullEvent {
 export function fromRow(r: EventRow): FullEvent {
   const org = r.organizations!;
   // Location (date, time, place) is always on; the rest are switched per event.
+  const d = r.details ?? {};
   const features = [...new Set(["location", ...((r.features ?? r.event_types?.features ?? DEFAULT_FEATURES) as FeatureKey[])])] as FeatureKey[];
   const typeName = r.event_types?.name ?? "Event";
-  const d = r.details ?? {};
   const has = (f: FeatureKey) => features.includes(f);
   // A survey built in the admin is answered on the event's own survey page; otherwise an outside link.
   const survey = d.surveyQuestions?.length

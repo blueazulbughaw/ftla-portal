@@ -4,7 +4,7 @@ import Countdown from "@/components/Countdown";
 import LinkText from "@/components/LinkText";
 import { formatLong, mapsUrl } from "@/lib/events";
 import { eventStartIso } from "@/lib/time";
-import { isPastEvent, showsPublicly, type FullEvent } from "@/lib/data";
+import { isPastEvent, showsPublicly, todayLA, type FullEvent } from "@/lib/data";
 import type { EventPage } from "@/lib/event-page";
 import { LiveAgenda, LiveStatus } from "./LiveAgenda";
 import ParkingTabs from "./ParkingTabs";
@@ -29,12 +29,23 @@ function Head({ id, label, title, lead }: { id?: string; label: string; title: s
  * a participant hub with quick links, the day, where to go, parking, tracks, how teams build,
  * rules, demos, judging, worship, slides and giving. Each part only shows when it has content.
  */
-export default function EventRich({ full, page, admin }: { full: FullEvent; page: EventPage; admin: boolean }) {
+export default function EventRich({ full, page: pageIn, admin }: { full: FullEvent; page: EventPage; admin: boolean }) {
   const { event, hub, features } = full;
   const has = (f: string) => features.includes(f as never);
+  // The hackathon parts only show while Hackathon is on. Worship, slides, giving and the rest show for any event.
+  const page: EventPage = has("hackathon")
+    ? pageIn
+    : { ...pageIn, quickLinks: undefined, trackIntro: undefined, goodLooksLike: undefined, process: undefined, rules: undefined, rulesNote: undefined, submit: undefined, demo: undefined, judging: undefined, people: undefined };
   // A section shows here only when it's on for the event and ticked for the public page.
   const pub = (f: string) => showsPublicly(full, f as never);
   const past = isPastEvent(full);
+  const tips = has("location")
+    ? ([
+        ["Public transit", hub.gettingHere.transit],
+        ["Carpool", hub.gettingHere.carpool],
+        ["Rideshare drop-off", hub.gettingHere.rideshare],
+      ] as const).filter(([, body]) => body)
+    : [];
   const regSteps = pub("registration") ? hub.registration.steps ?? [] : [];
   const parking = pub("parking") ? hub.gettingHere.parking ?? [] : [];
   const meals = pub("food") ? hub.food.meals : [];
@@ -61,6 +72,7 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
     ["rules", "Rules", page.rules?.length],
     ["demos", "Demos", page.demo || page.submit],
     ["judging", "Judging", page.judging],
+    ["people", "Mentors", page.people],
     ["worship", "Worship", page.worship],
     ["slides", "Slides", page.slides?.length],
     ["give", "Give", page.give],
@@ -89,12 +101,17 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
           <p className="ev-venue">
             <Icon name="pin" size={16} /> {event.address ? <a href="#where">{event.place}</a> : event.place}
             {event.time && <span> · {event.time}</span>}
+            {event.price && <span> · {event.price}</span>}
           </p>
           <LiveStatus date={event.date} sessions={sessions} />
           {!past && <Countdown to={eventStartIso(event.date, event.time)} />}
           <div className="hero-facts">
+            {past && <span className="pill soon dark">This event has ended</span>}
+            {full.surveyHref && event.date <= todayLA() && !page.demo && (
+              <a className="btn dark" href={full.surveyHref} {...ext(full.surveyHref)}>Take the after-event survey →</a>
+            )}
             {event.registerUrl && !past && <a className="btn dark" href={event.registerUrl} target="_blank" rel="noopener">{event.registerLabel ?? "Register"} →</a>}
-            {full.hubEnabled && !past && <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Add to my upcoming events</Link>}
+            {full.hubEnabled && !past && <Link className="btn ghost" href={`/hub/open?event=${encodeURIComponent(full.key)}`} prefetch={false}>Visit my Community Portal</Link>}
           </div>
         </div>
       </section>
@@ -151,7 +168,16 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
                 {hub.food.included && <p>{hub.food.included}</p>}
                 {page.parkingIntro && <p>{page.parkingIntro} {page.parkingMaps?.length ? <a href="#parking">Parking maps ↓</a> : null}</p>}
                 {event.address && <p><a className="btn small" href={mapsUrl(event.address)} target="_blank" rel="noopener">Open in Google Maps <Icon name="external" size={14} /></a></p>}
+                {tips.map(([title, body]) => <p key={title}><b>{title}:</b> <span className="soft" style={{ whiteSpace: "pre-line" }}>{body}</span></p>)}
               </div>
+              {event.address && full.showMap !== false && (
+                <iframe
+                  className="map ev-map"
+                  title={`Map of ${event.place || event.address}`}
+                  loading="lazy"
+                  src={`https://www.google.com/maps?q=${encodeURIComponent([event.place, event.address].filter(Boolean).join(", "))}&output=embed`}
+                />
+              )}
               {(page.bring ?? []).length > 0 && (
                 <div className="ev-card">
                   <h3>What to bring</h3>
@@ -162,10 +188,10 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
           </section>
         )}
 
-        {regSteps.length > 0 && (
+        {pub("registration") && (
           <section className="ev-sec">
             <Head id="registration" label="Registration" title="Registration and check-in" lead={hub.registration.body} />
-            <ul className="ev-checks">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>
+            {regSteps.length > 0 && <ul className="ev-checks">{regSteps.map((s) => <li key={s}>{s}</li>)}</ul>}
           </section>
         )}
 
@@ -391,9 +417,14 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
               </>
             )}
             {page.judging.prize && <p className="ev-note">{page.judging.prize}</p>}
-            {page.people && (
+          </section>
+        )}
+
+        {page.people && (
+          <section className="ev-sec">
+            <Head id="people" label="Mentors and judges" title={page.people.title || "Mentors and judges"} />
+            {(
               <>
-                <h3 className="ev-sub">{page.people.title || "Mentors and judges"}</h3>
                 {(page.people.points ?? []).length > 0 && <ul className="ev-checks">{page.people.points!.map((x) => <li key={x}>{x}</li>)}</ul>}
                 <ul className="ev-people">
                   {page.people.list.map((p) => (
@@ -441,6 +472,15 @@ export default function EventRich({ full, page, admin }: { full: FullEvent; page
               </ul>
             )}
             {page.give.url && <a className="btn dark" href={page.give.url} target="_blank" rel="noopener">Give →</a>}
+          </section>
+        )}
+
+        {!page.give && full.org.is_nonprofit && full.org.donation_links.length > 0 && (
+          <section className="ev-give" id="give">
+            <h2>Support {full.org.name}</h2>
+            <div className="row">
+              {full.org.donation_links.map((d) => <a key={d.url} className="btn dark" href={d.url} target="_blank" rel="noopener">{d.label} →</a>)}
+            </div>
           </section>
         )}
 

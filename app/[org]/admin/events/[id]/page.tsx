@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import EventForm from "@/components/manage/EventForm";
 import Notice from "@/components/hub/Notice";
 import { copyEvent, deleteEvent } from "@/app/manage/actions";
-import { manageContext, orgTeam } from "@/lib/manage";
+import { manageContext, orgMembers, orgTeam } from "@/lib/manage";
 import type { EventRow } from "@/lib/data";
 import type { FeatureKey } from "@/lib/features";
 
@@ -14,15 +14,11 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
     supabase.from("event_types").select("id,name,features").eq("org_id", org.id).order("name"),
     orgTeam(supabase, org.id),
   ]);
+  const members = await orgMembers(supabase, org.id);
   if (!event) notFound();
   return (
     <>
       <Notice ok={ok} error={error} />
-      <nav className="chips settings-jump" aria-label="Jump to a section">
-        {[["basics", "Details"], ["about", "About"], ["sections", "Sections"], ["agenda-block", "Agenda"], ["hosts", "Hosts"], ["links", "Slides and links"], ["page", "Hackathon details"], ["survey", "Survey"]].map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="chip">{label}</a>
-        ))}
-      </nav>
       <details className="block copy-event">
         <summary><strong>Use as a template</strong> <span className="soft small">Copy this event, with all its sections, to a new date.</span></summary>
         <form action={copyEvent} className="form">
@@ -36,7 +32,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
           <p><button className="btn small">Make a copy</button></p>
         </form>
       </details>
-      <EventForm detailsOutside org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} />
+      <EventForm detailsOutside org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} members={members} />
       {!event.deleted_at && (
         <details className="block danger" id="delete">
           <summary><strong>Delete this event</strong> <span className="soft small">Takes it off your public page and the hub. You can restore it later.</span></summary>

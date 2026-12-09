@@ -1358,6 +1358,85 @@ a.notif-card:hover b { text-decoration: underline; }
 .card.attend { display: grid; gap: 10px; }
 .card.attend form.row { justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-/* Hackathon details only show while the Hackathon section is switched on. */
-.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .hack-only { display: none; }
-body:has(.event-form):not(:has(.event-form input[name="features"][value="hackathon"]:checked)) a[href="#page"] { display: none; }
+
+/* Know before you go: always open at the top of Sections. */
+.event-form .sec-body.always { display: grid; }
+.event-form .know-head { margin: 0 0 8px; }
+
+/* Event sections as cards, like the Homepage sections editor. */
+.event-form .ev-sec-card { margin-top: 10px; }
+.event-form .ev-sec-card:not(.is-open) > .he-body { display: none; }
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) { background: var(--surface); }
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) > .he-body,
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) .he-edit { display: none; }
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) .he-ico,
+.event-form .ev-sec-card:not(.is-always):not(:has(> .he-head input[name="features"]:checked)) .he-name { opacity: 0.55; }
+.event-form .ev-sec-card .he-name .small { white-space: normal; }
+.event-form .ev-sec-card .switch input { padding: 0; border: 0; }
+.event-form .public-tick { padding: 8px 10px; border-radius: 10px; background: var(--surface); }
+
+/* Autosave status in the event editor's bottom bar */
+.autosave { align-self: center; font-size: 14px; color: var(--fg-soft); }
+.autosave.saved::before { content: "✓ "; color: #15803d; }
+.autosave.error { color: #b42318; }
+.event-form .hack-details { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.event-form .hack-details > .label { margin: 0; }
+
+/* Hackathon details parts as folded cards with a Filled in / Empty tag. */
+.event-form .page-part { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.event-form .page-part > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.event-form .page-part > summary::-webkit-details-marker { display: none; }
+.event-form .page-part > summary::after { content: "Edit"; font-size: 13px; font-weight: 600; color: var(--fg-soft); }
+.event-form .page-part[open] > summary::after { content: "Close"; }
+.event-form .page-part > summary .pill { margin-left: auto; }
+.event-form .page-part[open] { border-color: var(--btn); }
+.event-form .page-part[open] > :not(summary) { margin: 0 14px 14px; }
+.ev-map { width: 100%; min-height: 260px; border: 0; border-radius: var(--radius); }
+/* Mentors and judges picker */
+.people-picker { display: grid; gap: 8px; }
+.pp-search { display: grid; gap: 4px; font-weight: 400; }
+.pp-results, .pp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pp-add { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; text-align: left; }
+.pp-add:hover { border-color: var(--btn); }
+.pp-plus { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--fg-soft); }
+.pp-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.4fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
+.pp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .pp-list li { grid-template-columns: auto minmax(0, 1fr) auto; } .pp-list li input { grid-column: 1 / -1; } }
+
+/* Event editor tabs: one group at a time; every field stays in the form. */
+.ed-tabs-wrap { position: sticky; top: 61px; z-index: 6; background: var(--bg); padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
+.ed-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.ed-tabs::-webkit-scrollbar { display: none; }
+.ed-tab { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.ed-tab:hover { border-color: var(--btn); }
+.ed-tab.on { background: var(--deep-bg); color: var(--deep-fg); border-color: var(--deep-bg); }
+.ed-hint { margin: 6px 2px 0; }
+.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-tab[data-only-with="hackathon"] { display: none; }
+.event-form .ed-group { display: grid; gap: 12px; }
+.event-form[data-active="basics"] [data-tab]:not([data-tab="basics"]),
+.event-form[data-active="before"] [data-tab]:not([data-tab="before"]),
+.event-form[data-active="day"] [data-tab]:not([data-tab="day"]),
+.event-form[data-active="hackathon"] [data-tab]:not([data-tab="hackathon"]),
+.event-form[data-active="people"] [data-tab]:not([data-tab="people"]),
+.event-form[data-active="after"] [data-tab]:not([data-tab="after"]),
+.event-form[data-active="hub"] [data-tab]:not([data-tab="hub"]) { display: none; }
+.event-form .ed-group > .ev-sec-card, .event-form .ed-group > .page-part { margin-top: 0; }
+/* Folded parts (worship, slides, giving...) look like the section cards. */
+.event-form details.page-part.he-card > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.event-form details.page-part.he-card > summary::after { margin-left: 4px; }
+.event-form details.page-part .pp-sum { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.event-form details.page-part > summary .pill { margin-left: 0; }
+.event-form .part-body { display: grid; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--line); margin: 0 !important; }
+.event-form .sub-part { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+.event-form .sub-part > summary { cursor: pointer; }
+.event-form .ed-hackswitch { margin-top: 4px; }
+/* Hosts as tappable chips */
+.chip-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip-pick { display: inline-flex !important; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; font-weight: 400; }
+.chip-pick:has(input:checked) { border-color: var(--btn); background: var(--yellow-soft); }
+.chip-pick input { margin: 0; }
+.member-search { display: grid; gap: 6px; }
+.pp-free { border-style: dashed; }
+/* Hackathon tab: parts show only while its switch is on. */
+.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-group[data-tab="hackathon"] > .page-part { display: none; }
+.event-form:has(input[name="features"][value="hackathon"]:checked) .hack-off-note { display: none; }
