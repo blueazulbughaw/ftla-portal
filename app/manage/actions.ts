@@ -139,6 +139,11 @@ export async function updateOrg(formData: FormData) {
     .eq("id", id);
   if (error) back(`/${slug}/admin/settings`, `Couldn't save: ${error.message}`, "error");
   await saveLeaderDomain(supabase, id, formData);
+  // Saved on its own: before the 2026-12-hub-guide-videos.sql update the column doesn't exist yet.
+  if (formData.has("guide_videos_field")) {
+    const { error: videoError } = await supabase.from("organizations").update({ show_guide_videos: formData.get("show_guide_videos") === "on" }).eq("id", id);
+    if (videoError) back(`/${slug}/admin/settings`, "Saved. To hide or show video guides, run the 2026-12-hub-guide-videos.sql update first.", "error");
+  }
   revalidatePath(`/${slug}`);
   back(`/${slug}/admin/settings`, "Saved.");
 }

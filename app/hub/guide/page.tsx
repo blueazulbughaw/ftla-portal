@@ -10,19 +10,24 @@ export const metadata = { title: "Hub Guide" };
 
 export default async function GuidePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
-  const faqs = tab === "faqs";
+
   // The guide works for everyone, with or without an event hub.
   const { supabase, home } = await hubBasics("/hub/guide");
-  const { data: org } = await supabase.from("organizations").select("name,contact_email").eq("slug", home.slug).maybeSingle();
+  const { data: org } = await supabase.from("organizations").select("*").eq("slug", home.slug).maybeSingle();
+  // Video guides show only when the community switches them on in Community Settings.
+  const videos = Boolean((org as { show_guide_videos?: boolean } | null)?.show_guide_videos);
+  const faqs = !videos || tab === "faqs";
   const faqList = memberFaqs(org?.name ?? home.name, org?.contact_email as string | null | undefined);
   return (
     <>
-      <Hero kicker={org?.name ?? home.name} title="Hub Guide." intro="Quick videos, helpful answers and tips to get the most from the hub." />
+      <Hero kicker={org?.name ?? home.name} title="Hub Guide." intro={videos ? "Quick videos, helpful answers and tips to get the most from the hub." : "Helpful answers and tips to get the most from the hub."} />
       <div className="hub-body">
-        <nav className="folder-tabs community-tabs" aria-label="Hub guide">
-          <Link href="/hub/guide" className={!faqs ? "on" : ""}><Icon name="play" size={18} /> Video guides</Link>
-          <Link href="/hub/guide?tab=faqs" className={faqs ? "on" : ""}><Icon name="help" size={18} /> FAQs</Link>
-        </nav>
+        {videos && (
+          <nav className="folder-tabs community-tabs" aria-label="Hub guide">
+            <Link href="/hub/guide" className={!faqs ? "on" : ""}><Icon name="play" size={18} /> Video guides</Link>
+            <Link href="/hub/guide?tab=faqs" className={faqs ? "on" : ""}><Icon name="help" size={18} /> FAQs</Link>
+          </nav>
+        )}
         {!faqs ? (
           <div className="card">
             <div className="card-head">
