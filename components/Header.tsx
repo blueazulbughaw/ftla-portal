@@ -34,9 +34,9 @@ export default async function Header() {
         supabase.from("profiles").select("display_name,region,heard_from,gender,roles").eq("id", user.id).maybeSingle(),
         orgSlug ? Promise.resolve({ data: null }) : supabase.from("org_members").select("organizations(slug)").eq("user_id", user.id).limit(1).maybeSingle(),
       ]);
-      // First sign in (or a required question added since): answer the welcome questions before anything else.
+      // First sign in: answer the two welcome questions (name and region) before anything else.
       // Skipped when the query fails, for example before the database update has been run.
-      if (!error && profile && (!profile.region || !profile.heard_from || !profile.gender)) {
+      if (!error && profile && !profile.region) {
         if (!BEFORE_WELCOME.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`))) {
           redirect(`/welcome?next=${encodeURIComponent(path)}`);
         }

@@ -13,7 +13,8 @@ import { orgFromPath } from "@/lib/slugs";
 export const metadata = { title: "Welcome", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-// Asked once, the first time someone signs in. They can't use the site until both are answered.
+// Asked once, the first time someone signs in. Only their name and region are required;
+// the rest is optional here and can be answered any time later in My Profile.
 export default async function Welcome({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next = "/hub", error } = await searchParams;
   if (!supabaseConfigured()) redirect("/");
@@ -30,10 +31,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   const profile: P | null = loadError
     ? (await supabase.from("profiles").select("display_name,region,heard_from").eq("id", user.id).maybeSingle()).data
     : loaded;
-  if (profile?.region && profile?.heard_from && (!askGender || profile?.gender)) redirect(safePath(next));
-  // Answers to questions the organization added (none before its database update is run).
-  const { data: extra } = await supabase.from("profiles").select("signup_answers").eq("id", user.id).maybeSingle();
-  const answers = (extra?.signup_answers ?? {}) as Record<string, string | string[]>;
+  if (profile?.region) redirect(safePath(next));
   // Welcome them to the community they are joining: the one whose page they're headed to,
   // else the first one they belong to, else the home community.
   let orgSlug = orgFromPath(next.split("?")[0]);
@@ -49,24 +47,33 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
     <main className="wrap narrow section">
       <div className="block">
         <p className="label">Welcome to {communityName}</p>
-        <h1 className="h2">A few quick questions before you start</h1>
-        <p className="soft">They help us plan events near you, understand how people find us and know who would like to help.</p>
+        <h1 className="h2">Two quick questions before you start</h1>
+        <p className="soft">They help us plan events near you. Everything else is optional, and you can change it any time in My Profile.</p>
         <Notice error={error} />
         <form action={saveWelcome} className="form">
           <input type="hidden" name="next" value={next} />
-          <label>Your name<input name="display_name" defaultValue={suggested} maxLength={80} /></label>
-          <SignupFields options={options} values={profile ?? {}} only={["region", "heard_from"]} custom={false} />
-          {askGender && (
           <label>
-            Are you male or female? <span className="soft small">(required)</span>
-            <select name="gender" required defaultValue={profile?.gender ?? ""}>
-              <option value="" disabled>Choose one</option>
-              {GENDERS.map((g) => <option key={g}>{g}</option>)}
-            </select>
+            <span>Your name <span className="soft small">(required)</span></span>
+            <input name="display_name" defaultValue={suggested} maxLength={80} autoComplete="name" required />
           </label>
-          )}
-          <SignupFields options={options} values={profile ?? {}} answers={answers} only={["work"]} />
-          <ServeFields serve={profile?.serve ?? []} contact={profile?.contact_to_volunteer ?? false} />
+          <SignupFields options={options} values={profile ?? {}} only={["region"]} custom={false} />
+          <details className="welcome-more">
+            <summary>Tell us a bit more (optional)</summary>
+            <div className="form">
+              <SignupFields options={options} values={profile ?? {}} only={["heard_from"]} custom={false} required={false} />
+              {askGender && (
+                <label>
+                  Are you male or female? <span className="soft small">(optional)</span>
+                  <select name="gender" defaultValue={profile?.gender ?? ""}>
+                    <option value="">Prefer not to say</option>
+                    {GENDERS.map((g) => <option key={g}>{g}</option>)}
+                  </select>
+                </label>
+              )}
+              <SignupFields options={options} values={profile ?? {}} only={["work"]} custom={false} />
+              <ServeFields serve={profile?.serve ?? []} contact={profile?.contact_to_volunteer ?? false} />
+            </div>
+          </details>
           <p><button className="btn">Continue</button></p>
         </form>
       </div>

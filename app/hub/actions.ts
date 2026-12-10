@@ -139,7 +139,8 @@ export async function saveProfile(formData: FormData) {
   const gender = readGender(formData.get("gender"));
   // Community involvement tab: what they do and how they would like to help.
   const involvement = { work: readWork(formData), serve: readServe(formData.getAll("serve")), contact_to_volunteer: formData.get("contact_to_volunteer") === "on" };
-  let { error } = await supabase.from("profiles").update({ ...update, ...involvement, ...(gender ? { gender } : {}) }).eq("id", user.id);
+  // "Prefer not to say" clears an earlier answer.
+  let { error } = await supabase.from("profiles").update({ ...update, ...involvement, ...(formData.has("gender") ? { gender } : {}) }).eq("id", user.id);
   // Before the member-reporting and gender database updates are run, save the rest.
   if (error && /work|serve|contact_to_volunteer|gender/.test(error.message)) ({ error } = await supabase.from("profiles").update(update).eq("id", user.id));
   if (error) back("/hub/profile", "Couldn't save. Has the database been set up?", "error");
@@ -176,28 +177,36 @@ export async function dismissAnnouncement(formData: FormData) {
 }
 
 
-/** The first-sign-in questions: LA region and how they heard about FaithTech. Both are required. */
+/**
+ * The first-sign-in questions. Only name and region are required; how they heard about us,
+ * gender, work and volunteering are optional here and can be filled in later in My Profile.
+ */
 export async function saveWelcome(formData: FormData) {
   const { user, supabase } = await signedIn();
   const region = clean(formData.get("region"), 80);
-  const heardFrom = clean(formData.get("heard_from"), 80);
+  const name = clean(formData.get("display_name"), 80);
   const next = String(formData.get("next") ?? "");
   const picked = safePath(next);
   const safe = picked.startsWith("/welcome") ? "/hub" : picked;
   const self = `/welcome?next=${encodeURIComponent(safe)}`;
+  if (!region || !name) back(self, "Please add your name and region.", "error");
+  const update: Record<string, unknown> = { region, display_name: name };
+  // Optional answers: only saved when given, so a blank never wipes an earlier answer.
+  const heardFrom = clean(formData.get("heard_from"), 80);
+  if (heardFrom) update.heard_from = heardFrom;
   const gender = readGender(formData.get("gender"));
-  // Gender is asked only once its database update has been run.
-  if (!region || !heardFrom || (formData.has("gender") && !gender)) back(self, "Please answer the required questions.", "error");
-  const update: Record<string, unknown> = { region, heard_from: heardFrom };
-  const name = clean(formData.get("display_name"), 80);
-  if (name) update.display_name = name;
-  const serve = { serve: readServe(formData.getAll("serve")), contact_to_volunteer: formData.get("contact_to_volunteer") === "on", work: readWork(formData), ...(gender ? { gender } : {}) };
-  let { error } = await supabase.from("profiles").update({ ...update, ...serve }).eq("id", user.id);
+  const work = readWork(formData);
+  const serve = readServe(formData.getAll("serve"));
+  const more = {
+    ...(gender ? { gender } : {}),
+    ...(work.length ? { work } : {}),
+    ...(serve.length ? { serve } : {}),
+    ...(formData.get("contact_to_volunteer") === "on" ? { contact_to_volunteer: true } : {}),
+  };
+  let { error } = await supabase.from("profiles").update({ ...update, ...more }).eq("id", user.id);
   // Before the member-reporting database update is run, save the rest.
   if (error && /serve|contact_to_volunteer|work|gender/.test(error.message)) ({ error } = await supabase.from("profiles").update(update).eq("id", user.id));
   if (error) back(self, "Couldn't save. Has the database update been run?", "error");
-  const { missing } = await saveCustomAnswers(supabase, user.id, formData);
-  if (missing) back(self, "Please answer the required questions.", "error");
   revalidatePath("/", "layout");
   redirect(safe);
 }
