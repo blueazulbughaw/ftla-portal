@@ -29,8 +29,10 @@ const ITEM_COLS: Partial<Record<SectionType, { title: string; body?: string; url
 type Row = Section & { open?: boolean };
 
 /** The items of a Cards, Links or Team section: one row per item, with boxes instead of "a | b | c" lines. */
-function Items({ type, items, onChange }: { type: SectionType; items: SectionItem[]; onChange: (v: SectionItem[]) => void }) {
+function Items({ type, items: given, onChange }: { type: SectionType; items: SectionItem[]; onChange: (v: SectionItem[]) => void }) {
   const c = ITEM_COLS[type]!;
+  // Donate always shows a link box to fill in, even before any link is saved.
+  const items = given.length || type !== "donate" ? given : [{ title: "Donate" }];
   const set = (i: number, p: Partial<SectionItem>) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
   return (
     <div className="he-items">
@@ -134,7 +136,7 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
               {s.open && (
                 <div className="he-body form">
                   <div className="form two">
-                    <label>Small label<input value={s.label ?? ""} maxLength={120} onChange={(e) => update(i, { label: e.target.value })} placeholder="What's coming up" /></label>
+                    {s.type !== "donate" && <label>Small label<input value={s.label ?? ""} maxLength={120} onChange={(e) => update(i, { label: e.target.value })} placeholder="What's coming up" /></label>}
                     <label>Heading<input value={s.title ?? ""} maxLength={200} onChange={(e) => update(i, { title: e.target.value })} /></label>
                   </div>
                   {s.type !== "html" && (

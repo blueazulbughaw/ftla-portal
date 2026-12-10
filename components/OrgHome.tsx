@@ -158,7 +158,7 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
             return (
               <section key={s.id} className="wrap section">
                 <div className="block">
-                  <Head s={s} />
+                  <Head s={{ ...s, label: undefined }} />
                   <div className="row">
                     {links.map((d) => (
                       <a key={d.url} className="btn" href={d.url} target="_blank" rel="noopener">{d.label} →</a>

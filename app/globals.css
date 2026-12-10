@@ -1464,3 +1464,10 @@ a.notif-card:hover b { text-decoration: underline; }
 .folder-tabs > a, .folder-tabs > button { display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer; }
 .folder-tabs > a:not(.on), .folder-tabs > button:not(.on) { align-self: end; padding: 8px 12px; font-size: 14px; }
 @media (max-width: 560px) { .folder-tabs > a:not(.on), .folder-tabs > button:not(.on) { padding: 7px 10px; font-size: 13px; } }
+
+/* Phones: a fieldset never grows wider than the screen (browsers default it to its content's width). */
+.form fieldset, fieldset.ed-sub, fieldset.status-field { min-inline-size: 0; }
+.event-admin > *, .event-form > *, .event-title-name > * { min-width: 0; }
+/* Phones zoom into text boxes under 16px, so planning tables use 16px there. */
+@media (max-width: 760px) { .plan-table input, .plan-table select, .plan-table textarea { font-size: 16px; } }
+.card-head > .member-counts { display: flex; }
