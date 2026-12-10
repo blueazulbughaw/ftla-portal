@@ -2,6 +2,8 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import Countdown from "@/components/Countdown";
 import LinkText from "@/components/LinkText";
+import VideoEmbed from "@/components/VideoEmbed";
+import { cleanHtml } from "@/lib/home";
 import { formatLong, mapsUrl } from "@/lib/events";
 import { eventStartIso } from "@/lib/time";
 import { isPastEvent, showsPublicly, todayLA, type FullEvent } from "@/lib/data";
@@ -35,7 +37,7 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
   // The hackathon parts only show while Hackathon is on. Worship, slides, giving and the rest show for any event.
   const page: EventPage = has("hackathon")
     ? pageIn
-    : { ...pageIn, quickLinks: undefined, trackIntro: undefined, goodLooksLike: undefined, process: undefined, rules: undefined, rulesNote: undefined, submit: undefined, demo: undefined, judging: undefined, people: undefined };
+    : { ...pageIn, quickLinks: undefined, trackIntro: undefined, goodLooksLike: undefined, process: undefined, rules: undefined, rulesNote: undefined, submit: undefined, demo: undefined, judging: undefined, people: undefined, hackMedia: undefined };
   // A section shows here only when it's on for the event and ticked for the public page.
   const pub = (f: string) => showsPublicly(full, f as never);
   const past = isPastEvent(full);
@@ -68,6 +70,7 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
     ["where", "Where", event.place || event.address],
     ["parking", "Parking", page.parkingMaps?.length],
     ["tracks", "Tracks", tracks.length],
+    ["media", page.hackMedia?.title || "Video", page.hackMedia],
     ["build", page.process?.title ?? "How we build", page.process],
     ["rules", "Rules", page.rules?.length],
     ["demos", "Demos", page.demo || page.submit],
@@ -304,6 +307,14 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
                 </div>
               </>
             )}
+          </section>
+        )}
+
+        {page.hackMedia && (
+          <section className="ev-sec">
+            <Head id="media" label="Hackathon" title={page.hackMedia.title || "Watch"} />
+            {page.hackMedia.video && <VideoEmbed url={page.hackMedia.video} title={page.hackMedia.title || "Hackathon video"} />}
+            {page.hackMedia.html && <div className="custom-html" dangerouslySetInnerHTML={{ __html: cleanHtml(page.hackMedia.html) }} />}
           </section>
         )}
 

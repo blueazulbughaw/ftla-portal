@@ -7,7 +7,7 @@ import sanitizeHtml from "sanitize-html";
 import { LEADERS, LINKS } from "./events";
 import type { Org } from "./data";
 
-export type SectionType = "hero" | "events" | "text" | "cards" | "links" | "people" | "donate" | "html";
+export type SectionType = "hero" | "events" | "text" | "cards" | "links" | "people" | "donate" | "html" | "video";
 
 export type SectionItem = { title: string; body?: string; url?: string };
 
@@ -22,6 +22,8 @@ export type Section = {
   items?: SectionItem[];
   /** Custom HTML. Cleaned before it is saved and again before it is shown. */
   html?: string;
+  /** Video section: a YouTube, Vimeo or Loom link. */
+  video?: string;
   /** Events section: also list past events. Hero: show the next event. */
   extra?: boolean;
 };
@@ -34,6 +36,7 @@ export const SECTION_TYPES: { type: SectionType; name: string; help: string }[] 
   { type: "links", name: "Links", help: "Buttons to your Slack, newsletter, forms or socials." },
   { type: "people", name: "Team", help: "Your leads and their titles, filled in from Members automatically." },
   { type: "donate", name: "Donate", help: "Buttons to where people can give, like your giving page." },
+  { type: "video", name: "Video", help: "A YouTube, Vimeo or Loom video that plays on the page." },
   { type: "html", name: "Custom HTML", help: "Paste your own HTML, like an embed or a styled block." },
 ];
 
@@ -148,6 +151,7 @@ export function readSections(json: string): Section[] {
         body: s(r.body, 5000) || undefined,
         items: items?.length ? items : undefined,
         html: type === "html" ? cleanHtml(s(r.html, 50000)) : undefined,
+        video: type === "video" ? link(s(r.video, 500)) || undefined : undefined,
         extra: r.extra === true || undefined,
       },
     ];

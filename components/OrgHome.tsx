@@ -3,6 +3,7 @@ import EventCard from "@/components/EventCard";
 import { formatLong } from "@/lib/events";
 import { eventHref, past as pastOf, upcoming as upcomingOf, type FullEvent, type Org } from "@/lib/data";
 import { cleanHtml, type Section } from "@/lib/home";
+import VideoEmbed from "@/components/VideoEmbed";
 
 const Head = ({ s }: { s: Section }) => (
   <>
@@ -168,6 +169,14 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
               </section>
             );
           }
+          case "video":
+            if (!s.video) return null;
+            return (
+              <section key={s.id} className="wrap section">
+                <Head s={s} />
+                <VideoEmbed url={s.video} title={s.title || "Video"} />
+              </section>
+            );
           case "html":
             return (
               <section key={s.id} className="wrap section">

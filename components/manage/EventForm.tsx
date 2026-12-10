@@ -392,6 +392,16 @@ export default function EventForm({ org, types, event, team = [], members = [], 
           <L k="people_points" label="What mentors do" add="Add a point" ph="Help teams get unstuck" />
         </Part>
 
+        <Part title="Video and custom HTML" help="A video (YouTube, Vimeo or Loom) and your own HTML, like an embed or a styled block." filled={Boolean(P.hack_video || P.hack_html)} icon="play" tint="t-html">
+          <I k="hack_media_title" label="Heading" ph="Watch the kickoff" />
+          <I k="hack_video" label="Video link" ph="https://www.youtube.com/watch?v=..." />
+          <label>
+            Custom HTML
+            <textarea name="p_hack_html" rows={8} className="mono" defaultValue={P.hack_html} placeholder="<div>...</div>" />
+            <span className="soft small hint">Scripts are removed for safety. Embeds work from YouTube, Vimeo, Google (Maps, Forms, Calendar), Luma, Spotify, Loom, Typeform and Tally.</span>
+          </label>
+        </Part>
+
         <Part title="Quick links" help="Big tiles under the banner, like Parking or Submit." filled={Boolean(P.quick_links)} icon="external" tint="t-links">
           <R k="quick_links" label="Quick links" add="Add a quick link" hint="A link can be a section of this page, like #parking or #day." cols={[{ label: "Title", placeholder: "Parking" }, { label: "Short note", placeholder: "Where to park and walk in" }, { label: "Link or #section", placeholder: "#parking", span: 3 }]} />
         </Part>

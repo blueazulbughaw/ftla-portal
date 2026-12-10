@@ -16,6 +16,7 @@ const LOOK: Record<SectionType, { icon: AnyIcon; tint: string }> = {
   people: { icon: "users", tint: "t-people" },
   donate: { icon: "gift", tint: "t-donate" },
   html: { icon: "laptop", tint: "t-html" },
+  video: { icon: "play", tint: "t-events" },
 };
 
 /** What each item column is called, for sections that have a list of items. */
@@ -149,6 +150,13 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
                     </p>
                   ) : (
                     ITEM_COLS[s.type] && <Items type={s.type} items={s.items ?? []} onChange={(items) => update(i, { items })} />
+                  )}
+                  {s.type === "video" && (
+                    <label>
+                      Video link
+                      <input type="url" value={s.video ?? ""} maxLength={500} placeholder="https://www.youtube.com/watch?v=..." onChange={(e) => update(i, { video: e.target.value || undefined })} />
+                      <span className="soft small hint">Paste a YouTube, Vimeo or Loom link. It plays right on your homepage.</span>
+                    </label>
                   )}
                   {s.type === "html" && (
                     <label>

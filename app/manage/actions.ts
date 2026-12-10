@@ -15,7 +15,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { STARTER_TYPES, ALL_FEATURES, DEFAULT_FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
 import { HOME_ORG_SLUG, type EventDetails } from "@/lib/data";
 import { copyBuiltins } from "@/lib/builtins";
-import { readSections } from "@/lib/home";
+import { cleanHtml, readSections } from "@/lib/home";
 import { lumaGuests } from "@/lib/luma";
 import { COLOR_MODES, FONTS, PRESETS, hex, type Theme } from "@/lib/themes";
 import { laLocalToIso } from "@/lib/time";
@@ -377,7 +377,12 @@ async function writeEvent(formData: FormData): Promise<EventWrite> {
     const partners = parsePartners(text("partners"));
     details.partners = partners.length ? partners : undefined;
   }
-  if (formData.has("p_quick_links")) details.page = readPage((k) => String(formData.get(`p_${k}`) ?? ""));
+  if (formData.has("p_quick_links")) {
+    details.page = readPage((k) => String(formData.get(`p_${k}`) ?? ""));
+    // Custom HTML loses scripts and anything unsafe before it is stored.
+    const media = details.page?.hackMedia;
+    if (media?.html) details.page = { ...details.page, hackMedia: { ...media, html: cleanHtml(media.html) || undefined } };
+  }
   if (has("on_the_day")) details.onTheDay = parsePairs(text("on_the_day")).map((p) => ({ title: p.name, body: p.body }));
 
   const row = {
