@@ -5,6 +5,7 @@
 // ============================================================
 
 import type { PortalEvent } from "./events";
+import { memberFaqs } from "./faqs";
 
 /** Session types like talk, workshop or community. Each event can name its own. */
 export type SessionKind = string;
@@ -93,15 +94,8 @@ export const DEFAULT_GUIDES: HubInfo["guides"] = [
   { title: "Find your ticket", body: "Get ready for registration and check-in.", icon: "ticket" },
 ];
 
-export const DEFAULT_FAQS: HubInfo["faqs"] = [
-  { q: "Who can see my profile?", a: "Only the fields you switch on under Sharing controls appear when someone scans your QR code. Your sign-in email is never shown." },
-  { q: "Who can see my meal preferences?", a: "Only you and the event organizers. They use them to plan food." },
-  { q: "Where is my schedule saved?", a: "In your account, so it shows up on any device you sign in on." },
-  { q: "Who can see my prayer request?", a: "Everyone in your community can read it. Your name shows only if you chose \"Yes, show my name\". When someone prays, everyone can see their name, but the words of their prayer are only for you." },
-  { q: "Who can read the prayer I write for someone?", a: "Only the person you prayed for. Others only see that you prayed. Tap Sent My Prayers again to take it back." },
-  { q: "Is my checklist saved?", a: "Checklist ticks are saved on this device only." },
-  { q: "Who do I ask for help?", a: "Email los-angeles@faithtech.com, or find a host wearing a FaithTech badge on the day." },
-];
+/** The member questions without a community name (the Hub Guide uses the community-specific list in lib/faqs.ts). */
+export const DEFAULT_FAQS: HubInfo["faqs"] = memberFaqs("your community");
 
 export const HUBS: Record<string, HubInfo> = {
   "devfest-la-2026": {

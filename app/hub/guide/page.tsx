@@ -1,17 +1,24 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import Hero from "@/components/hub/Hero";
-import { hubContext } from "@/lib/hub-server";
+import { hubBasics } from "@/lib/hub-server";
+import { DEFAULT_GUIDES } from "@/lib/hub";
+import { ADMIN_FAQS, memberFaqs, type Faq } from "@/lib/faqs";
 
 export const metadata = { title: "Hub Guide" };
 
 export default async function GuidePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
   const faqs = tab === "faqs";
-  const { hub } = await hubContext("/hub/guide");
+  // The guide works for everyone, with or without an event hub.
+  const { supabase, home, adminHref } = await hubBasics("/hub/guide");
+  const { data: org } = await supabase.from("organizations").select("name,contact_email").eq("slug", home.slug).maybeSingle();
+  const faqList = memberFaqs(org?.name ?? home.name, org?.contact_email as string | null | undefined);
+  // Community admins and leads (anyone with the Admin hub) also get the admin questions.
+  const isTeam = Boolean(adminHref);
   return (
     <>
-      <Hero kicker="FaithTech LA" title="Hub Guide." intro="Quick videos, helpful answers and tips to get the most from the hub." />
+      <Hero kicker={org?.name ?? home.name} title="Hub Guide." intro="Quick videos, helpful answers and tips to get the most from the hub." />
       <div className="hub-body">
         <nav className="folder-tabs community-tabs" aria-label="Hub guide">
           <Link href="/hub/guide" className={!faqs ? "on" : ""}><Icon name="play" size={18} /> Video guides</Link>
@@ -27,7 +34,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
               <span className="card-ico"><Icon name="book" /></span>
             </div>
             <div className="grid3">
-              {hub.guides.map((g) => (
+              {DEFAULT_GUIDES.map((g) => (
                 <div key={g.title} className="guide">
                   <div className="thumb">
                     <Icon name={g.icon} size={44} />
@@ -45,19 +52,30 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
             </div>
           </div>
         ) : (
-          <div className="card">
-            <h2 className="h3">Frequently asked questions</h2>
-            <div className="faqs">
-              {hub.faqs.map((f) => (
-                <details key={f.q}>
-                  <summary>{f.q}</summary>
-                  <p className="soft">{f.a}</p>
-                </details>
-              ))}
-            </div>
+          <div className="stack">
+            <FaqList title="Frequently asked questions" faqs={faqList} />
+            {isTeam && <FaqList title="Admin FAQs" intro="For community admins and leads, about the Admin hub." faqs={ADMIN_FAQS} />}
           </div>
         )}
       </div>
     </>
+  );
+}
+
+/** One card of questions; each opens to show its answer. */
+function FaqList({ title, intro, faqs }: { title: string; intro?: string; faqs: Faq[] }) {
+  return (
+    <div className="card">
+      <h2 className="h3">{title}</h2>
+      {intro && <p className="soft small">{intro}</p>}
+      <div className="faqs">
+        {faqs.map((f) => (
+          <details key={f.q}>
+            <summary>{f.q}</summary>
+            <p className="soft">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
   );
 }
