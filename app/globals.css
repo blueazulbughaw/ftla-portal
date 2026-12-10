@@ -1227,7 +1227,6 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 .role-key li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 @media (max-width: 760px) { .role-key { grid-template-columns: minmax(0, 1fr); } }
 .member-search { margin-top: 8px; }
-.team-add { margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
 /* Every tab row in the app uses these folder tabs (icons sit beside the words). */
 .folder-tabs a { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
 .cancelled-page { justify-items: start; }

@@ -1,6 +1,6 @@
 import Notice from "@/components/hub/Notice";
 import AutoSubmitCheckbox from "@/components/manage/AutoSubmitCheckbox";
-import { addTeamMember, removeTeammate, setMemberRoles } from "@/app/manage/actions";
+import { removeTeammate, setMemberRoles } from "@/app/manage/actions";
 import Link from "next/link";
 import { manageContext } from "@/lib/manage";
 import QRCode from "qrcode";
@@ -135,17 +135,6 @@ export default async function Members({ params, searchParams }: { params: Promis
             </tbody>
           </table>
         </div>
-        {isOrgAdmin && (
-          <form action={addTeamMember} className="form team-add">
-            {hidden}
-            <label>Add someone to the team by email<input name="email" type="email" required placeholder="They need to have signed in once" /></label>
-            <div className="row">
-              <label className="inline"><input type="checkbox" name="is_admin" /> Community Admin</label>
-              <label className="inline"><input type="checkbox" name="is_organizer" defaultChecked /> Lead</label>
-            </div>
-            <p><button className="btn small">Add to team</button></p>
-          </form>
-        )}
       </div>
     </div>
   );

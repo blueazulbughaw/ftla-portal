@@ -1084,25 +1084,6 @@ export async function setMemberRoles(formData: FormData) {
   back(`/${slug}/admin/community`, "Roles updated.");
 }
 
-/** Add someone to the team by email, ticking Admin, Organizer or both. */
-export async function addTeamMember(formData: FormData) {
-  const { supabase } = await signedIn();
-  const slug = str(formData, "org_slug", 60);
-  if (formData.get("is_organizer") === "on") {
-    const problem = await leadDomainProblem(supabase, str(formData, "org_id", 60), str(formData, "email", 200));
-    if (problem) back(`/${slug}/admin/community`, problem, "error");
-  }
-  const { data, error } = await supabase.rpc("add_team_member", {
-    o: str(formData, "org_id", 60),
-    member_email: str(formData, "email", 200),
-    make_admin: formData.get("is_admin") === "on",
-    make_organizer: formData.get("is_organizer") === "on",
-  });
-  if (error) back(`/${slug}/admin/community`, error.message, "error");
-  if (data === "not_found") back(`/${slug}/admin/community`, "No account with that email yet. Ask them to sign in to the portal once, then try again.", "error");
-  back(`/${slug}/admin/community`, "Teammate added.");
-}
-
 // ---------- Site admins: delete a user ----------
 
 /** Deletes a user's account for good. The database checks that you are a site admin. */
