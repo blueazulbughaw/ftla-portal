@@ -2,7 +2,8 @@ import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
 import SectionCard from "./SectionCard";
 import AutoSave from "./AutoSave";
-import EditorTabs, { type EditorTab } from "./EditorTabs";
+import EditorTabs from "./EditorTabs";
+import { EDITOR_TABS } from "@/lib/editor-tabs";
 import PeoplePicker, { type Member } from "./PeoplePicker";
 import Icon, { type AnyIcon } from "@/components/Icon";
 import { DEFAULT_FEATURES, DEFAULT_PUBLIC, FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
@@ -44,17 +45,6 @@ const SECTION_LOOK: Record<FeatureKey, { icon: AnyIcon; tint: string }> = {
   activity_forms: { icon: "message", tint: "t-cards" },
   connect_cards: { icon: "card", tint: "t-text" },
 };
-
-/** The editor's tabs, in the order things appear on the public event page. */
-const TABS: EditorTab[] = [
-  { key: "basics", label: "Basics", hint: "What the event is, its type, and whether it's published." },
-  { key: "before", label: "Before you go", hint: "What people need before they arrive: things to know, registration, getting there and parking." },
-  { key: "day", label: "The day", hint: "What happens at the event: the agenda, speakers, food, worship, sign-ups and perks." },
-  { key: "hackathon", label: "Hackathon", hint: "Tracks, how teams build, rules, demos, judging and mentors." },
-  { key: "people", label: "People", hint: "Who hosts it, partner organizations and a partner spotlight." },
-  { key: "after", label: "After", hint: "The survey, slides and links, giving, and what comes next." },
-  { key: "hub", label: "Hub only", hint: "Things only signed-in attendees see in the hub." },
-];
 
 type Type = { id: string; name: string; features: FeatureKey[] };
 /** Someone on the organization's team (admin or organizer) who can host an event. */
@@ -157,7 +147,8 @@ export default function EventForm({ org, types, event, team = [], members = [], 
       <input type="hidden" name="features_field" value="1" />
       <input type="hidden" name="d_hosts_field" value="1" />
 
-      <EditorTabs formId="event-form" tabs={TABS} />
+      {/* On an existing event the tabs are in the one row above (with Planning and the rest). */}
+      {!titleOutside && <EditorTabs formId="event-form" tabs={EDITOR_TABS} />}
 
       {/* ---------- Basics ---------- */}
       <Group tab="basics">

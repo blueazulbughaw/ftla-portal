@@ -1117,7 +1117,7 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
   .text-size-pop { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
 }
 /* Event admin: the tabs, with "View event page" at the end of the same row. */
-.event-tabs-row { display: flex; align-items: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.event-tabs-row { display: flex; align-items: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 16px; position: sticky; top: 61px; z-index: 6; background: var(--bg); padding-top: 8px; }
 .event-tabs-row .folder-tabs { flex: 1 1 320px; min-width: 0; margin-top: 0; }
 .event-tabs-row > .btn { margin-bottom: 6px; }
 /* Every tab row: the tab you're on is full size, the others shrink a little, so "where am I" is obvious. */
