@@ -246,11 +246,11 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             <p className="soft small">This event will be a public landing page. Turn on the Participant hub add-on to let people sign in.</p>
           )}
         </Sub>
+      </Group>
 
-        <Sub title="Page order">
-          <p className="soft small">The order of the sections on the public event page. Sections with nothing filled in are skipped.</p>
-          <PageOrder initial={d.sectionOrder} />
-        </Sub>
+      {/* Its own card under Basics; the long list folds away. */}
+      <Group tab="basics">
+        <PageOrder initial={d.sectionOrder} />
       </Group>
 
       {/* ---------- Before you go ---------- */}
