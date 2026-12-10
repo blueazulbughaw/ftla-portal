@@ -627,8 +627,9 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .event-admin .folder-tabs + * { margin-top: 16px; }
 
 /* Member directory: profile cards */
-.people-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-.person-card { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 20px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg); color: var(--fg); text-align: center; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+/* Member directory and contacts: the same small cards as the Team (at most 4 to a row, 2 on a phone). */
+.people-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); max-width: 760px; }
+.person-card { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg); min-width: 0; overflow-wrap: anywhere; color: var(--fg); text-align: center; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
 .person-card:hover { border-color: var(--btn); transform: translateY(-2px); }
 .person-card.is-leader { background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .person-card { transition: none; } .person-card:hover { transform: none; } }
@@ -1008,7 +1009,6 @@ a.ev-card:hover { background: var(--surface-2); }
 .grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .admin-cards { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .section-toggles { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
-.people-grid { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
 .mode-choices { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .ev-people { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .admin-card, .admin-card-body, .admin-card-body b { min-width: 0; overflow-wrap: anywhere; }

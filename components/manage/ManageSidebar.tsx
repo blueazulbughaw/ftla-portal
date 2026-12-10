@@ -63,6 +63,7 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
         },
         // Leads, Demographics and Invite to Community are tabs on the Members page.
         { href: `${base}/community`, label: "Members Settings", icon: "users", also: [`${base}/leads`, `${base}/reports`, `${base}/invite`] },
+        { href: `${base}/faqs`, label: "Admin FAQs", icon: "help" },
       ]
     : [];
 
