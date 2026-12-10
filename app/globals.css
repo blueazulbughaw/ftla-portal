@@ -48,7 +48,7 @@ code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-
 .wrap { max-width: 1144px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
 @media (min-width: 720px) { .wrap { padding-left: 32px; padding-right: 32px; } }
 .narrow { max-width: 560px; }
-.section { padding-top: 48px; padding-bottom: 8px; }
+.section { padding-top: 40px; padding-bottom: 8px; }
 .stack { display: grid; gap: 20px; padding-bottom: 48px; }
 .block { background: var(--surface); border-radius: var(--radius); padding: 24px; display: grid; gap: 12px; }
 .label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-soft); }
@@ -94,9 +94,9 @@ code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-
 
 /* Hero */
 .hero { background: var(--yellow); color: var(--on-fill); }
-.hero-in { padding-top: 48px; padding-bottom: 56px; display: grid; gap: 20px; }
+.hero-in { padding-top: 40px; padding-bottom: 44px; display: grid; gap: 16px; }
 .kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.hero h1 { font-size: clamp(36px, 6.4vw, 72px); line-height: 1.03; letter-spacing: -0.02em; max-width: 18ch; }
+.hero h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.03; letter-spacing: -0.02em; max-width: 18ch; }
 .intro { font-size: 18px; max-width: 56ch; }
 .hero-details { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 17px; font-weight: 600; }
 .hero-details li { display: inline-flex; align-items: center; gap: 8px; }
@@ -140,10 +140,10 @@ a.venue:hover b { text-decoration: underline; }
 .tbc { color: var(--link); font-weight: 600; }
 .price { font-size: 13px; font-weight: 600; color: var(--fg-soft); }
 .cat { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; color: var(--fg); background: var(--surface-2); }
-.cat.hackathon { background: var(--green); }
-.cat.dinner { background: var(--orange); }
+.cat.hackathon { background: var(--green); color: var(--ink); }
+.cat.dinner { background: var(--orange); color: var(--ink); }
 .cat.social { background: var(--yellow); color: var(--on-fill); }
-.cat.conference, .cat.workshop { background: var(--blue); }
+.cat.conference, .cat.workshop { background: var(--blue); color: var(--ink); }
 .past { margin-top: 20px; }
 .past summary { cursor: pointer; font-weight: 600; }
 
@@ -155,8 +155,17 @@ a.venue:hover b { text-decoration: underline; }
 .block .qlink { background: var(--bg); }
 .qlink span { color: var(--fg-soft); font-size: 15px; }
 .qlink:hover b { text-decoration: underline; }
-.leaders { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 16px; }
-.leaders li { display: grid; gap: 2px; padding: 18px; background: var(--surface); border-radius: var(--radius); }
+/* People cards (homepage Team, event team, speakers, mentors, judges): small, same size everywhere,
+   at most 4 to a row on a computer and 2 on a phone. */
+.leaders { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); max-width: 760px; }
+.leaders > li { min-width: 0; }
+.leader-card { height: 100%; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 12px; overflow-wrap: anywhere; text-align: center; background: var(--surface); border-radius: var(--radius); color: inherit; text-decoration: none; transition: box-shadow 0.15s ease, transform 0.15s ease; }
+a.leader-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); transform: translateY(-1px); }
+.leader-photo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; max-width: none; }
+.leader-initials { display: grid; place-items: center; background: var(--yellow); color: var(--on-fill); font-weight: 700; font-size: 22px; }
+.leader-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ev-team { grid-column: 1 / -1; display: grid; gap: 6px; justify-items: center; }
+.ev-team .leaders { width: 100%; justify-content: center; grid-template-columns: repeat(auto-fit, minmax(150px, 180px)); }
 .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--yellow); color: var(--on-fill); display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
 
 /* Agenda */
@@ -323,10 +332,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
 .save.is-saved { color: var(--fg-soft); }
 
 /* Tabs, info cards */
-.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--fg-soft); text-decoration: none; white-space: nowrap; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
-.tabs a:hover { color: var(--fg); }
-.tabs a.on { color: var(--fg); font-weight: 600; border-bottom-color: var(--yellow); }
 .callout { display: flex; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 12px; background: var(--surface); }
 .callout > div { display: grid; gap: 4px; }
 .grid2, .grid3 { display: grid; gap: 12px; }
@@ -443,7 +448,6 @@ details.danger form { margin-top: 8px; align-items: center; }
 .res-list .row { margin-left: auto; gap: 12px; align-items: center; }
 .res-search { margin: 16px 0 12px; max-width: 560px; }
 .res-search input { flex: 1; }
-.copy-event summary { cursor: pointer; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
 .h4 { font-size: 16px; font-weight: 600; }
 a.card { color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--yellow); }
@@ -603,7 +607,6 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .side-group { display: grid; gap: 2px; margin: 2px 0 8px; padding: 5px; border-radius: 10px; background: var(--surface); }
 .side-group .hub-link:hover { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) { .side-section .chev { transition: none; } }
-.admin-tabs { display: flex; flex-wrap: wrap; gap: 4px; max-width: none; width: fit-content; margin: 0 0 16px; }
 
 /* Event form: each section's settings sit right under its switch, shown while it is on */
 .event-form .sec { display: grid; }
@@ -713,9 +716,9 @@ a.ev-card:hover { background: var(--surface-2); }
 .ev-tabs button { border: 0; background: none; font: inherit; font-weight: 500; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer; color: var(--fg); }
 .ev-tabs button[aria-selected="true"] { background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .ev-park-panel { display: grid; gap: 16px; }
-@media (min-width: 860px) { .ev-park-panel { grid-template-columns: 1.1fr 1fr; align-items: start; } }
+@media (min-width: 860px) { .ev-park-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 .ev-park-map { position: relative; border: 0; padding: 0; background: var(--surface); border-radius: var(--radius); overflow: hidden; cursor: zoom-in; }
-.ev-park-map img { display: block; width: 100%; height: auto; }
+.ev-park-map img { display: block; width: 100%; height: auto; max-height: 440px; object-fit: contain; }
 .ev-zoom { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.7); color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 999px; }
 .ev-park-list { display: grid; gap: 12px; }
 .ev-park-list ol { display: grid; gap: 8px; }
@@ -794,8 +797,8 @@ a.ev-card:hover { background: var(--surface-2); }
 .ev-levels li { background: color-mix(in srgb, var(--on-fill) 9%, transparent); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 2px; }
 .ev-levels b { font-size: 1.8rem; letter-spacing: -0.02em; }
 
-.ev-foot { display: grid; gap: 20px; padding-top: 24px; border-top: 1px solid var(--line); }
-@media (min-width: 720px) { .ev-foot { grid-template-columns: 1fr 1fr; } }
+.ev-foot { display: grid; gap: 20px; padding-top: 24px; border-top: 1px solid var(--line); justify-content: center; text-align: center; }
+@media (min-width: 720px) { .ev-foot:has(> div:not(.ev-team) + div:not(.ev-team)) { grid-template-columns: 1fr 1fr; } }
 .ev-foot > div { display: grid; gap: 6px; align-content: start; }
 
 /* Event form: the event page parts fold away. */
@@ -813,7 +816,7 @@ a.ev-card:hover { background: var(--surface-2); }
    so nothing light sits on light or dark on dark. */
 .hero, .notice, .ann-list li, .chip.on, .role.on, .hub-link.on, .seg a.on, .tile.t-reg, .tile.t-in,
 .ev-track.first, .ev-rules li.key, .ev-give, .ev-agenda li.now, .ev-agenda li.deadline, .ev-demo li.key,
-.ev-feedback, .ev-quick a:hover, .ev-spot, .event-card-top {
+.ev-feedback, .ev-quick a:hover, .ev-spot, .event-card-top, .status-banner, .status-flag {
   --fg-soft: color-mix(in srgb, currentColor 78%, transparent);
   --link: currentColor;
 }
@@ -1003,7 +1006,6 @@ a.ev-card:hover { background: var(--surface-2); }
 /* ---------- Everything fits on a phone: card grids never ask for more width than the screen ---------- */
 .steps { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
-.leaders { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .admin-cards { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .section-toggles { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
 .people-grid { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
@@ -1123,7 +1125,7 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
   .text-size-pop { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
 }
 /* Event admin: the tabs, with "View event page" at the end of the same row. */
-.event-tabs-row { display: flex; align-items: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.event-tabs-row { display: flex; align-items: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 16px; position: sticky; top: 61px; z-index: 6; background: var(--bg); padding-top: 8px; }
 .event-tabs-row .folder-tabs { flex: 1 1 320px; min-width: 0; margin-top: 0; }
 .event-tabs-row > .btn { margin-bottom: 6px; }
 /* Every tab row: the tab you're on is full size, the others shrink a little, so "where am I" is obvious. */
@@ -1219,6 +1221,35 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 /* The note only matters when it isn't happening as planned. */
 .status-field:has(.status-on input:checked) .status-note-field { display: none; }
 .community-tabs { margin: 0 0 16px; }
+/* A titled group inside an editor tab (Basics: When and where, About, Tickets, Status). */
+.form fieldset.ed-sub { gap: 12px; padding-top: 4px; }
+.form fieldset.ed-sub + fieldset.ed-sub { padding-top: 18px; border-top: 1px solid var(--line); }
+.ed-sub > legend { float: left; width: 100%; margin-bottom: 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-soft); }
+.plan-authors { display: grid; gap: 2px; min-width: 160px; }
+/* The event's name above its tabs. */
+.event-title-card { padding: 16px 20px; }
+.event-title-card label { display: grid; gap: 4px; }
+.event-title-card input { font-size: 22px; font-weight: 700; padding: 10px 12px; }
+.event-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.event-title-name { flex: 1 1 320px; min-width: 0; display: grid; gap: 4px; }
+.event-title-name .h2 { margin: 0; }
+.event-title-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 4px; }
+.copy-event-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+/* Members Settings: invite link on the left, QR code on the right (stacked on phones). */
+.invite-block { grid-template-columns: minmax(0, 1fr) auto; gap: 20px 32px; align-items: center; padding: 28px; }
+.invite-main { display: grid; gap: 16px; min-width: 0; }
+.invite-main .h3 { margin-bottom: 6px; }
+.invite-ways { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.invite-qr { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 20px 24px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; text-align: center; }
+.invite-qr .qr { width: 176px; padding: 10px; }
+@media (max-width: 760px) { .invite-block { grid-template-columns: minmax(0, 1fr); padding: 18px; } .invite-qr { justify-self: stretch; } }
+.member-counts { gap: 6px; }
+.role-key { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.role-key li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+@media (max-width: 760px) { .role-key { grid-template-columns: minmax(0, 1fr); } }
+.member-search { margin-top: 8px; }
+/* Every tab row in the app uses these folder tabs (icons sit beside the words). */
+.folder-tabs a { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
 .cancelled-page { justify-items: start; }
 .tile.is-cancelled { cursor: default; }
 .tile.is-cancelled b { text-decoration: none; }
@@ -1404,14 +1435,10 @@ a.notif-card:hover b { text-decoration: underline; }
 @media (max-width: 640px) { .pp-list li { grid-template-columns: auto minmax(0, 1fr) auto; } .pp-list li input { grid-column: 1 / -1; } }
 
 /* Event editor tabs: one group at a time; every field stays in the form. */
-.ed-tabs-wrap { position: sticky; top: 61px; z-index: 6; background: var(--bg); padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
-.ed-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.ed-tabs::-webkit-scrollbar { display: none; }
-.ed-tab { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
-.ed-tab:hover { border-color: var(--btn); }
-.ed-tab.on { background: var(--deep-bg); color: var(--deep-fg); border-color: var(--deep-bg); }
+.ed-tabs-wrap { position: sticky; top: 61px; z-index: 6; background: var(--bg); padding: 8px 0 4px; }
+.ed-tabs-wrap .folder-tabs { margin-top: 0; }
 .ed-hint { margin: 6px 2px 0; }
-.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-tab[data-only-with="hackathon"] { display: none; }
+.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-tabs-wrap button[data-only-with="hackathon"] { display: none; }
 .event-form .ed-group { display: grid; gap: 12px; }
 .event-form[data-active="basics"] [data-tab]:not([data-tab="basics"]),
 .event-form[data-active="before"] [data-tab]:not([data-tab="before"]),
@@ -1433,10 +1460,43 @@ a.notif-card:hover b { text-decoration: underline; }
 /* Hosts as tappable chips */
 .chip-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .chip-pick { display: inline-flex !important; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; font-weight: 400; }
-.chip-pick:has(input:checked) { border-color: var(--btn); background: var(--yellow-soft); }
+/* A ticked chip: a light tint of the accent with the page's own text color, so it reads in light and dark mode. */
+.chip-pick:has(input:checked) { border-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 16%, transparent); font-weight: 600; }
 .chip-pick input { margin: 0; }
 .member-search { display: grid; gap: 6px; }
 .pp-free { border-style: dashed; }
 /* Hackathon tab: parts show only while its switch is on. */
 .event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-group[data-tab="hackathon"] > .page-part { display: none; }
 .event-form:has(input[name="features"][value="hackathon"]:checked) .hack-off-note { display: none; }
+
+/* Folder tabs: links and buttons are the same size. The open tab is full size; the others shrink and sit on the line. */
+.folder-tabs > a, .folder-tabs > button { display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.folder-tabs > a:not(.on), .folder-tabs > button:not(.on) { align-self: end; padding: 8px 12px; font-size: 14px; }
+@media (max-width: 560px) { .folder-tabs > a:not(.on), .folder-tabs > button:not(.on) { padding: 7px 10px; font-size: 13px; } }
+
+/* Phones: a fieldset never grows wider than the screen (browsers default it to its content's width). */
+.form fieldset, fieldset.ed-sub, fieldset.status-field { min-inline-size: 0; }
+.event-admin > *, .event-form > *, .event-title-name > * { min-width: 0; }
+/* Phones zoom into text boxes under 16px, so planning tables use 16px there. */
+@media (max-width: 760px) { .plan-table input, .plan-table select, .plan-table textarea { font-size: 16px; } }
+.card-head > .member-counts { display: flex; }
+
+/* A YouTube, Vimeo or Loom player that keeps 16:9 at any width. */
+.video-embed { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--radius); overflow: hidden; background: #000; }
+.video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Event editor: Page order card (folds open), drag or arrows. */
+.page-order { display: grid; gap: 12px; }
+.page-order > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.page-order > summary::-webkit-details-marker { display: none; }
+.page-order > summary .pp-sum { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.po-toggle::after { content: "Show"; }
+.page-order[open] .po-toggle::after { content: "Hide"; }
+.page-order ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.page-order li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; }
+.page-order li .he-grip { height: 36px; }
+.page-order > .btn { justify-self: start; }
+.po-n { width: 22px; color: var(--fg-soft); font-size: 13px; font-weight: 600; flex: none; }
+.po-label { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }
+
+.he-pick:disabled { opacity: 0.5; cursor: not-allowed; }

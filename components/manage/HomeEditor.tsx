@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Icon, { type AnyIcon } from "@/components/Icon";
-import { SECTION_TYPES, typeName, type Section, type SectionItem, type SectionType } from "@/lib/home";
+import { ONCE_TYPES, SECTION_TYPES, typeName, type Section, type SectionItem, type SectionType } from "@/lib/home";
 
 const newId = (t: string) => `${t}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -16,6 +16,7 @@ const LOOK: Record<SectionType, { icon: AnyIcon; tint: string }> = {
   people: { icon: "users", tint: "t-people" },
   donate: { icon: "gift", tint: "t-donate" },
   html: { icon: "laptop", tint: "t-html" },
+  video: { icon: "play", tint: "t-events" },
 };
 
 /** What each item column is called, for sections that have a list of items. */
@@ -23,13 +24,16 @@ const ITEM_COLS: Partial<Record<SectionType, { title: string; body?: string; url
   cards: { title: "Card title", body: "Details", add: "Add a card" },
   links: { title: "Button text", body: "Short description", url: "Link", add: "Add a link" },
   people: { title: "Name", body: "Role", add: "Add a person" },
+  donate: { title: "Button text", url: "Link", add: "Add a donate link" },
 };
 
 type Row = Section & { open?: boolean };
 
 /** The items of a Cards, Links or Team section: one row per item, with boxes instead of "a | b | c" lines. */
-function Items({ type, items, onChange }: { type: SectionType; items: SectionItem[]; onChange: (v: SectionItem[]) => void }) {
+function Items({ type, items: given, onChange }: { type: SectionType; items: SectionItem[]; onChange: (v: SectionItem[]) => void }) {
   const c = ITEM_COLS[type]!;
+  // Donate always shows a link box to fill in, even before any link is saved.
+  const items = given.length || type !== "donate" ? given : [{ title: "Donate" }];
   const set = (i: number, p: Partial<SectionItem>) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
   return (
     <div className="he-items">
@@ -69,7 +73,7 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
       return c;
     });
   const add = (type: SectionType) => {
-    setRows((r) => [...r, { id: newId(type), type, title: type === "events" ? "Upcoming events" : typeName(type), extra: type === "events" || type === "hero" ? true : undefined, items: ITEM_COLS[type] ? [{ title: "" }] : undefined, open: true }]);
+    setRows((r) => [...r, { id: newId(type), type, title: type === "events" ? "Upcoming events" : typeName(type), extra: type === "events" || type === "hero" ? true : undefined, items: ITEM_COLS[type] ? [{ title: type === "donate" ? "Donate" : "" }] : undefined, open: true }]);
     setPicking(false);
   };
 
@@ -133,7 +137,7 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
               {s.open && (
                 <div className="he-body form">
                   <div className="form two">
-                    <label>Small label<input value={s.label ?? ""} maxLength={120} onChange={(e) => update(i, { label: e.target.value })} placeholder="What's coming up" /></label>
+                    {s.type !== "donate" && <label>Small label<input value={s.label ?? ""} maxLength={120} onChange={(e) => update(i, { label: e.target.value })} placeholder="What's coming up" /></label>}
                     <label>Heading<input value={s.title ?? ""} maxLength={200} onChange={(e) => update(i, { title: e.target.value })} /></label>
                   </div>
                   {s.type !== "html" && (
@@ -147,6 +151,13 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
                   ) : (
                     ITEM_COLS[s.type] && <Items type={s.type} items={s.items ?? []} onChange={(items) => update(i, { items })} />
                   )}
+                  {s.type === "video" && (
+                    <label>
+                      Video link
+                      <input type="url" value={s.video ?? ""} maxLength={500} placeholder="https://www.youtube.com/watch?v=..." onChange={(e) => update(i, { video: e.target.value || undefined })} />
+                      <span className="soft small hint">Paste a YouTube, Vimeo or Loom link. It plays right on your homepage.</span>
+                    </label>
+                  )}
                   {s.type === "html" && (
                     <label>
                       HTML
@@ -156,7 +167,6 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
                   )}
                   {s.type === "hero" && <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Show the next event</label>}
                   {s.type === "events" && <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Also list past events</label>}
-                  {s.type === "donate" && <p className="soft small">Uses the donate links in <a href={`/${orgSlug}/admin/settings`}>Community details</a>.</p>}
                   <div className="row he-foot">
                     <button
                       type="button"
@@ -178,13 +188,17 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
 
       {picking ? (
         <div className="he-gallery" role="group" aria-label="Choose a section to add">
-          {SECTION_TYPES.map((t) => (
-            <button key={t.type} type="button" className="he-pick" onClick={() => add(t.type)}>
-              <span className={`he-ico ${LOOK[t.type].tint}`}><Icon name={LOOK[t.type].icon} size={20} /></span>
-              <b>{t.name}</b>
-              <span className="soft small">{t.help}</span>
-            </button>
-          ))}
+          {SECTION_TYPES.map((t) => {
+            // Banner, Donate and Team can be added once; the rest as many times as you like.
+            const taken = ONCE_TYPES.includes(t.type) && rows.some((r) => r.type === t.type);
+            return (
+              <button key={t.type} type="button" className="he-pick" onClick={() => add(t.type)} disabled={taken} title={taken ? "Already on your homepage" : undefined}>
+                <span className={`he-ico ${LOOK[t.type].tint}`}><Icon name={LOOK[t.type].icon} size={20} /></span>
+                <b>{t.name}</b>
+                <span className="soft small">{taken ? "Already on your homepage. Only one is allowed." : t.help}</span>
+              </button>
+            );
+          })}
           <button type="button" className="btn ghost-plain small he-cancel" onClick={() => setPicking(false)}>Cancel</button>
         </div>
       ) : (

@@ -15,7 +15,8 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { STARTER_TYPES, ALL_FEATURES, DEFAULT_FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
 import { HOME_ORG_SLUG, type EventDetails } from "@/lib/data";
 import { copyBuiltins } from "@/lib/builtins";
-import { readSections } from "@/lib/home";
+import { cleanHtml, readSections } from "@/lib/home";
+import { sectionOrder } from "@/lib/event-sections";
 import { lumaGuests } from "@/lib/luma";
 import { COLOR_MODES, FONTS, PRESETS, hex, type Theme } from "@/lib/themes";
 import { laLocalToIso } from "@/lib/time";
@@ -70,20 +71,11 @@ async function leadDomainProblem(supabase: Awaited<ReturnType<typeof createClien
   const { data } = await supabase.from("organizations").select("leader_email_domain").eq("id", orgId).maybeSingle();
   const domain = (data as { leader_email_domain?: string | null } | null)?.leader_email_domain;
   if (!domain) return null;
-  return (email ?? "").toLowerCase().endsWith(`@${domain}`) ? null : `Leads must sign in with an @${domain} email. Ask them to sign in with their ${domain} account, or change the leaders' email domain in Community Settings.`;
+  return (email ?? "").toLowerCase().endsWith(`@${domain}`) ? null : `Leads must sign in with an @${domain} email. Ask them to sign in with their ${domain} account, or change the Community Email Domain in Community Settings.`;
 }
 
 export async function slugify(s: string) {
   return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-}
-
-function donationLinks(f: FormData) {
-  const labels = f.getAll("donate_label").map(String);
-  const urls = f.getAll("donate_url").map(String);
-  return urls
-    .map((u, i) => ({ label: (labels[i] || "Donate").trim().slice(0, 60), url: u.trim() }))
-    .filter((d) => d.url)
-    .map((d) => ({ ...d, url: /^https?:\/\//i.test(d.url) ? d.url : `https://${d.url}` }));
 }
 
 // ---------- Organizations ----------
@@ -110,7 +102,6 @@ export async function createOrg(formData: FormData) {
   if (RESERVED_SLUGS.includes(slug)) back("/start", `"${slug}" is used by the site itself. Pick another web address.`, "error");
   const { data: existing } = await supabase.from("organizations").select("id").eq("slug", slug).maybeSingle();
   if (existing) back("/start", `The web address "${slug}" is already taken by another community. Try another.`, "error");
-  const nonprofit = formData.get("is_nonprofit") === "yes";
   const { data: org, error } = await supabase
     .from("organizations")
     .insert({
@@ -119,8 +110,6 @@ export async function createOrg(formData: FormData) {
       about: str(formData, "about", 2000),
       website: url(formData, "website"),
       contact_email: opt(formData, "contact_email", 200),
-      is_nonprofit: nonprofit,
-      donation_links: nonprofit ? donationLinks(formData) : [],
       created_by: user.id,
     })
     .select("id, slug")
@@ -139,7 +128,6 @@ export async function updateOrg(formData: FormData) {
   const { supabase } = await signedIn();
   const id = str(formData, "org_id", 60);
   const slug = str(formData, "org_slug", 60);
-  const nonprofit = formData.get("is_nonprofit") === "yes";
   const { error } = await supabase
     .from("organizations")
     .update({
@@ -147,8 +135,6 @@ export async function updateOrg(formData: FormData) {
       about: str(formData, "about", 2000),
       website: url(formData, "website"),
       contact_email: opt(formData, "contact_email", 200),
-      is_nonprofit: nonprofit,
-      donation_links: nonprofit ? donationLinks(formData) : [],
     })
     .eq("id", id);
   if (error) back(`/${slug}/admin/settings`, `Couldn't save: ${error.message}`, "error");
@@ -293,35 +279,11 @@ function readSessions(json: string): EventDetails["sessions"] {
     });
 }
 
-/** Postponed or cancelled, from the Details card. Empty means it happens as planned. */
+/** Postponed or cancelled, from the Basics tab. Empty means it happens as planned. */
 function readStatus(formData: FormData): Pick<EventDetails, "status" | "statusNote"> {
   const v = String(formData.get("d_status") ?? "");
   const status = v === "postponed" || v === "cancelled" ? v : undefined;
   return { status, statusNote: status ? str(formData, "d_status_note", 200) || undefined : undefined };
-}
-
-/** The Details card above an event's tabs: name, date, time and place, saved on their own from any tab. */
-export async function saveEventDetails(formData: FormData) {
-  const { supabase } = await signedIn();
-  const orgSlug = str(formData, "org_slug", 60);
-  const id = str(formData, "event_id", 60);
-  const backTo = str(formData, "back", 200);
-  const page = backTo.startsWith(`/${orgSlug}/admin/events/${id}`) ? backTo : `/${orgSlug}/admin/events/${id}`;
-  const title = str(formData, "title", 160);
-  const date = str(formData, "starts_on", 10);
-  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) back(page, "Add a title and a date.", "error");
-  // Row-level security only lets this organization's team change its events.
-  const { data: cur } = await supabase.from("events").select("details").eq("id", id).maybeSingle();
-  const details: EventDetails = { ...((cur?.details as EventDetails | null) ?? {}), ...readStatus(formData) };
-  const { data, error } = await supabase
-    .from("events")
-    .update({ title, starts_on: date, time_text: str(formData, "time_text", 80), place: str(formData, "place", 160), address: str(formData, "address", 240) || null, price: str(formData, "price", 60) || null, details })
-    .eq("id", id)
-    .select("id");
-  if (error) back(page, `Couldn't save: ${error.message}`, "error");
-  if (!data?.length) back(page, "Only your community's team can change this event.", "error");
-  revalidatePath(`/${orgSlug}`, "layout");
-  back(page, "Details saved.");
 }
 
 type EventWrite = { ok: true; id: string; orgSlug: string; created: boolean } | { ok: false; error: string; formPath: string };
@@ -353,6 +315,15 @@ async function writeEvent(formData: FormData): Promise<EventWrite> {
   const has = (k: string) => formData.has(`d_${k}`);
   const text = (k: string) => String(formData.get(`d_${k}`) ?? "");
   if (formData.has("d_status_field")) Object.assign(details, readStatus(formData));
+  if (formData.has("d_section_order")) {
+    let saved: unknown = [];
+    try {
+      saved = JSON.parse(String(formData.get("d_section_order")));
+    } catch {
+      // A broken value keeps the usual order.
+    }
+    details.sectionOrder = sectionOrder(Array.isArray(saved) ? saved.map(String) : []);
+  }
   if (formData.has("public_sections_field")) {
     const picked = formData.getAll("public_sections").map(String);
     details.publicSections = PUBLIC_SECTIONS.filter((k) => picked.includes(k));
@@ -416,7 +387,12 @@ async function writeEvent(formData: FormData): Promise<EventWrite> {
     const partners = parsePartners(text("partners"));
     details.partners = partners.length ? partners : undefined;
   }
-  if (formData.has("p_quick_links")) details.page = readPage((k) => String(formData.get(`p_${k}`) ?? ""));
+  if (formData.has("p_quick_links")) {
+    details.page = readPage((k) => String(formData.get(`p_${k}`) ?? ""));
+    // Custom HTML loses scripts and anything unsafe before it is stored.
+    const media = details.page?.hackMedia;
+    if (media?.html) details.page = { ...details.page, hackMedia: { ...media, html: cleanHtml(media.html) || undefined } };
+  }
   if (has("on_the_day")) details.onTheDay = parsePairs(text("on_the_day")).map((p) => ({ title: p.name, body: p.body }));
 
   const row = {
@@ -754,6 +730,7 @@ const planPath = (org: string, eventId: string, tool: string) => `/${org}/admin/
 function planData(formData: FormData, tool: PlanTool) {
   const data: Record<string, string | boolean> = {};
   for (const f of tool.fields) {
+    if (f.auto) continue;
     const raw = formData.get(`f_${f.key}`);
     if (f.type === "check") {
       data[f.key] = raw === "on";
@@ -778,8 +755,19 @@ export async function savePlanItem(formData: FormData) {
   const tool = planTool(str(formData, "tool", 20));
   if (!tool) back(`/${org}/admin`, "Unknown planning tool.", "error");
   const id = str(formData, "item_id", 60);
-  const data = planData(formData, tool);
-  const row = { data, updated_by: user.id, updated_at: new Date().toISOString() };
+  const data: Record<string, string | boolean> = planData(formData, tool);
+  const now = new Date().toISOString();
+  // Notes keep who wrote them and who edited them last, by name, so the team sees it at a glance.
+  if (tool.authors) {
+    const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+    const name = (me?.display_name as string | null) || (user.email ?? "").split("@")[0] || "Someone";
+    const { data: cur } = id ? await supabase.from("plan_items").select("data").eq("id", id).maybeSingle() : { data: null };
+    const was = (cur?.data ?? {}) as Record<string, string | boolean>;
+    Object.assign(data, id && was.written_by
+      ? { written_by: was.written_by, written_at: was.written_at, edited_by: name, edited_at: now }
+      : { written_by: name, written_at: now });
+  }
+  const row = { data, updated_by: user.id, updated_at: now };
   const { error } = id
     ? await supabase.from("plan_items").update(row).eq("id", id)
     : await supabase.from("plan_items").insert({ ...row, event_id: eventId, tool: tool.key, position: Date.now() % 2_000_000_000 });
@@ -1082,25 +1070,6 @@ export async function setMemberRoles(formData: FormData) {
   }
   revalidatePath(`/${slug}/admin`, "layout");
   back(`/${slug}/admin/community`, "Roles updated.");
-}
-
-/** Add someone to the team by email, ticking Admin, Organizer or both. */
-export async function addTeamMember(formData: FormData) {
-  const { supabase } = await signedIn();
-  const slug = str(formData, "org_slug", 60);
-  if (formData.get("is_organizer") === "on") {
-    const problem = await leadDomainProblem(supabase, str(formData, "org_id", 60), str(formData, "email", 200));
-    if (problem) back(`/${slug}/admin/community`, problem, "error");
-  }
-  const { data, error } = await supabase.rpc("add_team_member", {
-    o: str(formData, "org_id", 60),
-    member_email: str(formData, "email", 200),
-    make_admin: formData.get("is_admin") === "on",
-    make_organizer: formData.get("is_organizer") === "on",
-  });
-  if (error) back(`/${slug}/admin/community`, error.message, "error");
-  if (data === "not_found") back(`/${slug}/admin/community`, "No account with that email yet. Ask them to sign in to the portal once, then try again.", "error");
-  back(`/${slug}/admin/community`, "Teammate added.");
 }
 
 // ---------- Site admins: delete a user ----------

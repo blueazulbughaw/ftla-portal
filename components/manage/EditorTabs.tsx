@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export type EditorTab = { key: string; label: string; hint: string; onlyWith?: string };
+import type { EditorTab } from "@/lib/editor-tabs";
 
 /**
  * Tabs for the event editor. Every field stays in the form (so it all saves); the tabs only
@@ -30,12 +30,12 @@ export default function EditorTabs({ formId, tabs }: { formId: string; tabs: Edi
 
   return (
     <div className="ed-tabs-wrap">
-      <nav className="ed-tabs" aria-label="Event editor sections">
+      <nav className="folder-tabs" aria-label="Event editor sections">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
-            className={`ed-tab ${t.key === active ? "on" : ""}`}
+            className={t.key === active ? "on" : ""}
             data-only-with={t.onlyWith}
             aria-current={t.key === active ? "true" : undefined}
             onClick={() => pick(t.key)}

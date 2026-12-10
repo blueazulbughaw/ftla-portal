@@ -3,9 +3,11 @@ import { formatLong } from "@/lib/events";
 import type { FullEvent } from "@/lib/data";
 import { getUser, isAdminEmail } from "@/lib/supabase/server";
 import EventRich from "@/components/event/EventRich";
+import type { MemberCard } from "@/components/PersonCards";
 
 // The public page for one event, in the full event page layout. Each part only shows when it has content.
-export default async function EventPublic({ full }: { full: FullEvent }) {
+// members: photo, title and profile card for the people named on the page (null before its database update).
+export default async function EventPublic({ full, members = null }: { full: FullEvent; members?: MemberCard[] | null }) {
   const { event } = full;
   const user = await getUser();
   const admin = isAdminEmail(user?.email);
@@ -27,5 +29,5 @@ export default async function EventPublic({ full }: { full: FullEvent }) {
     );
   }
   // Every event uses the full event page layout; each part only shows when it has content.
-  return <EventRich full={full} page={full.page ?? {}} admin={admin} />;
+  return <EventRich full={full} page={full.page ?? {}} admin={admin} members={members} />;
 }

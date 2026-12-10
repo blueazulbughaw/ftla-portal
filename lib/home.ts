@@ -7,7 +7,7 @@ import sanitizeHtml from "sanitize-html";
 import { LEADERS, LINKS } from "./events";
 import type { Org } from "./data";
 
-export type SectionType = "hero" | "events" | "text" | "cards" | "links" | "people" | "donate" | "html";
+export type SectionType = "hero" | "events" | "text" | "cards" | "links" | "people" | "donate" | "html" | "video";
 
 export type SectionItem = { title: string; body?: string; url?: string };
 
@@ -22,9 +22,14 @@ export type Section = {
   items?: SectionItem[];
   /** Custom HTML. Cleaned before it is saved and again before it is shown. */
   html?: string;
+  /** Video section: a YouTube, Vimeo or Loom link. */
+  video?: string;
   /** Events section: also list past events. Hero: show the next event. */
   extra?: boolean;
 };
+
+/** Sections a homepage can have only one of. */
+export const ONCE_TYPES: SectionType[] = ["hero", "donate", "people"];
 
 export const SECTION_TYPES: { type: SectionType; name: string; help: string }[] = [
   { type: "hero", name: "Banner", help: "The big yellow block at the top, with your headline." },
@@ -33,7 +38,8 @@ export const SECTION_TYPES: { type: SectionType; name: string; help: string }[] 
   { type: "cards", name: "Cards", help: "A row of short cards, like steps or values." },
   { type: "links", name: "Links", help: "Buttons to your Slack, newsletter, forms or socials." },
   { type: "people", name: "Team", help: "Your leads and their titles, filled in from Members automatically." },
-  { type: "donate", name: "Donate", help: "Your donate links from Settings (nonprofits)." },
+  { type: "donate", name: "Donate", help: "Buttons to where people can give, like your giving page." },
+  { type: "video", name: "Video", help: "A YouTube, Vimeo or Loom video that plays on the page." },
   { type: "html", name: "Custom HTML", help: "Paste your own HTML, like an embed or a styled block." },
 ];
 
@@ -132,9 +138,15 @@ export function readSections(json: string): Section[] {
   }
   if (!Array.isArray(raw)) return [];
   const types = SECTION_TYPES.map((t) => t.type);
+  const seen = new Set<SectionType>();
   return raw.slice(0, 40).flatMap((r: Record<string, unknown>, i: number): Section[] => {
     const type = s(r.type, 20) as SectionType;
     if (!types.includes(type)) return [];
+    // Banner, Donate and Team: only the first one is kept.
+    if (ONCE_TYPES.includes(type)) {
+      if (seen.has(type)) return [];
+      seen.add(type);
+    }
     const items = Array.isArray(r.items)
       ? r.items.slice(0, 40).map((x: Record<string, unknown>) => ({ title: s(x.title, 160), body: s(x.body, 600) || undefined, url: link(s(x.url, 500)) })).filter((x) => x.title)
       : undefined;
@@ -148,6 +160,7 @@ export function readSections(json: string): Section[] {
         body: s(r.body, 5000) || undefined,
         items: items?.length ? items : undefined,
         html: type === "html" ? cleanHtml(s(r.html, 50000)) : undefined,
+        video: type === "video" ? link(s(r.video, 500)) || undefined : undefined,
         extra: r.extra === true || undefined,
       },
     ];

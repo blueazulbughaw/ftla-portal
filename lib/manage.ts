@@ -56,6 +56,16 @@ export async function orgTeam(supabase: Awaited<ReturnType<typeof createClient>>
     .map((p) => ({ id: p.user_id, name: p.display_name || (p.email ?? "").split("@")[0], role: p.role }));
 }
 
+/** The community's leads (ticked Lead in Members & Roles), by name, for pickers like a to-do's Assigned to. */
+export async function orgLeads(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string): Promise<string[]> {
+  const { data } = await supabase.rpc("org_people", { o: orgId });
+  return ((data ?? []) as { role: string; organizer?: boolean | null; display_name: string | null; email: string | null }[])
+    .filter((p) => p.organizer ?? p.role === "organizer")
+    .map((p) => p.display_name || (p.email ?? "").split("@")[0])
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+}
+
 /** Everyone in a community (members and team), for pickers like mentors and judges. */
 export async function orgMembers(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
   const { data } = await supabase.rpc("org_people", { o: orgId });

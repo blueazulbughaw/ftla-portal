@@ -62,6 +62,8 @@ export type EventDetails = {
   onTheDay?: HubInfo["onTheDay"];
   /** Sections the organizers ticked to also show on the public event page. */
   publicSections?: FeatureKey[];
+  /** The order of the public event page's sections (see lib/event-sections.ts). Empty means the usual order. */
+  sectionOrder?: string[];
   /** Slides, recordings and links shown on the event page. adminOnly ones only show to the team. */
   artifacts?: Artifact[];
   /** Activity forms: sign-up links like a potluck list or gift exchange. */
@@ -135,6 +137,8 @@ export type FullEvent = {
   page?: import("./event-page").EventPage;
   /** Sections that also show on the public event page. */
   publicSections?: FeatureKey[];
+  /** The order of the public event page's sections (see lib/event-sections.ts). Empty means the usual order. */
+  sectionOrder?: string[];
 };
 
 const slugWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
@@ -221,7 +225,7 @@ export function fromRow(r: EventRow): FullEvent {
     guides: DEFAULT_GUIDES,
     faqs: DEFAULT_FAQS,
     speakers: has("speakers") ? d.speakers ?? [] : undefined,
-    hackathon: has("hackathon") ? d.hackathon ?? { tracks: [] } : undefined,
+    hackathon: has("hackathon") ? hubHackathon(d) : undefined,
     activities: has("activity_forms") ? d.activities ?? [] : [],
   };
 
@@ -242,6 +246,7 @@ export function fromRow(r: EventRow): FullEvent {
     showMap: d.showMap !== false,
     page: d.page,
     publicSections: d.publicSections,
+    sectionOrder: d.sectionOrder,
     orgWebsite: org.website ?? undefined,
   };
 }
@@ -336,4 +341,12 @@ export async function orgResources(orgId: string): Promise<Resource[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("resources").select("id,title,url,kind,topic,description,event_id,series_id").eq("org_id", orgId).eq("published", true).order("topic").order("created_at", { ascending: false });
   return (data ?? []) as Resource[];
+}
+
+/** The hub's hackathon card. Rules and judging are typed once, on the event page lists; old short lists still show. */
+function hubHackathon(d: EventDetails): NonNullable<EventDetails["hackathon"]> {
+  const h = d.hackathon ?? { tracks: [] };
+  const rules = h.rules?.length ? h.rules : (d.page?.rules ?? []).map((r) => r.name);
+  const judging = h.judging?.length ? h.judging : (d.page?.judging?.criteria ?? []).map((c) => (c.question ? `${c.name}: ${c.question}` : c.name));
+  return { ...h, rules, judging };
 }

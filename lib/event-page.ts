@@ -44,6 +44,8 @@ export type EventPage = {
   next?: { label?: string; title: string; body?: string; url?: string }[];
   /** A line about the host shown at the bottom of the page. */
   hostAbout?: string;
+  /** Hackathon: a video (YouTube, Vimeo or Loom) and custom HTML, cleaned before it is saved and shown. */
+  hackMedia?: { title?: string; video?: string; html?: string };
 };
 
 // ---------- reading the text boxes ----------
@@ -184,6 +186,9 @@ export function readPage(get: (k: string) => string): EventPage | undefined {
       : undefined,
     next: rows(get("next"), 6).map(([label = "", title = "", body = "", url = ""]) => ({ label: opt(cut(label, 60)), title: cut(title, 120), body: opt(cut(body, 200)), url: opt(link(cut(url, 500))) })).filter((x) => x.title),
     hostAbout: s("host_about", 400),
+    hackMedia: s("hack_video", 500) || s("hack_html", 50000)
+      ? { title: s("hack_media_title", 120), video: opt(link(cut(get("hack_video"), 500))), html: s("hack_html", 50000) }
+      : undefined,
   };
   // Drop empty lists so the saved details stay small.
   for (const [k, v] of Object.entries(page)) if (v === undefined || (Array.isArray(v) && v.length === 0)) delete (page as Record<string, unknown>)[k];
@@ -248,5 +253,8 @@ export function pageText(p: EventPage = {}): Record<string, string> {
     give_levels: (p.give?.levels ?? []).map((x) => join(x.amount, x.body)).join("\n"),
     next: (p.next ?? []).map((x) => join(x.label, x.title, x.body, x.url)).join("\n"),
     host_about: p.hostAbout ?? "",
+    hack_media_title: p.hackMedia?.title ?? "",
+    hack_video: p.hackMedia?.video ?? "",
+    hack_html: p.hackMedia?.html ?? "",
   };
 }

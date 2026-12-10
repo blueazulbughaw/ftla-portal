@@ -2,7 +2,9 @@ import Link from "next/link";
 import { saveEvent } from "@/app/manage/actions";
 import SectionCard from "./SectionCard";
 import AutoSave from "./AutoSave";
-import EditorTabs, { type EditorTab } from "./EditorTabs";
+import EditorTabs from "./EditorTabs";
+import PageOrder from "./PageOrder";
+import { EDITOR_TABS } from "@/lib/editor-tabs";
 import PeoplePicker, { type Member } from "./PeoplePicker";
 import Icon, { type AnyIcon } from "@/components/Icon";
 import { DEFAULT_FEATURES, DEFAULT_PUBLIC, FEATURES, PUBLIC_SECTIONS, type FeatureKey } from "@/lib/features";
@@ -45,20 +47,24 @@ const SECTION_LOOK: Record<FeatureKey, { icon: AnyIcon; tint: string }> = {
   connect_cards: { icon: "card", tint: "t-text" },
 };
 
-/** The editor's tabs, in the order things appear on the public event page. */
-const TABS: EditorTab[] = [
-  { key: "basics", label: "Basics", hint: "What the event is, its type, and whether it's published." },
-  { key: "before", label: "Before you go", hint: "What people need before they arrive: things to know, registration, getting there and parking." },
-  { key: "day", label: "The day", hint: "What happens at the event: the agenda, speakers, food, worship, sign-ups and perks." },
-  { key: "hackathon", label: "Hackathon", hint: "Tracks, how teams build, rules, demos, judging and mentors." },
-  { key: "people", label: "People", hint: "Who hosts it, partner organizations and a partner spotlight." },
-  { key: "after", label: "After", hint: "The survey, slides and links, giving, and what comes next." },
-  { key: "hub", label: "Hub only", hint: "Things only signed-in attendees see in the hub." },
-];
-
 type Type = { id: string; name: string; features: FeatureKey[] };
 /** Someone on the organization's team (admin or organizer) who can host an event. */
 export type TeamPerson = { id: string; name: string; role: string };
+
+/** Registration sites: the choice sets the event page's button text. */
+const REGISTER_SITES = [
+  { label: "Luma", value: "Register on Luma", hosts: ["lu.ma", "luma.com"] },
+  { label: "Partiful", value: "RSVP on Partiful", hosts: ["partiful.com"] },
+  { label: "Eventbrite", value: "Get tickets on Eventbrite", hosts: ["eventbrite."] },
+  { label: "Other", value: "", hosts: [] as string[] },
+];
+
+/** The saved button text, else a guess from the registration link's address. */
+function registerLabelFor(label?: string | null, url?: string | null): string {
+  if (label) return label;
+  const site = url ? REGISTER_SITES.find((s) => s.hosts.some((h) => url.includes(h))) : undefined;
+  return site?.value ?? "";
+}
 
 /** A group of fields that belongs to one tab. */
 function Group({ tab, title, children }: { tab: string; title?: string; children: React.ReactNode }) {
@@ -67,6 +73,16 @@ function Group({ tab, title, children }: { tab: string; title?: string; children
       {title && <h2 className="h3">{title}</h2>}
       {children}
     </section>
+  );
+}
+
+/** A small titled group inside a tab, so related fields sit together. */
+function Sub({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="ed-sub">
+      <legend>{title}</legend>
+      {children}
+    </fieldset>
   );
 }
 
@@ -86,7 +102,7 @@ function Part({ title, help, filled, icon, tint, children }: { title: string; he
 
 // The add/edit event form, in tabs that follow the public event page from top to bottom.
 // Every field stays in the one form, so autosave and Save keep everything.
-export default function EventForm({ org, types, event, team = [], members = [], detailsOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; members?: Member[]; detailsOutside?: boolean }) {
+export default function EventForm({ org, types, event, team = [], members = [], titleOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; members?: Member[]; titleOutside?: boolean }) {
   const d: EventDetails = event?.details ?? {};
   const h = d.hackathon;
   // Switched on: what this event saved, else what its type usually has.
@@ -96,7 +112,14 @@ export default function EventForm({ org, types, event, team = [], members = [], 
   const feature = (k: FeatureKey) => FEATURES.find((f) => f.key === k)!;
   const mapOn = d.showMap !== false;
   const publicNow = d.publicSections ?? DEFAULT_PUBLIC;
-  const P = pageText(d.page);
+  const pageFields = pageText(d.page);
+  // Rules and judging are typed once, on the page lists; the hub shows their names.
+  // Short hub lists saved before carry over into the page lists here.
+  const P: Record<string, string> = {
+    ...pageFields,
+    rules2: pageFields.rules2 || (h?.rules ?? []).join("\n"),
+    criteria: pageFields.criteria || (h?.judging ?? []).join("\n"),
+  };
 
   const PublicTick = ({ k }: { k: FeatureKey }) => (
     <label className="inline public-tick">
@@ -142,25 +165,27 @@ export default function EventForm({ org, types, event, team = [], members = [], 
       <input type="hidden" name="features_field" value="1" />
       <input type="hidden" name="d_hosts_field" value="1" />
 
-      <EditorTabs formId="event-form" tabs={TABS} />
+      {/* On an existing event the tabs are in the one row above (with Planning and the rest). */}
+      {!titleOutside && <EditorTabs formId="event-form" tabs={EDITOR_TABS} />}
 
       {/* ---------- Basics ---------- */}
-      <Group tab="basics" title={detailsOutside ? "About the event" : "Details"}>
-        {!detailsOutside && (
-          <>
-            <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>
-            <div className="form two">
-              <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
-              <TimeRangeField name="time_text" initial={event?.time_text} />
-            </div>
-            <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place} /></label>
+      <Group tab="basics">
+        <Sub title="When and where">
+          {/* On an existing event the name is in the card above the tabs. */}
+          {!titleOutside && <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>}
+          <div className="form two">
+            <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
+            <TimeRangeField name="time_text" initial={event?.time_text} />
+          </div>
+          <div className="form two">
+            <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place ?? ""} /></label>
             <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
-            <EntryField name="price" initial={event?.price} />
-          </>
-        )}
-        <label>Short summary<textarea name="summary" rows={2} maxLength={400} defaultValue={event?.summary} placeholder="One or two lines under the title." /></label>
-        <label>Full description<textarea name="description" rows={5} maxLength={5000} defaultValue={event?.description ?? ""} /></label>
-        <div className="form two">
+          </div>
+        </Sub>
+
+        <Sub title="About the event">
+          <label>Short summary<textarea name="summary" rows={2} maxLength={400} defaultValue={event?.summary} placeholder="One or two lines under the title." /></label>
+          <label>Full description<textarea name="description" rows={5} maxLength={5000} defaultValue={event?.description ?? ""} /></label>
           <label>
             Event type
             <select name="type_id" defaultValue={event?.type_id ?? types[0]?.id ?? ""}>
@@ -169,19 +194,63 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             </select>
             <span className="soft small hint">Picking a type switches on its usual sections. You can change any of them.</span>
           </label>
-          <label>Registration link<input name="register_url" placeholder="https://lu.ma/..." defaultValue={event?.register_url ?? ""} /></label>
-        </div>
-        <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
-        <label className="inline"><input type="checkbox" name="published" defaultChecked={event?.published} /> Published (shows on your public page)</label>
-        {org.addons.includes("participant_hub") ? (
-          <label className="inline">
-            <input type="hidden" name="hub_field" value="1" />
-            <input type="checkbox" name="hub_enabled" defaultChecked={event ? event.hub_enabled !== false : true} /> Create participant hub
-            <span className="soft small hint">On: people sign in and get the full hub (agenda, schedule, check-in and more). Off: just a public page with the details.</span>
-          </label>
-        ) : (
-          <p className="soft small">This event will be a public landing page. Turn on the Participant hub add-on to let people sign in.</p>
-        )}
+          <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
+        </Sub>
+
+        <Sub title="Tickets and registration">
+          <EntryField name="price" initial={event?.price} />
+          <div className="form two">
+            <label>Registration page URL<input name="register_url" type="url" placeholder="https://lu.ma/..." defaultValue={event?.register_url ?? ""} /></label>
+            <label>
+              Where do people register?
+              <select name="register_label" defaultValue={registerLabelFor(event?.register_label, event?.register_url)}>
+                {REGISTER_SITES.map((s) => <option key={s.label} value={s.value}>{s.label}</option>)}
+                {event?.register_label && !REGISTER_SITES.some((s) => s.value === event.register_label) && <option value={event.register_label}>{event.register_label}</option>}
+              </select>
+              <span className="soft small hint">Sets the button on the event page, like &quot;Register on Luma&quot;.</span>
+            </label>
+          </div>
+          <p className="soft small">What to bring and check-in steps go in Registration, in the Before you go tab.</p>
+        </Sub>
+
+        <Sub title="Status and sharing">
+          {event && (
+            <fieldset className="status-field">
+              <legend>Is it still happening?</legend>
+              <input type="hidden" name="d_status_field" value="1" />
+              <div className="status-choices">
+                {[
+                  { value: "", label: "Yes, as planned" },
+                  { value: "postponed", label: "Postponed" },
+                  { value: "cancelled", label: "Cancelled" },
+                ].map((o) => (
+                  <label key={o.value || "on"} className={`choice status-${o.value || "on"}`}>
+                    <input type="radio" name="d_status" value={o.value} defaultChecked={(d.status ?? "") === o.value} /> <span>{o.label}</span>
+                  </label>
+                ))}
+              </div>
+              <label className="status-note-field">
+                What should people know? <span className="soft small">(optional)</span>
+                <input name="d_status_note" maxLength={200} placeholder="Moved to January 15, same place." defaultValue={d.statusNote ?? ""} />
+              </label>
+            </fieldset>
+          )}
+          <label className="inline"><input type="checkbox" name="published" defaultChecked={event?.published} /> Published (shows on your public page)</label>
+          {org.addons.includes("participant_hub") ? (
+            <label className="inline">
+              <input type="hidden" name="hub_field" value="1" />
+              <input type="checkbox" name="hub_enabled" defaultChecked={event ? event.hub_enabled !== false : true} /> Create participant hub
+              <span className="soft small hint">On: people sign in and get the full hub (agenda, schedule, check-in and more). Off: just a public page with the details.</span>
+            </label>
+          ) : (
+            <p className="soft small">This event will be a public landing page. Turn on the Participant hub add-on to let people sign in.</p>
+          )}
+        </Sub>
+      </Group>
+
+      {/* Its own card under Basics; the long list folds away. */}
+      <Group tab="basics">
+        <PageOrder initial={d.sectionOrder} />
       </Group>
 
       {/* ---------- Before you go ---------- */}
@@ -189,14 +258,6 @@ export default function EventForm({ org, types, event, team = [], members = [], 
         <Section k="on_the_day" id="on-the-day">
           <RowsField name="d_on_the_day" label="Items" addLabel="Add an item" initial={pairsToText(d.onTheDay)} cols={[{ label: "Title", placeholder: "Bring a jacket" }, { label: "Details", placeholder: "We'll be dining outdoors. See the [menu](https://...).", type: "long" }]} />
           <p className="soft small">To add a link inside the details, write [the words](https://the-link).</p>
-          <details>
-            <summary className="small">Wi-Fi (shows in the hub only)</summary>
-            <div className="form two">
-              <label>Wi-Fi network<input name="d_wifi_network" defaultValue={d.wifi?.network} /></label>
-              <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
-            </div>
-            <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
-          </details>
         </Section>
 
         <Section k="registration">
@@ -237,10 +298,10 @@ export default function EventForm({ org, types, event, team = [], members = [], 
         </Section>
       </Group>
 
+      {/* The agenda (The day) and Speakers (People) share one speaker list. */}
+      <AgendaProvider initial={d.sessions ?? []} initialSpeakers={d.speakers ?? []} speakerKinds={SPEAKER_KINDS}>
       {/* ---------- The day ---------- */}
       <Group tab="day">
-        {/* Agenda and Speakers are separate sections that share one speaker list. */}
-        <AgendaProvider initial={d.sessions ?? []} initialSpeakers={d.speakers ?? []} speakerKinds={SPEAKER_KINDS}>
           <Section k="agenda" id="agenda">
             <TagsField
               name="d_session_kinds"
@@ -252,10 +313,6 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             />
             <AgendaEditor kinds={d.sessionKinds ?? DEFAULT_SESSION_KINDS} />
           </Section>
-          <Section k="speakers" id="speakers">
-            <SpeakersEditor members={members} />
-          </Section>
-        </AgendaProvider>
 
         <Section k="food" id="food">
           <label>What&apos;s included<input name="d_food_included" defaultValue={d.food?.included} placeholder="Lunch and snacks are free for everyone." /></label>
@@ -312,7 +369,7 @@ export default function EventForm({ org, types, event, team = [], members = [], 
         <Part title="Rules" help="Build rules, shown as a checklist." filled={Boolean(P.rules2 || h?.rules?.length)} icon="shield" tint="t-text">
           <R k="rules2" label="Rules" add="Add a rule" cols={[{ label: "Rule", placeholder: "Start from scratch" }, { label: "Short explanation", placeholder: "Ideas are fine; code is written today" }, { label: "Highlight", type: "check", checkValue: "key" }]} />
           <T k="rules_note" label="Note under the rules" rows={2} />
-          <RowsField name="d_rules" label="Short rules for the hub" addLabel="Add a rule" initial={listToText(h?.rules)} cols={[{ label: "Rule", placeholder: "All code is written during the event" }]} />
+          <p className="soft small">The hub lists the rule names; the page shows them with their explanations.</p>
         </Part>
 
         <Part title="Submitting and demos" help="What to submit, the submission link, and how demos run." filled={Boolean(P.demo_steps || P.submit_items || h?.submissionUrl)} icon="play" tint="t-events">
@@ -332,13 +389,23 @@ export default function EventForm({ org, types, event, team = [], members = [], 
           <R k="criteria" label="Criteria" add="Add a criterion" cols={[{ label: "Criterion", placeholder: "Impact" }, { label: "The question", placeholder: "Does it help a real person?" }, { label: "Scores a 5 when", placeholder: "A church could use it next week", span: 3 }]} />
           <R k="honors" label="Honors" add="Add an honor" cols={[{ label: "Label", placeholder: "Top honor", span: 1 }, { label: "Honor name", placeholder: "Kingdom Impact" }, { label: "What it means", placeholder: "The project most likely to serve the church", type: "long" }]} />
           <I k="prize" label="Prizes" />
-          <RowsField name="d_judging" label="Short judging points for the hub" addLabel="Add a point" initial={listToText(h?.judging)} cols={[{ label: "Judging point", placeholder: "Impact on the community" }]} />
+          <p className="soft small">The hub lists each criterion and its question.</p>
         </Part>
 
         <Part title="Mentors and judges" help="Picked from your members. They're listed on the event page." filled={Boolean(P.people)} icon="users" tint="t-people">
           <PeoplePicker name="p_people" members={members} initial={P.people} />
           <I k="people_title" label="Heading on the page" ph="Mentors and judges" />
           <L k="people_points" label="What mentors do" add="Add a point" ph="Help teams get unstuck" />
+        </Part>
+
+        <Part title="Video and custom HTML" help="A video (YouTube, Vimeo or Loom) and your own HTML, like an embed or a styled block." filled={Boolean(P.hack_video || P.hack_html)} icon="play" tint="t-html">
+          <I k="hack_media_title" label="Heading" ph="Watch the kickoff" />
+          <I k="hack_video" label="Video link" ph="https://www.youtube.com/watch?v=..." />
+          <label>
+            Custom HTML
+            <textarea name="p_hack_html" rows={8} className="mono" defaultValue={P.hack_html} placeholder="<div>...</div>" />
+            <span className="soft small hint">Scripts are removed for safety. Embeds work from YouTube, Vimeo, Google (Maps, Forms, Calendar), Luma, Spotify, Loom, Typeform and Tally.</span>
+          </label>
         </Part>
 
         <Part title="Quick links" help="Big tiles under the banner, like Parking or Submit." filled={Boolean(P.quick_links)} icon="external" tint="t-links">
@@ -348,10 +415,11 @@ export default function EventForm({ org, types, event, team = [], members = [], 
 
       {/* ---------- People ---------- */}
       <Group tab="people">
+        <Sub title="People">
         <div className="ed-field">
           <b>Hosted by</b>
           {team.length === 0 ? (
-            <p className="soft small">No one on your team yet. Add admins or organizers under Members.</p>
+            <p className="soft small">No one on your team yet. Tick Community Admin or Lead in Members &amp; Roles.</p>
           ) : (
             <div className="chip-picks">
               {team.map((p) => (
@@ -363,6 +431,12 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             </div>
           )}
         </div>
+        <Section k="speakers" id="speakers">
+          <SpeakersEditor members={members} />
+        </Section>
+        </Sub>
+
+        <Sub title="Hosted by the community">
         <RowsField name="d_partners" label="Brought to you by" hint={`${org.name} is always listed first. Add any other organizations.`} addLabel="Add an organization" initial={partnersToText(d.partners)} cols={[{ label: "Organization", placeholder: "Baptize The World" }, { label: "Website", placeholder: "https://example.org", type: "url" }]} />
         <I k="host_about" label="About the host (page footer)" ph="FaithTech LA gathers Christians who build with technology." />
         <Part title="Partner spotlight" help="A banner about a partner, with a few numbers." filled={Boolean(P.spot_title)} icon="heart" tint="t-donate">
@@ -371,7 +445,9 @@ export default function EventForm({ org, types, event, team = [], members = [], 
           <R k="spot_stats" label="Numbers" add="Add a number" cols={[{ label: "Number", placeholder: "17,910", span: 1 }, { label: "What it counts", placeholder: "baptisms" }]} />
           <div className="form two"><I k="spot_highlight" label="Highlight" /><I k="spot_note" label="Source note" /></div>
         </Part>
+        </Sub>
       </Group>
+      </AgendaProvider>
 
       {/* ---------- After ---------- */}
       <Group tab="after">
@@ -419,6 +495,13 @@ export default function EventForm({ org, types, event, team = [], members = [], 
 
       {/* ---------- Hub only ---------- */}
       <Group tab="hub">
+        <Part title="Wi-Fi" help="The network and password, shown to signed-in attendees." filled={Boolean(d.wifi?.network)} icon="settings" tint="t-text">
+          <div className="form two">
+            <label>Wi-Fi network<input name="d_wifi_network" defaultValue={d.wifi?.network} /></label>
+            <label>Wi-Fi password<input name="d_wifi_password" defaultValue={d.wifi?.password} /></label>
+          </div>
+          <label>Wi-Fi note<input name="d_wifi_note" defaultValue={d.wifi?.note} placeholder="Ask a volunteer if it doesn't connect." /></label>
+        </Part>
         <Section k="announcements">
           <p className="soft small">Post updates on this event&apos;s <strong>Announcements</strong> tab{event ? "" : " once the event is saved"}.</p>
         </Section>

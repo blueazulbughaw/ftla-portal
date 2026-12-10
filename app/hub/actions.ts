@@ -131,7 +131,7 @@ export async function saveProfile(formData: FormData) {
     if (photo.size > 5 * 1024 * 1024) back("/hub/profile", "That photo is over 5 MB.", "error");
     if (!photo.type.startsWith("image/")) back("/hub/profile", "Choose an image file for your photo.", "error");
     const path = `${user.id}/avatar-${Date.now()}`;
-    const { error } = await supabase.storage.from("avatars").upload(path, photo, { contentType: photo.type, upsert: true });
+    const { error } = await supabase.storage.from("avatars").upload(path, photo, { contentType: photo.type, upsert: false });
     if (error) back("/hub/profile", `Photo didn't upload: ${error.message}`, "error");
     update.avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
   }

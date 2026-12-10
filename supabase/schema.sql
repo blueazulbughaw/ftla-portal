@@ -1863,3 +1863,76 @@ language sql stable security definer set search_path = public as $$
   limit 1;
 $$;
 grant execute on function public.my_attendance(text) to authenticated;
+
+-- ---------- 2026-12-leader-cards.sql ----------
+-- Meet our leaders: also return each lead's share token, so the homepage Team cards
+-- open that person's profile card (/c/<token>). The card shows only what they chose to share.
+-- Run in the Supabase SQL Editor after 2026-12-leaders-and-users.sql.
+
+drop function if exists public.org_leaders(text);
+create or replace function public.org_leaders(org_slug text)
+returns table (name text, title text, avatar text, share_token text)
+language sql stable security definer set search_path = public as $$
+  select coalesce(p.display_name, 'A leader'), nullif(m.title, ''), p.avatar_url, p.share_token
+  from public.organizations o
+  join public.org_members m on m.org_id = o.id and m.organizer
+  join public.profiles p on p.id = m.user_id
+  where o.slug = org_slug
+    and (coalesce(o.leader_email_domain, '') = '' or lower(p.email) like '%@' || lower(o.leader_email_domain))
+  order by (coalesce(m.title, '') = ''), p.display_name;
+$$;
+grant execute on function public.org_leaders(text) to anon, authenticated;
+
+-- 1. Profile photos: let each member upload, replace and see the files in their own folder of
+--    the avatars bucket. Fixes "Photo didn't upload: new row violates row-level security policy".
+--    Each photo gets a new file name, so the app no longer replaces a file; the policies cover both.
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true)
+  on conflict (id) do update set public = true;
+drop policy if exists "upload own avatar" on storage.objects;
+create policy "upload own avatar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "replace own avatar" on storage.objects;
+create policy "replace own avatar" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "see own avatar" on storage.objects;
+create policy "see own avatar" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 2. Event page people cards: photo, title and profile card for the team, speakers, mentors and
+--    judges named on a published event, when they are members of the event's community.
+--    Only people already named on the public page are returned; the profile card shows only what
+--    each person chose to share.
+create or replace function public.event_people_cards(event_id uuid)
+returns table (name text, title text, avatar text, share_token text)
+language sql stable security definer set search_path = public as $$
+  with e as (
+    select ev.id, ev.org_id, ev.details from public.events ev
+    where ev.id = event_id and ev.published and ev.deleted_at is null
+  ),
+  host_ids as (
+    select (x->>'id') as uid, x->>'name' as nm from e,
+      jsonb_array_elements(case when jsonb_typeof(e.details->'hosts') = 'array' then e.details->'hosts' else '[]'::jsonb end) x
+  ),
+  named as (
+    select lower(trim(x->>'name')) as n from e,
+      jsonb_array_elements(case when jsonb_typeof(e.details->'speakers') = 'array' then e.details->'speakers' else '[]'::jsonb end) x
+    union
+    select lower(trim(x->>'name')) from e,
+      jsonb_array_elements(case when jsonb_typeof(e.details->'page'->'people'->'list') = 'array' then e.details->'page'->'people'->'list' else '[]'::jsonb end) x
+  )
+  -- The team, by member id, under the name shown on the page.
+  select coalesce(h.nm, p.display_name), nullif(m.title, ''), p.avatar_url, p.share_token
+  from e
+  join host_ids h on true
+  join public.org_members m on m.org_id = e.org_id and m.user_id::text = h.uid
+  join public.profiles p on p.id = m.user_id
+  union
+  -- Speakers, mentors and judges, by name.
+  select p.display_name, nullif(m.title, ''), p.avatar_url, p.share_token
+  from e
+  join public.org_members m on m.org_id = e.org_id
+  join public.profiles p on p.id = m.user_id
+  where lower(trim(p.display_name)) in (select n from named where n <> '');
+$$;
+grant execute on function public.event_people_cards(uuid) to anon, authenticated;

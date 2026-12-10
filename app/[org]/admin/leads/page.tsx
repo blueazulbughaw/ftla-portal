@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { byLeaderOrder } from "@/lib/leaders";
 import Notice from "@/components/hub/Notice";
 import { addMemberTitle, deleteMemberTitle, renameMemberTitle, setMemberTitle } from "@/app/manage/actions";
 import { titleList } from "@/lib/titles";
@@ -17,7 +18,7 @@ export default async function Leads({ params, searchParams }: { params: Promise<
   const { supabase, org, isOrgAdmin } = await manageContext(slug);
   const { data } = await supabase.rpc("org_people", { o: org.id });
   const everyone = (data ?? []) as Person[];
-  const leads = everyone.filter((p) => p.organizer ?? p.role === "organizer");
+  const leads = byLeaderOrder(everyone.filter((p) => p.organizer ?? p.role === "organizer"), (p) => p.title, (p) => p.display_name);
   // The dropdown's choices: this organization's list, plus any title still in use.
   const savedTitles = (org as { lead_titles?: string[] | null }).lead_titles;
   const titleChoices = titleList(savedTitles, everyone.map((p) => p.title));

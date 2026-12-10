@@ -53,7 +53,7 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
         { href: `${base}/settings`, label: "Community Settings", icon: "shield", also: [`${base}/signup`, `${base}/addons`, `${base}/integrations`] },
         {
           href: base,
-          label: "Events",
+          label: "Events Settings",
           icon: "calendar",
           match: `${base}/events`,
           exact: true,
@@ -61,10 +61,8 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
           also: [`${base}/types`],
           // No list of events here: each event's pages are tabs on the event itself.
         },
-        // Demographics is a tab on the Members page.
-        { href: `${base}/community`, label: "Members", icon: "users", also: [`${base}/reports`] },
-        // Everyone ticked as Lead, with their titles.
-        { href: `${base}/leads`, label: "Leads", icon: "shield" },
+        // Leads, Demographics and Invite to Community are tabs on the Members page.
+        { href: `${base}/community`, label: "Members Settings", icon: "users", also: [`${base}/leads`, `${base}/reports`, `${base}/invite`] },
       ]
     : [];
 
