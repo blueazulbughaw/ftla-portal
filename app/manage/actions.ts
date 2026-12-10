@@ -730,6 +730,7 @@ const planPath = (org: string, eventId: string, tool: string) => `/${org}/admin/
 function planData(formData: FormData, tool: PlanTool) {
   const data: Record<string, string | boolean> = {};
   for (const f of tool.fields) {
+    if (f.auto) continue;
     const raw = formData.get(`f_${f.key}`);
     if (f.type === "check") {
       data[f.key] = raw === "on";
@@ -754,8 +755,19 @@ export async function savePlanItem(formData: FormData) {
   const tool = planTool(str(formData, "tool", 20));
   if (!tool) back(`/${org}/admin`, "Unknown planning tool.", "error");
   const id = str(formData, "item_id", 60);
-  const data = planData(formData, tool);
-  const row = { data, updated_by: user.id, updated_at: new Date().toISOString() };
+  const data: Record<string, string | boolean> = planData(formData, tool);
+  const now = new Date().toISOString();
+  // Notes keep who wrote them and who edited them last, by name, so the team sees it at a glance.
+  if (tool.authors) {
+    const { data: me } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+    const name = (me?.display_name as string | null) || (user.email ?? "").split("@")[0] || "Someone";
+    const { data: cur } = id ? await supabase.from("plan_items").select("data").eq("id", id).maybeSingle() : { data: null };
+    const was = (cur?.data ?? {}) as Record<string, string | boolean>;
+    Object.assign(data, id && was.written_by
+      ? { written_by: was.written_by, written_at: was.written_at, edited_by: name, edited_at: now }
+      : { written_by: name, written_at: now });
+  }
+  const row = { data, updated_by: user.id, updated_at: now };
   const { error } = id
     ? await supabase.from("plan_items").update(row).eq("id", id)
     : await supabase.from("plan_items").insert({ ...row, event_id: eventId, tool: tool.key, position: Date.now() % 2_000_000_000 });

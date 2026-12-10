@@ -34,7 +34,7 @@ function Input({ f, value, form, leads }: { f: Field; value: unknown; form: stri
         </select>
       );
     case "long":
-      return <textarea {...common} defaultValue={v} rows={1} />;
+      return <textarea {...common} defaultValue={v} rows={f.rows ?? 1} />;
     case "date":
       return <input type="date" {...common} defaultValue={v} />;
     case "number":
@@ -45,6 +45,19 @@ function Input({ f, value, form, leads }: { f: Field; value: unknown; form: stri
     default:
       return <input {...common} defaultValue={v} />;
   }
+}
+
+const shortDate = (iso: unknown) => (iso ? new Date(String(iso)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" }) : "");
+
+/** Who wrote a note and who edited it last (filled in on save). */
+function Authors({ data }: { data?: Item["data"] }) {
+  if (!data?.written_by) return <span className="soft small">You, when you add it</span>;
+  return (
+    <span className="small plan-authors">
+      <span>Written by <b>{String(data.written_by)}</b> · {shortDate(data.written_at)}</span>
+      {data.edited_by && <span className="soft">Edited by {String(data.edited_by)} · {shortDate(data.edited_at)}</span>}
+    </span>
+  );
 }
 
 function Shown({ f, value }: { f: Field; value: unknown }) {
@@ -152,7 +165,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
                         <tr key={r.id} className={`${r.data.status === "Done" || r.data.status === "Not suitable" ? "is-done" : ""} ${late ? "is-late" : ""}`}>
                           {tool.fields.map((f) => (
                             <td key={f.key} className={f.wide ? "wide" : ""}>
-                              <Input f={f} value={r.data[f.key]} form={formId} leads={leads} />
+                              {f.auto ? <Authors data={r.data} /> : <Input f={f} value={r.data[f.key]} form={formId} leads={leads} />}
                               <Shown f={f} value={r.data[f.key]} />
                             </td>
                           ))}
@@ -177,7 +190,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
                 <tr className="add-row">
                   {tool.fields.map((f) => (
                     <td key={f.key} className={f.wide ? "wide" : ""}>
-                      <Input f={f} value={f.type === "select" && f.key === tool.groupBy ? "" : undefined} form="row-new" leads={leads} />
+                      {f.auto ? <Authors /> : <Input f={f} value={f.type === "select" && f.key === tool.groupBy ? "" : undefined} form="row-new" leads={leads} />}
                     </td>
                   ))}
                   <td className="row-actions">

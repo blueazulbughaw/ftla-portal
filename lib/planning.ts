@@ -6,7 +6,8 @@
 // ============================================================
 
 export type FieldType = "text" | "long" | "date" | "number" | "money" | "url" | "email" | "select" | "check" | "lead";
-export type Field = { key: string; label: string; type: FieldType; options?: string[]; wide?: boolean };
+/** auto: filled in by the server (like who wrote a note), shown but not typed. rows: height of a long text box. */
+export type Field = { key: string; label: string; type: FieldType; options?: string[]; wide?: boolean; auto?: boolean; rows?: number };
 export type PlanTool = {
   key: string;
   label: string;
@@ -18,6 +19,8 @@ export type PlanTool = {
   totals?: string[];
   /** Field that splits the list into groups, like a phase or category. */
   groupBy?: string;
+  /** Keep who wrote each row and who edited it last (written_by, edited_by and when). */
+  authors?: boolean;
 };
 
 const TASK_STATUS = ["Not started", "In progress", "Waiting on someone", "Done", "No update"];
@@ -172,6 +175,16 @@ export const PLAN_TOOLS: PlanTool[] = [
     ],
   },
   {
+    key: "notes",
+    label: "Notes",
+    help: "Notes for the team: ideas, decisions, call notes. Each one shows who wrote it and who edited it last.",
+    authors: true,
+    fields: [
+      { key: "note", label: "Note", type: "long", wide: true, rows: 4 },
+      { key: "by", label: "Written and edited by", type: "text", auto: true },
+    ],
+  },
+  {
     key: "outreach",
     label: "Partners and outreach",
     help: "Partner organizations and other groups to invite or cross-promote with.",
@@ -186,7 +199,7 @@ export const PLAN_TOOLS: PlanTool[] = [
   },
 ];
 
-export const DEFAULT_PLAN_TOOLS = ["tasks", "budget", "venues", "promotion", "shopping", "people"];
+export const DEFAULT_PLAN_TOOLS = ["tasks", "budget", "venues", "promotion", "shopping", "people", "notes"];
 export const planTool = (key: string) => PLAN_TOOLS.find((t) => t.key === key);
 
 export const money = (v: unknown) => {
