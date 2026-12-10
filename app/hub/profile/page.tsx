@@ -90,11 +90,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       <SignupFields options={options} values={profile ?? {}} only={["region"]} custom={false} required={false} />
                       <label>
                         Are you male or female?
-                        <select name="gender" required defaultValue={p.gender ?? ""}>
-                          <option value="" disabled>Choose one</option>
+                        <select name="gender" defaultValue={p.gender ?? ""}>
+                          <option value="">Prefer not to say</option>
                           {GENDERS.map((g) => <option key={g}>{g}</option>)}
                         </select>
-                        <span className="soft small hint">Required, for demographics. Only your community&apos;s team sees it, never other members.</span>
+                        <span className="soft small hint">Optional, for demographics. Only your community&apos;s team sees it, never other members.</span>
                       </label>
                     </div>
                     <div className="form">

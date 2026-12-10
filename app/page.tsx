@@ -32,7 +32,7 @@ export default async function Landing() {
               <Link href="/manage" className="btn ghost">Go to your admin</Link>
             ) : (
               <>
-                <Link href="/login?next=/manage" className="btn ghost">Sign up</Link>
+                <Link href="/login?next=/manage&mode=new" className="btn ghost">Sign up</Link>
                 <Link href="/login?next=/manage" className="btn ghost">Log in</Link>
               </>
             )}
