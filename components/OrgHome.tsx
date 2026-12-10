@@ -150,20 +150,24 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
               </section>
             );
           }
-          case "donate":
-            if (!org.is_nonprofit || !org.donation_links.length) return null;
+          case "donate": {
+            // The section's own links; donate links saved in the old settings still show until links are added here.
+            const own = (s.items ?? []).filter((x) => x.url).map((x) => ({ label: x.title, url: x.url! }));
+            const links = own.length ? own : org.donation_links ?? [];
+            if (!links.length) return null;
             return (
               <section key={s.id} className="wrap section">
                 <div className="block">
                   <Head s={s} />
                   <div className="row">
-                    {org.donation_links.map((d) => (
+                    {links.map((d) => (
                       <a key={d.url} className="btn" href={d.url} target="_blank" rel="noopener">{d.label} →</a>
                     ))}
                   </div>
                 </div>
               </section>
             );
+          }
           case "html":
             return (
               <section key={s.id} className="wrap section">

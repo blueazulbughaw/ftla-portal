@@ -23,6 +23,7 @@ const ITEM_COLS: Partial<Record<SectionType, { title: string; body?: string; url
   cards: { title: "Card title", body: "Details", add: "Add a card" },
   links: { title: "Button text", body: "Short description", url: "Link", add: "Add a link" },
   people: { title: "Name", body: "Role", add: "Add a person" },
+  donate: { title: "Button text", url: "Link", add: "Add a donate link" },
 };
 
 type Row = Section & { open?: boolean };
@@ -69,7 +70,7 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
       return c;
     });
   const add = (type: SectionType) => {
-    setRows((r) => [...r, { id: newId(type), type, title: type === "events" ? "Upcoming events" : typeName(type), extra: type === "events" || type === "hero" ? true : undefined, items: ITEM_COLS[type] ? [{ title: "" }] : undefined, open: true }]);
+    setRows((r) => [...r, { id: newId(type), type, title: type === "events" ? "Upcoming events" : typeName(type), extra: type === "events" || type === "hero" ? true : undefined, items: ITEM_COLS[type] ? [{ title: type === "donate" ? "Donate" : "" }] : undefined, open: true }]);
     setPicking(false);
   };
 
@@ -156,7 +157,6 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
                   )}
                   {s.type === "hero" && <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Show the next event</label>}
                   {s.type === "events" && <label className="inline"><input type="checkbox" checked={!!s.extra} onChange={(e) => update(i, { extra: e.target.checked })} /> Also list past events</label>}
-                  {s.type === "donate" && <p className="soft small">Uses the donate links in <a href={`/${orgSlug}/admin/settings`}>Community details</a>.</p>}
                   <div className="row he-foot">
                     <button
                       type="button"
