@@ -5,6 +5,7 @@ import { eventHref, past as pastOf, upcoming as upcomingOf, type FullEvent, type
 import { cleanHtml, type Section } from "@/lib/home";
 import VideoEmbed from "@/components/VideoEmbed";
 import { byLeaderOrder } from "@/lib/leaders";
+import PersonCards from "@/components/PersonCards";
 
 const Head = ({ s }: { s: Section }) => (
   <>
@@ -137,24 +138,7 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
             return (
               <section key={s.id} className="wrap section">
                 <Head s={s} />
-                <ul className="leaders">
-                  {people.map((l, i) => {
-                    // Photo, name and title; the card opens the lead's profile card when they have one.
-                    const inner = (
-                      <>
-                        {l.avatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={l.avatar} alt="" className="leader-photo" width={88} height={88} />
-                        ) : (
-                          <span className="leader-photo leader-initials" aria-hidden="true">{l.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</span>
-                        )}
-                        <b>{l.name}</b>
-                        {l.role && <span className="soft small">{l.role}</span>}
-                      </>
-                    );
-                    return <li key={i}>{l.token ? <a href={`/c/${l.token}`} className="leader-card">{inner}</a> : <div className="leader-card">{inner}</div>}</li>;
-                  })}
-                </ul>
+                <PersonCards people={people} />
               </section>
             );
           }

@@ -13,9 +13,10 @@ import type { EventPage } from "@/lib/event-page";
 import { LiveAgenda, LiveStatus } from "./LiveAgenda";
 import ParkingTabs from "./ParkingTabs";
 import SlideViewer from "./SlideViewer";
+import PersonCards, { withMemberCards, type MemberCard } from "@/components/PersonCards";
+import { byLeaderOrder } from "@/lib/leaders";
 
 const ext = (u: string) => (/^https?:/i.test(u) ? { target: "_blank", rel: "noopener" } : {});
-const listNames = (n: string[]) => (n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 const PHASE_CLASS = ["t-lament", "t-discern", "t-build", "t-steward"];
 
 function Head({ id, label, title, lead }: { id?: string; label: string; title: string; lead?: string }) {
@@ -33,7 +34,7 @@ function Head({ id, label, title, lead }: { id?: string; label: string; title: s
  * a participant hub with quick links, the day, where to go, parking, tracks, how teams build,
  * rules, demos, judging, worship, slides and giving. Each part only shows when it has content.
  */
-export default function EventRich({ full, page: pageIn, admin }: { full: FullEvent; page: EventPage; admin: boolean }) {
+export default function EventRich({ full, page: pageIn, admin, members = null }: { full: FullEvent; page: EventPage; admin: boolean; members?: MemberCard[] | null }) {
   const { event, hub, features } = full;
   const has = (f: string) => features.includes(f as never);
   // The hackathon parts only show while Hackathon is on. Worship, slides, giving and the rest show for any event.
@@ -54,6 +55,8 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
   const parking = pub("parking") ? hub.gettingHere.parking ?? [] : [];
   const meals = pub("food") ? hub.food.meals : [];
   const speakers = pub("speakers") ? hub.speakers ?? [] : [];
+  // The team hosting this event, as people cards in role order (City Lead first).
+  const team = byLeaderOrder(withMemberCards((full.hosts ?? []).map((n) => ({ name: n })), members), (p) => p.role, (p) => p.name);
   const perks = pub("perks") ? hub.perks : [];
   const activities = pub("activity_forms") ? hub.activities ?? [] : [];
   const sessions = pub("agenda") ? [...hub.sessions].sort((a, b) => a.start.localeCompare(b.start)) : [];
@@ -152,15 +155,7 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
     speakers: speakers.length > 0 && (
               <section className="ev-sec">
                 <Head id="speakers" label="Speakers" title="Who's speaking" />
-                <div className="ev-grid3">
-                  {speakers.map((s) => (
-                    <div key={s.name} className="ev-card">
-                      <b>{s.url ? <a href={s.url} target="_blank" rel="noopener">{s.name}</a> : s.name}</b>
-                      {s.title && <p className="soft small">{s.title}</p>}
-                      {s.bio && <p className="soft">{s.bio}</p>}
-                    </div>
-                  ))}
-                </div>
+                <PersonCards people={withMemberCards(speakers.map((s) => ({ name: s.name, role: s.title, url: s.url, note: s.bio })), members)} />
               </section>
             ),
     food: meals.length > 0 && (
@@ -365,14 +360,7 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
                 {(
                   <>
                     {(page.people.points ?? []).length > 0 && <ul className="ev-checks">{page.people.points!.map((x) => <li key={x}>{x}</li>)}</ul>}
-                    <ul className="ev-people">
-                      {page.people.list.map((p) => (
-                        <li key={p.name}>
-                          <span className="mini-avatar">{p.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
-                          <span><b>{p.name}</b><span className="soft small">{p.role}</span></span>
-                        </li>
-                      ))}
-                    </ul>
+                    <PersonCards people={withMemberCards(page.people.list.map((p) => ({ name: p.name, role: p.role })), members)} />
                   </>
                 )}
               </section>
@@ -521,12 +509,17 @@ export default function EventRich({ full, page: pageIn, admin }: { full: FullEve
             <p className="label">Hosted by</p>
             <p><b><Link href={`/${full.org.slug}`}>{full.org.name}</Link></b></p>
             {page.hostAbout && <p className="soft">{page.hostAbout}</p>}
-            {(full.hosts ?? []).length > 0 && <p className="soft small">Team: {listNames(full.hosts!)}</p>}
           </div>
           {(full.partners ?? []).length > 0 && (
             <div>
               <p className="label">In partnership with</p>
               {full.partners!.map((p) => <p key={p.name}><b>{p.url ? <a href={p.url} target="_blank" rel="noopener">{p.name}</a> : p.name}</b></p>)}
+            </div>
+          )}
+          {team.length > 0 && (
+            <div className="ev-team">
+              <p className="label">Our team</p>
+              <PersonCards people={team} />
             </div>
           )}
         </footer>

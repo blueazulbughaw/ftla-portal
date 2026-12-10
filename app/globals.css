@@ -140,10 +140,10 @@ a.venue:hover b { text-decoration: underline; }
 .tbc { color: var(--link); font-weight: 600; }
 .price { font-size: 13px; font-weight: 600; color: var(--fg-soft); }
 .cat { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; color: var(--fg); background: var(--surface-2); }
-.cat.hackathon { background: var(--green); }
-.cat.dinner { background: var(--orange); }
+.cat.hackathon { background: var(--green); color: var(--ink); }
+.cat.dinner { background: var(--orange); color: var(--ink); }
 .cat.social { background: var(--yellow); color: var(--on-fill); }
-.cat.conference, .cat.workshop { background: var(--blue); }
+.cat.conference, .cat.workshop { background: var(--blue); color: var(--ink); }
 .past { margin-top: 20px; }
 .past summary { cursor: pointer; font-weight: 600; }
 
@@ -155,12 +155,17 @@ a.venue:hover b { text-decoration: underline; }
 .block .qlink { background: var(--bg); }
 .qlink span { color: var(--fg-soft); font-size: 15px; }
 .qlink:hover b { text-decoration: underline; }
-.leaders { list-style: none; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
-@media (min-width: 860px) { .leaders { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.leader-card { height: 100%; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 20px 14px; text-align: center; background: var(--surface); border-radius: var(--radius); color: inherit; text-decoration: none; transition: box-shadow 0.15s ease, transform 0.15s ease; }
+/* People cards (homepage Team, event team, speakers, mentors, judges): small, same size everywhere,
+   at most 4 to a row on a computer and 2 on a phone. */
+.leaders { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); max-width: 760px; }
+.leaders > li { min-width: 0; }
+.leader-card { height: 100%; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 12px; overflow-wrap: anywhere; text-align: center; background: var(--surface); border-radius: var(--radius); color: inherit; text-decoration: none; transition: box-shadow 0.15s ease, transform 0.15s ease; }
 a.leader-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); transform: translateY(-1px); }
-.leader-photo { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; margin-bottom: 6px; max-width: none; }
-.leader-initials { display: grid; place-items: center; background: var(--yellow); color: var(--on-fill); font-weight: 700; font-size: 28px; }
+.leader-photo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; max-width: none; }
+.leader-initials { display: grid; place-items: center; background: var(--yellow); color: var(--on-fill); font-weight: 700; font-size: 22px; }
+.leader-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ev-team { grid-column: 1 / -1; display: grid; gap: 6px; justify-items: center; }
+.ev-team .leaders { width: 100%; justify-content: center; grid-template-columns: repeat(auto-fit, minmax(150px, 180px)); }
 .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--yellow); color: var(--on-fill); display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
 
 /* Agenda */
@@ -793,7 +798,7 @@ a.ev-card:hover { background: var(--surface-2); }
 .ev-levels b { font-size: 1.8rem; letter-spacing: -0.02em; }
 
 .ev-foot { display: grid; gap: 20px; padding-top: 24px; border-top: 1px solid var(--line); justify-content: center; text-align: center; }
-@media (min-width: 720px) { .ev-foot:has(> div + div) { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 720px) { .ev-foot:has(> div:not(.ev-team) + div:not(.ev-team)) { grid-template-columns: 1fr 1fr; } }
 .ev-foot > div { display: grid; gap: 6px; align-content: start; }
 
 /* Event form: the event page parts fold away. */
@@ -811,7 +816,7 @@ a.ev-card:hover { background: var(--surface-2); }
    so nothing light sits on light or dark on dark. */
 .hero, .notice, .ann-list li, .chip.on, .role.on, .hub-link.on, .seg a.on, .tile.t-reg, .tile.t-in,
 .ev-track.first, .ev-rules li.key, .ev-give, .ev-agenda li.now, .ev-agenda li.deadline, .ev-demo li.key,
-.ev-feedback, .ev-quick a:hover, .ev-spot, .event-card-top {
+.ev-feedback, .ev-quick a:hover, .ev-spot, .event-card-top, .status-banner, .status-flag {
   --fg-soft: color-mix(in srgb, currentColor 78%, transparent);
   --link: currentColor;
 }
@@ -1001,7 +1006,6 @@ a.ev-card:hover { background: var(--surface-2); }
 /* ---------- Everything fits on a phone: card grids never ask for more width than the screen ---------- */
 .steps { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
-.leaders { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .admin-cards { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .section-toggles { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
 .people-grid { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
@@ -1456,7 +1460,8 @@ a.notif-card:hover b { text-decoration: underline; }
 /* Hosts as tappable chips */
 .chip-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .chip-pick { display: inline-flex !important; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; font-weight: 400; }
-.chip-pick:has(input:checked) { border-color: var(--btn); background: var(--yellow-soft); }
+/* A ticked chip: a light tint of the accent with the page's own text color, so it reads in light and dark mode. */
+.chip-pick:has(input:checked) { border-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 16%, transparent); font-weight: 600; }
 .chip-pick input { margin: 0; }
 .member-search { display: grid; gap: 6px; }
 .pp-free { border-style: dashed; }
