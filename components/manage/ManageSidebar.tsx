@@ -62,7 +62,7 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
           // No list of events here: each event's pages are tabs on the event itself.
         },
         // Demographics is a tab on the Members page.
-        { href: `${base}/community`, label: "Members", icon: "users", also: [`${base}/reports`] },
+        { href: `${base}/community`, label: "Members Settings", icon: "users", also: [`${base}/reports`] },
         // Everyone ticked as Lead, with their titles.
         { href: `${base}/leads`, label: "Leads", icon: "shield" },
       ]

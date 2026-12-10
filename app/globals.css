@@ -1214,6 +1214,20 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 /* The note only matters when it isn't happening as planned. */
 .status-field:has(.status-on input:checked) .status-note-field { display: none; }
 .community-tabs { margin: 0 0 16px; }
+/* Members Settings: invite link on the left, QR code on the right (stacked on phones). */
+.invite-block { grid-template-columns: minmax(0, 1fr) auto; gap: 20px 32px; align-items: center; padding: 28px; }
+.invite-main { display: grid; gap: 16px; min-width: 0; }
+.invite-main .h3 { margin-bottom: 6px; }
+.invite-ways { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.invite-qr { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 20px 24px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; text-align: center; }
+.invite-qr .qr { width: 176px; padding: 10px; }
+@media (max-width: 760px) { .invite-block { grid-template-columns: minmax(0, 1fr); padding: 18px; } .invite-qr { justify-self: stretch; } }
+.member-counts { gap: 6px; }
+.role-key { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.role-key li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+@media (max-width: 760px) { .role-key { grid-template-columns: minmax(0, 1fr); } }
+.member-search { margin-top: 8px; }
+.team-add { margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
 /* Every tab row in the app uses these folder tabs (icons sit beside the words). */
 .folder-tabs a { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
 .cancelled-page { justify-items: start; }

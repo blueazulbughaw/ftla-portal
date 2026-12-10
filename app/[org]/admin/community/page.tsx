@@ -42,27 +42,44 @@ export default async function Members({ params, searchParams }: { params: Promis
           The members list needs a database update. Run supabase/updates/2026-12-profile-questions-and-surveys.sql in the Supabase SQL Editor.
         </p>
       )}
-      <div className="block">
-        <h2 className="h3">Invite people</h2>
-        <p className="soft small">
-          Share this link by email, text or on social media. Anyone who signs in or creates an account from it,
-          including with Google, joins {org.name} right away and lands on your community&apos;s page.
-        </p>
-        <CopyLink url={inviteUrl} />
-        <div className="qr-card">
-          <p className="soft small">Or let people scan this with their phone camera. Put it on a slide, a flyer or the welcome table.</p>
-          <div className="qr" dangerouslySetInnerHTML={{ __html: inviteQr }} />
-          <p className="center"><a className="btn ghost small" href={invitePng} download={`${org.slug}-invite-qr.png`}>Download QR code for printing</a></p>
+      <div className="block invite-block">
+        <div className="invite-main">
+          <div>
+            <h2 className="h3">Invite people</h2>
+            <p className="soft">
+              Share this link by email, text or on social media. Anyone who signs in or creates an account from it,
+              including with Google, joins {org.name} right away and lands on your community&apos;s page.
+            </p>
+          </div>
+          <CopyLink url={inviteUrl} />
+          <ul className="invite-ways soft small">
+            <li>Paste the link in your group chat, newsletter or event page.</li>
+            <li>Show the QR code on a slide, a flyer or the welcome table.</li>
+          </ul>
         </div>
+        <figure className="invite-qr">
+          <div className="qr" dangerouslySetInnerHTML={{ __html: inviteQr }} />
+          <figcaption className="soft small">Scan with a phone camera to join</figcaption>
+          <a className="btn ghost small" href={invitePng} download={`${org.slug}-invite-qr.png`}>Download for printing</a>
+        </figure>
       </div>
       <div className="block">
-        <h2 className="h3">Members</h2>
-        <p className="soft small">
-          {everyone.length} {everyone.length === 1 ? "person" : "people"}, {memberCount} {memberCount === 1 ? "member" : "members"}.
-          Anyone who signs up from your pages joins as a member. Tick Community Admin, Lead or both; a change saves right away. Community Admins can change settings and roles. Leads can add and edit events.
-          Untick both to make someone a regular member again. Leads and their titles are on the <Link href={`/${org.slug}/admin/leads`}>Leads</Link> page.
-        </p>
-        <form className="row" role="search">
+        <div className="card-head">
+          <div>
+            <h2 className="h3">Members</h2>
+            <p className="soft small">Anyone who signs up from your pages joins as a member. Ticking a box saves right away.</p>
+          </div>
+          <div className="row member-counts">
+            <span className="pill">{everyone.length} {everyone.length === 1 ? "person" : "people"}</span>
+            <span className="pill soon">{memberCount} {memberCount === 1 ? "member" : "members"}</span>
+          </div>
+        </div>
+        <ul className="role-key small">
+          <li><b>Community Admin</b><span className="soft">Changes settings and roles.</span></li>
+          <li><b>Lead</b><span className="soft">Adds and edits events. Titles are on the <Link href={`/${org.slug}/admin/leads`}>Leads</Link> page.</span></li>
+          <li><b>Neither</b><span className="soft">A regular member.</span></li>
+        </ul>
+        <form className="row member-search" role="search">
           <input name="q" defaultValue={q} placeholder="Search by name or location" aria-label="Search members" style={{ flex: 1 }} />
           <button className="btn small">Search</button>
           {needle && <a href="?" className="small">Clear</a>}
@@ -119,7 +136,7 @@ export default async function Members({ params, searchParams }: { params: Promis
           </table>
         </div>
         {isOrgAdmin && (
-          <form action={addTeamMember} className="form">
+          <form action={addTeamMember} className="form team-add">
             {hidden}
             <label>Add someone to the team by email<input name="email" type="email" required placeholder="They need to have signed in once" /></label>
             <div className="row">
