@@ -1213,6 +1213,10 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 /* The note only matters when it isn't happening as planned. */
 .status-field:has(.status-on input:checked) .status-note-field { display: none; }
 .community-tabs { margin: 0 0 16px; }
+/* A titled group inside an editor tab (Basics: When and where, About, Tickets, Status). */
+.form fieldset.ed-sub { gap: 12px; padding-top: 4px; }
+.form fieldset.ed-sub + fieldset.ed-sub { padding-top: 18px; border-top: 1px solid var(--line); }
+.ed-sub > legend { float: left; width: 100%; margin-bottom: 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-soft); }
 /* The event's name above its tabs. */
 .event-title-card { padding: 16px 20px; }
 .event-title-card label { display: grid; gap: 4px; }
