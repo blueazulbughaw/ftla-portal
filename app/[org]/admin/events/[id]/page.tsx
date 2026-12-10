@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import EventForm from "@/components/manage/EventForm";
 import Notice from "@/components/hub/Notice";
-import { copyEvent, deleteEvent } from "@/app/manage/actions";
+import { deleteEvent } from "@/app/manage/actions";
 import { manageContext, orgMembers, orgTeam } from "@/lib/manage";
 import type { EventRow } from "@/lib/data";
 import type { FeatureKey } from "@/lib/features";
@@ -19,19 +19,6 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
   return (
     <>
       <Notice ok={ok} error={error} />
-      <details className="block copy-event">
-        <summary><strong>Use as a template</strong> <span className="soft small">Copy this event, with all its sections, to a new date.</span></summary>
-        <form action={copyEvent} className="form">
-          <input type="hidden" name="org_slug" value={org.slug} />
-          <input type="hidden" name="event_id" value={event.id} />
-          <div className="form two">
-            <label>New date<input type="date" name="starts_on" required /></label>
-            <label>Title for the copy<input name="title" defaultValue={event.title} maxLength={160} /></label>
-          </div>
-          <label className="inline"><input type="checkbox" name="copy_plan" defaultChecked /> Also copy the planning to-dos, budget, promotion plan and shopping list (reset to not started)</label>
-          <p><button className="btn small">Make a copy</button></p>
-        </form>
-      </details>
       <EventForm titleOutside org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} members={members} />
       {!event.deleted_at && (
         <details className="block danger" id="delete">

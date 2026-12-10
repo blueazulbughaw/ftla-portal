@@ -13,7 +13,7 @@ export default async function EventAdminLayout({ children, params }: { children:
   return (
     <div className="event-admin">
       {/* Which event this is, on every tab. The name is editable on the Settings tab. */}
-      <EventTitleCard title={event.title} base={`/${org.slug}/admin/events/${id}`} />
+      <EventTitleCard title={event.title} base={`/${org.slug}/admin/events/${id}`} orgSlug={org.slug} eventId={event.id} publicHref={`/${org.slug}/events/${event.slug}`} />
       {event.deleted_at && (
         <form action={restoreEvent} className="notice row">
           <input type="hidden" name="org_slug" value={org.slug} />
@@ -22,12 +22,9 @@ export default async function EventAdminLayout({ children, params }: { children:
           <button className="btn small">Restore it</button>
         </form>
       )}
-      {/* No heading: the event's name is in the page itself. Its tabs, and a link to see its public page. */}
+      {/* The event's tabs. The link to its public page is in the name card above. */}
       <div className="event-tabs-row">
         <EventTabs base={`/${org.slug}/admin/events/${id}`} reporting={org.addons.includes("reporting")} />
-        <a href={`/${org.slug}/events/${event.slug}`} target="_blank" rel="noopener" className="btn small ghost-plain">
-          View event page ↗
-        </a>
       </div>
       {!event.published && !event.deleted_at && <p className="notice">This event is a draft. Only your team can see it. Tick Published in the Basics tab to share it.</p>}
       {children}
