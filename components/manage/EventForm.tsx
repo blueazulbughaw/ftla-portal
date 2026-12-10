@@ -60,6 +60,21 @@ type Type = { id: string; name: string; features: FeatureKey[] };
 /** Someone on the organization's team (admin or organizer) who can host an event. */
 export type TeamPerson = { id: string; name: string; role: string };
 
+/** Registration sites: the choice sets the event page's button text. */
+const REGISTER_SITES = [
+  { label: "Luma", value: "Register on Luma", hosts: ["lu.ma", "luma.com"] },
+  { label: "Partiful", value: "RSVP on Partiful", hosts: ["partiful.com"] },
+  { label: "Eventbrite", value: "Get tickets on Eventbrite", hosts: ["eventbrite."] },
+  { label: "Other", value: "", hosts: [] as string[] },
+];
+
+/** The saved button text, else a guess from the registration link's address. */
+function registerLabelFor(label?: string | null, url?: string | null): string {
+  if (label) return label;
+  const site = url ? REGISTER_SITES.find((s) => s.hosts.some((h) => url.includes(h))) : undefined;
+  return site?.value ?? "";
+}
+
 /** A group of fields that belongs to one tab. */
 function Group({ tab, title, children }: { tab: string; title?: string; children: React.ReactNode }) {
   return (
@@ -86,7 +101,7 @@ function Part({ title, help, filled, icon, tint, children }: { title: string; he
 
 // The add/edit event form, in tabs that follow the public event page from top to bottom.
 // Every field stays in the one form, so autosave and Save keep everything.
-export default function EventForm({ org, types, event, team = [], members = [], detailsOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; members?: Member[]; detailsOutside?: boolean }) {
+export default function EventForm({ org, types, event, team = [], members = [], titleOutside = false }: { org: Org; types: Type[]; event?: EventRow; team?: TeamPerson[]; members?: Member[]; titleOutside?: boolean }) {
   const d: EventDetails = event?.details ?? {};
   const h = d.hackathon;
   // Switched on: what this event saved, else what its type usually has.
@@ -145,18 +160,38 @@ export default function EventForm({ org, types, event, team = [], members = [], 
       <EditorTabs formId="event-form" tabs={TABS} />
 
       {/* ---------- Basics ---------- */}
-      <Group tab="basics" title={detailsOutside ? "About the event" : "Details"}>
-        {!detailsOutside && (
-          <>
-            <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>
-            <div className="form two">
-              <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
-              <TimeRangeField name="time_text" initial={event?.time_text} />
+      <Group tab="basics">
+        {/* On an existing event the name is in the card above the tabs. */}
+        {!titleOutside && <label>Title<input name="title" required maxLength={160} defaultValue={event?.title} /></label>}
+        <div className="form two">
+          <label>Date<input name="starts_on" type="date" required defaultValue={event?.starts_on} /></label>
+          <TimeRangeField name="time_text" initial={event?.time_text} />
+        </div>
+        <div className="form two">
+          <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place ?? ""} /></label>
+          <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
+        </div>
+        <EntryField name="price" initial={event?.price} />
+        {event && (
+          <fieldset className="status-field">
+            <legend>Is it still happening?</legend>
+            <input type="hidden" name="d_status_field" value="1" />
+            <div className="status-choices">
+              {[
+                { value: "", label: "Yes, as planned" },
+                { value: "postponed", label: "Postponed" },
+                { value: "cancelled", label: "Cancelled" },
+              ].map((o) => (
+                <label key={o.value || "on"} className={`choice status-${o.value || "on"}`}>
+                  <input type="radio" name="d_status" value={o.value} defaultChecked={(d.status ?? "") === o.value} /> <span>{o.label}</span>
+                </label>
+              ))}
             </div>
-            <label>Venue<input name="place" maxLength={160} placeholder="Venue name" defaultValue={event?.place} /></label>
-            <label>Address<input name="address" maxLength={240} placeholder="Street, city" defaultValue={event?.address ?? ""} /></label>
-            <EntryField name="price" initial={event?.price} />
-          </>
+            <label className="status-note-field">
+              What should people know? <span className="soft small">(optional)</span>
+              <input name="d_status_note" maxLength={200} placeholder="Moved to January 15, same place." defaultValue={d.statusNote ?? ""} />
+            </label>
+          </fieldset>
         )}
         <label>Short summary<textarea name="summary" rows={2} maxLength={400} defaultValue={event?.summary} placeholder="One or two lines under the title." /></label>
         <label>Full description<textarea name="description" rows={5} maxLength={5000} defaultValue={event?.description ?? ""} /></label>
@@ -169,7 +204,17 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             </select>
             <span className="soft small hint">Picking a type switches on its usual sections. You can change any of them.</span>
           </label>
-          <label>Registration link<input name="register_url" placeholder="https://lu.ma/..." defaultValue={event?.register_url ?? ""} /></label>
+        </div>
+        <div className="form two">
+          <label>Registration page URL<input name="register_url" type="url" placeholder="https://lu.ma/..." defaultValue={event?.register_url ?? ""} /></label>
+          <label>
+            Where do people register?
+            <select name="register_label" defaultValue={registerLabelFor(event?.register_label, event?.register_url)}>
+              {REGISTER_SITES.map((s) => <option key={s.label} value={s.value}>{s.label}</option>)}
+              {event?.register_label && !REGISTER_SITES.some((s) => s.value === event.register_label) && <option value={event.register_label}>{event.register_label}</option>}
+            </select>
+            <span className="soft small hint">Sets the button on the event page, like &quot;Register on Luma&quot;.</span>
+          </label>
         </div>
         <TypeDefaults types={types.map((t) => ({ id: t.id, features: t.features ?? [] }))} fallback={DEFAULT_FEATURES} />
         <label className="inline"><input type="checkbox" name="published" defaultChecked={event?.published} /> Published (shows on your public page)</label>

@@ -293,35 +293,11 @@ function readSessions(json: string): EventDetails["sessions"] {
     });
 }
 
-/** Postponed or cancelled, from the Details card. Empty means it happens as planned. */
+/** Postponed or cancelled, from the Basics tab. Empty means it happens as planned. */
 function readStatus(formData: FormData): Pick<EventDetails, "status" | "statusNote"> {
   const v = String(formData.get("d_status") ?? "");
   const status = v === "postponed" || v === "cancelled" ? v : undefined;
   return { status, statusNote: status ? str(formData, "d_status_note", 200) || undefined : undefined };
-}
-
-/** The Details card above an event's tabs: name, date, time and place, saved on their own from any tab. */
-export async function saveEventDetails(formData: FormData) {
-  const { supabase } = await signedIn();
-  const orgSlug = str(formData, "org_slug", 60);
-  const id = str(formData, "event_id", 60);
-  const backTo = str(formData, "back", 200);
-  const page = backTo.startsWith(`/${orgSlug}/admin/events/${id}`) ? backTo : `/${orgSlug}/admin/events/${id}`;
-  const title = str(formData, "title", 160);
-  const date = str(formData, "starts_on", 10);
-  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) back(page, "Add a title and a date.", "error");
-  // Row-level security only lets this organization's team change its events.
-  const { data: cur } = await supabase.from("events").select("details").eq("id", id).maybeSingle();
-  const details: EventDetails = { ...((cur?.details as EventDetails | null) ?? {}), ...readStatus(formData) };
-  const { data, error } = await supabase
-    .from("events")
-    .update({ title, starts_on: date, time_text: str(formData, "time_text", 80), place: str(formData, "place", 160), address: str(formData, "address", 240) || null, price: str(formData, "price", 60) || null, details })
-    .eq("id", id)
-    .select("id");
-  if (error) back(page, `Couldn't save: ${error.message}`, "error");
-  if (!data?.length) back(page, "Only your community's team can change this event.", "error");
-  revalidatePath(`/${orgSlug}`, "layout");
-  back(page, "Details saved.");
 }
 
 type EventWrite = { ok: true; id: string; orgSlug: string; created: boolean } | { ok: false; error: string; formPath: string };

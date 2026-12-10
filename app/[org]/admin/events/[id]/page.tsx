@@ -32,7 +32,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
           <p><button className="btn small">Make a copy</button></p>
         </form>
       </details>
-      <EventForm detailsOutside org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} members={members} />
+      <EventForm titleOutside org={org} event={event as EventRow} types={(types ?? []) as { id: string; name: string; features: FeatureKey[] }[]} team={team} members={members} />
       {!event.deleted_at && (
         <details className="block danger" id="delete">
           <summary><strong>Delete this event</strong> <span className="soft small">Takes it off your public page and the hub. You can restore it later.</span></summary>
