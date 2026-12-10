@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 export default function EventTabsNav({ tabs }: { tabs: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <nav className="tabs" aria-label="Event sections">
+    <nav className="folder-tabs community-tabs" aria-label="Event sections">
       {tabs.map((t) => {
         const on = path === t.href;
         return (

@@ -40,7 +40,7 @@ export default function AdminTabs({ org, home, owner = false }: { org: string; h
   const tabs = groups.find((g) => g.some((t) => path === t.href || path.startsWith(`${t.href}/`) && t.href !== b));
   if (!tabs) return null;
   return (
-    <nav className="seg admin-tabs" aria-label="This section">
+    <nav className="folder-tabs community-tabs" aria-label="This section">
       {tabs.map((t) => {
         const on = path === t.href || (t.href !== b && path.startsWith(`${t.href}/`));
         return (

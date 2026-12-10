@@ -13,7 +13,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
     <>
       <Hero kicker="FaithTech LA" title="Hub Guide." intro="Quick videos, helpful answers and tips to get the most from the hub." />
       <div className="hub-body">
-        <nav className="tabs" aria-label="Hub guide">
+        <nav className="folder-tabs community-tabs" aria-label="Hub guide">
           <Link href="/hub/guide" className={!faqs ? "on" : ""}><Icon name="play" size={18} /> Video guides</Link>
           <Link href="/hub/guide?tab=faqs" className={faqs ? "on" : ""}><Icon name="help" size={18} /> FAQs</Link>
         </nav>

@@ -323,10 +323,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
 .save.is-saved { color: var(--fg-soft); }
 
 /* Tabs, info cards */
-.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--fg-soft); text-decoration: none; white-space: nowrap; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
-.tabs a:hover { color: var(--fg); }
-.tabs a.on { color: var(--fg); font-weight: 600; border-bottom-color: var(--yellow); }
 .callout { display: flex; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 12px; background: var(--surface); }
 .callout > div { display: grid; gap: 4px; }
 .grid2, .grid3 { display: grid; gap: 12px; }
@@ -603,7 +599,6 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .side-group { display: grid; gap: 2px; margin: 2px 0 8px; padding: 5px; border-radius: 10px; background: var(--surface); }
 .side-group .hub-link:hover { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) { .side-section .chev { transition: none; } }
-.admin-tabs { display: flex; flex-wrap: wrap; gap: 4px; max-width: none; width: fit-content; margin: 0 0 16px; }
 
 /* Event form: each section's settings sit right under its switch, shown while it is on */
 .event-form .sec { display: grid; }
@@ -1219,6 +1214,8 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 /* The note only matters when it isn't happening as planned. */
 .status-field:has(.status-on input:checked) .status-note-field { display: none; }
 .community-tabs { margin: 0 0 16px; }
+/* Every tab row in the app uses these folder tabs (icons sit beside the words). */
+.folder-tabs a { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
 .cancelled-page { justify-items: start; }
 .tile.is-cancelled { cursor: default; }
 .tile.is-cancelled b { text-decoration: none; }
@@ -1404,14 +1401,10 @@ a.notif-card:hover b { text-decoration: underline; }
 @media (max-width: 640px) { .pp-list li { grid-template-columns: auto minmax(0, 1fr) auto; } .pp-list li input { grid-column: 1 / -1; } }
 
 /* Event editor tabs: one group at a time; every field stays in the form. */
-.ed-tabs-wrap { position: sticky; top: 61px; z-index: 6; background: var(--bg); padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
-.ed-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.ed-tabs::-webkit-scrollbar { display: none; }
-.ed-tab { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
-.ed-tab:hover { border-color: var(--btn); }
-.ed-tab.on { background: var(--deep-bg); color: var(--deep-fg); border-color: var(--deep-bg); }
+.ed-tabs-wrap { position: sticky; top: 61px; z-index: 6; background: var(--bg); padding: 8px 0 4px; }
+.ed-tabs-wrap .folder-tabs { margin-top: 0; }
 .ed-hint { margin: 6px 2px 0; }
-.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-tab[data-only-with="hackathon"] { display: none; }
+.event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-tabs-wrap button[data-only-with="hackathon"] { display: none; }
 .event-form .ed-group { display: grid; gap: 12px; }
 .event-form[data-active="basics"] [data-tab]:not([data-tab="basics"]),
 .event-form[data-active="before"] [data-tab]:not([data-tab="before"]),
