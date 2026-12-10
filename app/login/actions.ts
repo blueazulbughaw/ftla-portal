@@ -1,5 +1,6 @@
 "use server";
 
+import { safePath } from "@/lib/safe-path";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ async function rememberNext(formData: FormData) {
 /** Where to go after signing in: a page on this site, or the hub. */
 function nextPath(formData: FormData): string {
   const n = String(formData.get("next") || "");
-  return n.startsWith("/") && !n.startsWith("//") ? n : "/hub";
+  return safePath(n);
 }
 
 function readForm(formData: FormData) {
@@ -92,5 +93,5 @@ export async function signOut(formData?: FormData) {
     await supabase.auth.signOut();
   }
   const to = String(formData?.get("then") ?? "");
-  redirect(to.startsWith("/") && !to.startsWith("//") ? to : "/");
+  redirect(safePath(to, "/"));
 }

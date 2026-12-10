@@ -1,3 +1,4 @@
+import { safePath } from "@/lib/safe-path";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { afterSignIn, joinPendingOrg } from "@/lib/join";
@@ -26,5 +27,5 @@ export async function GET(request: NextRequest) {
 
 /** Only allow going back to a page on this site. */
 function safeNext(n: string | null): string {
-  return n && n.startsWith("/") && !n.startsWith("//") ? n : "/hub";
+  return safePath(n);
 }

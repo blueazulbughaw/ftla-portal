@@ -1,3 +1,4 @@
+import { safePath } from "@/lib/safe-path";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, getUser } from "@/lib/supabase/server";
 
@@ -8,6 +9,6 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id).select("link").maybeSingle();
   const link = (data?.link as string | null) ?? "/hub/notifications";
-  const safe = link.startsWith("/") && !link.startsWith("//") ? link : "/hub/notifications";
+  const safe = safePath(link, "/hub/notifications");
   return NextResponse.redirect(new URL(safe, request.url));
 }
