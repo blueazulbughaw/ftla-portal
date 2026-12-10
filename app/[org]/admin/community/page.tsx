@@ -3,11 +3,8 @@ import AutoSubmitCheckbox from "@/components/manage/AutoSubmitCheckbox";
 import { removeTeammate, setMemberRoles } from "@/app/manage/actions";
 import Link from "next/link";
 import { manageContext } from "@/lib/manage";
-import QRCode from "qrcode";
-import { siteOrigin } from "@/lib/site";
-import CopyLink from "@/components/manage/CopyLink";
 
-export const metadata = { title: "Members" };
+export const metadata = { title: "Members & Roles" };
 
 type Person = { user_id: string; role: string; display_name: string | null; email: string | null; joined_at: string | null; region?: string | null; share_token?: string | null; title?: string | null; organizer?: boolean | null; serve?: string[] | null; contact_to_volunteer?: boolean | null };
 
@@ -20,13 +17,6 @@ export default async function Members({ params, searchParams }: { params: Promis
   const everyone = (data ?? []) as Person[];
   const needle = q.trim().toLowerCase();
   const people = needle ? everyone.filter((p) => `${p.display_name ?? ""} ${p.email ?? ""} ${p.region ?? ""}`.toLowerCase().includes(needle)) : everyone;
-  // The community's invite link, with this site's own address so it works wherever it is pasted.
-  // Scanning the QR code opens the same link, so people at an event or a service can join from their phone.
-  const inviteUrl = `${await siteOrigin()}/join/${org.slug}`;
-  const [inviteQr, invitePng] = await Promise.all([
-    QRCode.toString(inviteUrl, { type: "svg", margin: 1, color: { dark: "#16160c", light: "#ffffff" } }),
-    QRCode.toDataURL(inviteUrl, { margin: 2, width: 1024, color: { dark: "#16160c", light: "#ffffff" } }),
-  ]);
   const memberCount = everyone.filter((p) => p.role === "member").length;
   const hidden = (
     <>
@@ -42,31 +32,10 @@ export default async function Members({ params, searchParams }: { params: Promis
           The members list needs a database update. Run supabase/updates/2026-12-profile-questions-and-surveys.sql in the Supabase SQL Editor.
         </p>
       )}
-      <div className="block invite-block">
-        <div className="invite-main">
-          <div>
-            <h2 className="h3">Invite people</h2>
-            <p className="soft">
-              Share this link by email, text or on social media. Anyone who signs in or creates an account from it,
-              including with Google, joins {org.name} right away and lands on your community&apos;s page.
-            </p>
-          </div>
-          <CopyLink url={inviteUrl} />
-          <ul className="invite-ways soft small">
-            <li>Paste the link in your group chat, newsletter or event page.</li>
-            <li>Show the QR code on a slide, a flyer or the welcome table.</li>
-          </ul>
-        </div>
-        <figure className="invite-qr">
-          <div className="qr" dangerouslySetInnerHTML={{ __html: inviteQr }} />
-          <figcaption className="soft small">Scan with a phone camera to join</figcaption>
-          <a className="btn ghost small" href={invitePng} download={`${org.slug}-invite-qr.png`}>Download for printing</a>
-        </figure>
-      </div>
       <div className="block">
         <div className="card-head">
           <div>
-            <h2 className="h3">Members</h2>
+            <h2 className="h3">Members &amp; Roles</h2>
             <p className="soft small">Anyone who signs up from your pages joins as a member. Ticking a box saves right away.</p>
           </div>
           <div className="row member-counts">

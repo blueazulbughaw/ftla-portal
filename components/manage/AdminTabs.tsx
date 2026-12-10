@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 /**
  * Tabs across the top of an admin area, so related pages sit together instead of in the menu:
  * Homepage Settings (sections, look and feel), Community Settings (details, sign-up questions,
- * add-ons, Luma and webhooks), Events (events, event types) and Members (members, leads, demographics).
+ * add-ons, Luma and webhooks), Events (events, event types) and Members (members & roles, leads, demographics, invite).
  */
 export default function AdminTabs({ org, home, owner = false }: { org: string; home: boolean; owner?: boolean }) {
   const path = usePathname();
@@ -32,9 +32,10 @@ export default function AdminTabs({ org, home, owner = false }: { org: string; h
       { label: "Event types", href: `${b}/types` },
     ],
     [
-      { label: "Members", href: `${b}/community` },
+      { label: "Members & Roles", href: `${b}/community` },
       { label: "Leads", href: `${b}/leads` },
       { label: "Demographics", href: `${b}/reports` },
+      { label: "Invite to Community", href: `${b}/invite` },
     ],
   ];
   const tabs = groups.find((g) => g.some((t) => path === t.href || path.startsWith(`${t.href}/`) && t.href !== b));
