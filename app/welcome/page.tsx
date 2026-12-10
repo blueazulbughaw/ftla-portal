@@ -1,3 +1,4 @@
+import { safePath } from "@/lib/safe-path";
 import { redirect } from "next/navigation";
 import Notice from "@/components/hub/Notice";
 import { saveWelcome } from "@/app/hub/actions";
@@ -29,7 +30,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   const profile: P | null = loadError
     ? (await supabase.from("profiles").select("display_name,region,heard_from").eq("id", user.id).maybeSingle()).data
     : loaded;
-  if (profile?.region && profile?.heard_from && (!askGender || profile?.gender)) redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/hub");
+  if (profile?.region && profile?.heard_from && (!askGender || profile?.gender)) redirect(safePath(next));
   // Answers to questions the organization added (none before its database update is run).
   const { data: extra } = await supabase.from("profiles").select("signup_answers").eq("id", user.id).maybeSingle();
   const answers = (extra?.signup_answers ?? {}) as Record<string, string | string[]>;

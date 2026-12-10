@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient, getUser } from "@/lib/supabase/server";
 
-const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+// A cell starting with = + - @ (or a tab or return) could run as a formula in Excel or Sheets,
+// so it gets a leading apostrophe and shows as plain text.
+const FORMULA_START = /^[=+\-@\t\r]/;
+const cell = (v: unknown): string => {
+  const s = String(v ?? "");
+  const safe = FORMULA_START.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 /** Registrations for one event as a spreadsheet file. The database rules limit it to the event's team. */
 export async function GET(_req: Request, { params }: { params: Promise<{ org: string; event: string }> }) {

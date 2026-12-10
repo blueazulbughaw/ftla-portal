@@ -1,3 +1,4 @@
+import { safePath } from "@/lib/safe-path";
 import { redirect } from "next/navigation";
 import { createClient, getUser, supabaseConfigured } from "@/lib/supabase/server";
 import { getOrg } from "@/lib/data";
@@ -15,7 +16,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; info?: string; next?: string; org?: string }>;
 }) {
   const { error, info, next, org: orgParam } = await searchParams;
-  const goTo = next && next.startsWith("/") && !next.startsWith("//") ? next : "/hub";
+  const goTo = safePath(next);
   // Signing up from an organization's page makes you one of its members.
   const org = cleanOrgSlug(orgParam) ? await getOrg(cleanOrgSlug(orgParam)!) : null;
   const user = await getUser();

@@ -1,5 +1,6 @@
 "use server";
 
+import { safePath } from "@/lib/safe-path";
 // Everything the hub saves goes through these server actions.
 // Each one checks who is signed in, then writes to Supabase. The database rules in
 // supabase/schema.sql stop anyone from changing data that isn't theirs.
@@ -181,7 +182,8 @@ export async function saveWelcome(formData: FormData) {
   const region = clean(formData.get("region"), 80);
   const heardFrom = clean(formData.get("heard_from"), 80);
   const next = String(formData.get("next") ?? "");
-  const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/welcome") ? next : "/hub";
+  const picked = safePath(next);
+  const safe = picked.startsWith("/welcome") ? "/hub" : picked;
   const self = `/welcome?next=${encodeURIComponent(safe)}`;
   const gender = readGender(formData.get("gender"));
   // Gender is asked only once its database update has been run.
@@ -233,5 +235,5 @@ export async function listMeInDirectory(formData: FormData) {
   const back = String(formData.get("back") ?? "/hub");
   await supabase.from("profiles").update({ in_directory: true }).eq("id", user.id);
   revalidatePath(back);
-  redirect(`${back.startsWith("/") ? back : "/hub"}?ok=${encodeURIComponent("You're on the list. Others can now see your card.")}`);
+  redirect(`${safePath(back)}?ok=${encodeURIComponent("You're on the list. Others can now see your card.")}`);
 }
