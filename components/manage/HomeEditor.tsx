@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Icon, { type AnyIcon } from "@/components/Icon";
-import { SECTION_TYPES, typeName, type Section, type SectionItem, type SectionType } from "@/lib/home";
+import { ONCE_TYPES, SECTION_TYPES, typeName, type Section, type SectionItem, type SectionType } from "@/lib/home";
 
 const newId = (t: string) => `${t}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -188,13 +188,17 @@ export default function HomeEditor({ initial, orgSlug }: { initial: Section[]; o
 
       {picking ? (
         <div className="he-gallery" role="group" aria-label="Choose a section to add">
-          {SECTION_TYPES.map((t) => (
-            <button key={t.type} type="button" className="he-pick" onClick={() => add(t.type)}>
-              <span className={`he-ico ${LOOK[t.type].tint}`}><Icon name={LOOK[t.type].icon} size={20} /></span>
-              <b>{t.name}</b>
-              <span className="soft small">{t.help}</span>
-            </button>
-          ))}
+          {SECTION_TYPES.map((t) => {
+            // Banner, Donate and Team can be added once; the rest as many times as you like.
+            const taken = ONCE_TYPES.includes(t.type) && rows.some((r) => r.type === t.type);
+            return (
+              <button key={t.type} type="button" className="he-pick" onClick={() => add(t.type)} disabled={taken} title={taken ? "Already on your homepage" : undefined}>
+                <span className={`he-ico ${LOOK[t.type].tint}`}><Icon name={LOOK[t.type].icon} size={20} /></span>
+                <b>{t.name}</b>
+                <span className="soft small">{taken ? "Already on your homepage. Only one is allowed." : t.help}</span>
+              </button>
+            );
+          })}
           <button type="button" className="btn ghost-plain small he-cancel" onClick={() => setPicking(false)}>Cancel</button>
         </div>
       ) : (

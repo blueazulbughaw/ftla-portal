@@ -16,6 +16,7 @@ import { STARTER_TYPES, ALL_FEATURES, DEFAULT_FEATURES, PUBLIC_SECTIONS, type Fe
 import { HOME_ORG_SLUG, type EventDetails } from "@/lib/data";
 import { copyBuiltins } from "@/lib/builtins";
 import { cleanHtml, readSections } from "@/lib/home";
+import { sectionOrder } from "@/lib/event-sections";
 import { lumaGuests } from "@/lib/luma";
 import { COLOR_MODES, FONTS, PRESETS, hex, type Theme } from "@/lib/themes";
 import { laLocalToIso } from "@/lib/time";
@@ -314,6 +315,15 @@ async function writeEvent(formData: FormData): Promise<EventWrite> {
   const has = (k: string) => formData.has(`d_${k}`);
   const text = (k: string) => String(formData.get(`d_${k}`) ?? "");
   if (formData.has("d_status_field")) Object.assign(details, readStatus(formData));
+  if (formData.has("d_section_order")) {
+    let saved: unknown = [];
+    try {
+      saved = JSON.parse(String(formData.get("d_section_order")));
+    } catch {
+      // A broken value keeps the usual order.
+    }
+    details.sectionOrder = sectionOrder(Array.isArray(saved) ? saved.map(String) : []);
+  }
   if (formData.has("public_sections_field")) {
     const picked = formData.getAll("public_sections").map(String);
     details.publicSections = PUBLIC_SECTIONS.filter((k) => picked.includes(k));

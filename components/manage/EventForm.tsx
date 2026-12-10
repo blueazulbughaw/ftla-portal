@@ -3,6 +3,7 @@ import { saveEvent } from "@/app/manage/actions";
 import SectionCard from "./SectionCard";
 import AutoSave from "./AutoSave";
 import EditorTabs from "./EditorTabs";
+import PageOrder from "./PageOrder";
 import { EDITOR_TABS } from "@/lib/editor-tabs";
 import PeoplePicker, { type Member } from "./PeoplePicker";
 import Icon, { type AnyIcon } from "@/components/Icon";
@@ -244,6 +245,11 @@ export default function EventForm({ org, types, event, team = [], members = [], 
           ) : (
             <p className="soft small">This event will be a public landing page. Turn on the Participant hub add-on to let people sign in.</p>
           )}
+        </Sub>
+
+        <Sub title="Page order">
+          <p className="soft small">The order of the sections on the public event page. Sections with nothing filled in are skipped.</p>
+          <PageOrder initial={d.sectionOrder} />
         </Sub>
       </Group>
 

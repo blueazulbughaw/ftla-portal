@@ -28,6 +28,9 @@ export type Section = {
   extra?: boolean;
 };
 
+/** Sections a homepage can have only one of. */
+export const ONCE_TYPES: SectionType[] = ["hero", "donate", "people"];
+
 export const SECTION_TYPES: { type: SectionType; name: string; help: string }[] = [
   { type: "hero", name: "Banner", help: "The big yellow block at the top, with your headline." },
   { type: "events", name: "Upcoming events", help: "Your published events, soonest first." },
@@ -135,9 +138,15 @@ export function readSections(json: string): Section[] {
   }
   if (!Array.isArray(raw)) return [];
   const types = SECTION_TYPES.map((t) => t.type);
+  const seen = new Set<SectionType>();
   return raw.slice(0, 40).flatMap((r: Record<string, unknown>, i: number): Section[] => {
     const type = s(r.type, 20) as SectionType;
     if (!types.includes(type)) return [];
+    // Banner, Donate and Team: only the first one is kept.
+    if (ONCE_TYPES.includes(type)) {
+      if (seen.has(type)) return [];
+      seen.add(type);
+    }
     const items = Array.isArray(r.items)
       ? r.items.slice(0, 40).map((x: Record<string, unknown>) => ({ title: s(x.title, 160), body: s(x.body, 600) || undefined, url: link(s(x.url, 500)) })).filter((x) => x.title)
       : undefined;

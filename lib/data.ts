@@ -62,6 +62,8 @@ export type EventDetails = {
   onTheDay?: HubInfo["onTheDay"];
   /** Sections the organizers ticked to also show on the public event page. */
   publicSections?: FeatureKey[];
+  /** The order of the public event page's sections (see lib/event-sections.ts). Empty means the usual order. */
+  sectionOrder?: string[];
   /** Slides, recordings and links shown on the event page. adminOnly ones only show to the team. */
   artifacts?: Artifact[];
   /** Activity forms: sign-up links like a potluck list or gift exchange. */
@@ -135,6 +137,8 @@ export type FullEvent = {
   page?: import("./event-page").EventPage;
   /** Sections that also show on the public event page. */
   publicSections?: FeatureKey[];
+  /** The order of the public event page's sections (see lib/event-sections.ts). Empty means the usual order. */
+  sectionOrder?: string[];
 };
 
 const slugWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
@@ -242,6 +246,7 @@ export function fromRow(r: EventRow): FullEvent {
     showMap: d.showMap !== false,
     page: d.page,
     publicSections: d.publicSections,
+    sectionOrder: d.sectionOrder,
     orgWebsite: org.website ?? undefined,
   };
 }
