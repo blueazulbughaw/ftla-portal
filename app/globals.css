@@ -820,7 +820,7 @@ a.ev-card:hover { background: var(--surface-2); }
   --fg-soft: color-mix(in srgb, currentColor 78%, transparent);
   --link: currentColor;
 }
-:is(.hero, .notice, .ann-list li, .ev-track.first, .ev-rules li.key, .ev-give, .ev-spot) a:not(.btn) { text-decoration: underline; text-decoration-thickness: 1.5px; }
+:is(.hero, .notice, .ann-list li, .ev-track.first, .ev-rules li.key, .ev-give, .ev-spot) a:not(.btn, .portal-btn) { text-decoration: underline; text-decoration-thickness: 1.5px; }
 
 /* Every text box, dropdown and text area: rounded, same border, readable in dark mode.
    :where() keeps this at zero specificity, so a component's own sizing still wins. */
@@ -1349,15 +1349,17 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 @media (max-width: 640px) { .site-actions { justify-items: start; } }
 
 /* The big "Access My <Community> Portal" button on a community's homepage. */
-.portal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; justify-self: start; min-height: 68px; padding: 18px 34px; border-radius: 999px; background: var(--btn); color: var(--on-btn); font-size: clamp(19px, 2.4vw, 24px); font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.portal-btn span { font-size: 1.2em; }
+.portal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; justify-self: start; min-height: 52px; padding: 13px 26px; border-radius: 999px; background: var(--btn); color: var(--on-btn); font-size: 17px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.portal-btn span { font-size: 1.1em; }
 .portal-btn:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24); }
 .portal-btn:active { transform: scale(0.98); }
 .portal-btn:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
 .portal-top { padding-top: 28px; display: grid; }
-@media (max-width: 640px) { .portal-btn { justify-self: stretch; width: 100%; padding: 18px 20px; } }
+@media (max-width: 640px) { .portal-btn { justify-self: stretch; width: 100%; padding: 13px 18px; } }
 @media (prefers-reduced-motion: reduce) { .portal-btn { transition: none; } .portal-btn:active { transform: none; } }
-.hero .portal-btn { background: var(--deep-bg); color: var(--deep-fg); }
+/* On the banner: filled with the banner text color and lettered in the banner color, so it always stands out (light and dark mode, any theme). */
+.hero .portal-btn { background: var(--on-fill); color: var(--yellow); text-decoration: none; }
+.hero .portal-btn:focus-visible { outline-color: var(--on-fill); }
 .start-link { padding-bottom: 32px; }
 
 /* ---------- Notifications: the bell and its list ---------- */
