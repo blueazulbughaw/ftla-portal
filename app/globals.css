@@ -1454,3 +1454,8 @@ a.notif-card:hover b { text-decoration: underline; }
 /* Hackathon tab: parts show only while its switch is on. */
 .event-form:not(:has(input[name="features"][value="hackathon"]:checked)) .ed-group[data-tab="hackathon"] > .page-part { display: none; }
 .event-form:has(input[name="features"][value="hackathon"]:checked) .hack-off-note { display: none; }
+
+/* Folder tabs: links and buttons are the same size. The open tab is full size; the others shrink and sit on the line. */
+.folder-tabs > a, .folder-tabs > button { display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.folder-tabs > a:not(.on), .folder-tabs > button:not(.on) { align-self: end; padding: 8px 12px; font-size: 14px; }
+@media (max-width: 560px) { .folder-tabs > a:not(.on), .folder-tabs > button:not(.on) { padding: 7px 10px; font-size: 13px; } }
