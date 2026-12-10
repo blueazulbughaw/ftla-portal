@@ -53,7 +53,7 @@ export default function ManageSidebar({ orgs, home, siteAdmin = false }: { orgs:
         { href: `${base}/settings`, label: "Community Settings", icon: "shield", also: [`${base}/signup`, `${base}/addons`, `${base}/integrations`] },
         {
           href: base,
-          label: "Events",
+          label: "Events Settings",
           icon: "calendar",
           match: `${base}/events`,
           exact: true,
