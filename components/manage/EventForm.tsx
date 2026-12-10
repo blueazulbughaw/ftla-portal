@@ -292,10 +292,10 @@ export default function EventForm({ org, types, event, team = [], members = [], 
         </Section>
       </Group>
 
+      {/* The agenda (The day) and Speakers (People) share one speaker list. */}
+      <AgendaProvider initial={d.sessions ?? []} initialSpeakers={d.speakers ?? []} speakerKinds={SPEAKER_KINDS}>
       {/* ---------- The day ---------- */}
       <Group tab="day">
-        {/* Agenda and Speakers are separate sections that share one speaker list. */}
-        <AgendaProvider initial={d.sessions ?? []} initialSpeakers={d.speakers ?? []} speakerKinds={SPEAKER_KINDS}>
           <Section k="agenda" id="agenda">
             <TagsField
               name="d_session_kinds"
@@ -307,10 +307,6 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             />
             <AgendaEditor kinds={d.sessionKinds ?? DEFAULT_SESSION_KINDS} />
           </Section>
-          <Section k="speakers" id="speakers">
-            <SpeakersEditor members={members} />
-          </Section>
-        </AgendaProvider>
 
         <Section k="food" id="food">
           <label>What&apos;s included<input name="d_food_included" defaultValue={d.food?.included} placeholder="Lunch and snacks are free for everyone." /></label>
@@ -403,10 +399,11 @@ export default function EventForm({ org, types, event, team = [], members = [], 
 
       {/* ---------- People ---------- */}
       <Group tab="people">
+        <Sub title="People">
         <div className="ed-field">
           <b>Hosted by</b>
           {team.length === 0 ? (
-            <p className="soft small">No one on your team yet. Add admins or organizers under Members.</p>
+            <p className="soft small">No one on your team yet. Tick Community Admin or Lead in Members &amp; Roles.</p>
           ) : (
             <div className="chip-picks">
               {team.map((p) => (
@@ -418,6 +415,12 @@ export default function EventForm({ org, types, event, team = [], members = [], 
             </div>
           )}
         </div>
+        <Section k="speakers" id="speakers">
+          <SpeakersEditor members={members} />
+        </Section>
+        </Sub>
+
+        <Sub title="Hosted by the community">
         <RowsField name="d_partners" label="Brought to you by" hint={`${org.name} is always listed first. Add any other organizations.`} addLabel="Add an organization" initial={partnersToText(d.partners)} cols={[{ label: "Organization", placeholder: "Baptize The World" }, { label: "Website", placeholder: "https://example.org", type: "url" }]} />
         <I k="host_about" label="About the host (page footer)" ph="FaithTech LA gathers Christians who build with technology." />
         <Part title="Partner spotlight" help="A banner about a partner, with a few numbers." filled={Boolean(P.spot_title)} icon="heart" tint="t-donate">
@@ -426,7 +429,9 @@ export default function EventForm({ org, types, event, team = [], members = [], 
           <R k="spot_stats" label="Numbers" add="Add a number" cols={[{ label: "Number", placeholder: "17,910", span: 1 }, { label: "What it counts", placeholder: "baptisms" }]} />
           <div className="form two"><I k="spot_highlight" label="Highlight" /><I k="spot_note" label="Source note" /></div>
         </Part>
+        </Sub>
       </Group>
+      </AgendaProvider>
 
       {/* ---------- After ---------- */}
       <Group tab="after">

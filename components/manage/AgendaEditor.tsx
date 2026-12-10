@@ -216,7 +216,7 @@ export default function AgendaEditor({ kinds }: { kinds: string[] }) {
                     aria-label="Add a speaker"
                     disabled={left.length === 0}
                   >
-                    <option value="">{names.length === 0 ? "Add people in the Speakers section first" : left.length ? "+ Add a speaker" : "Everyone is added"}</option>
+                    <option value="">{names.length === 0 ? "Add speakers in the People tab first" : left.length ? "+ Add a speaker" : "Everyone is added"}</option>
                     {left.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
