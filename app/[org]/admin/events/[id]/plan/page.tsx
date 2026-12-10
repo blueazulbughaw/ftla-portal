@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Notice from "@/components/hub/Notice";
 import { addStarterRows, deletePlanItem, savePlanItem, setPlanningTools } from "@/app/manage/actions";
-import { manageContext } from "@/lib/manage";
+import { manageContext, orgLeads } from "@/lib/manage";
 import { DEFAULT_PLAN_TOOLS, PLAN_TOOLS, fmtMoney, money, type Field, type PlanTool } from "@/lib/planning";
 
 type Item = { id: string; tool: string; position: number; data: Record<string, string | boolean | undefined> };
@@ -10,7 +10,7 @@ type Item = { id: string; tool: string; position: number; data: Record<string, s
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 
 /** One cell's input. `form` ties it to that row's form, so a whole table row can be one form. */
-function Input({ f, value, form }: { f: Field; value: unknown; form: string }) {
+function Input({ f, value, form, leads }: { f: Field; value: unknown; form: string; leads: string[] }) {
   const v = value == null ? "" : String(value);
   const name = `f_${f.key}`;
   const common = { name, form, "aria-label": f.label };
@@ -22,6 +22,15 @@ function Input({ f, value, form }: { f: Field; value: unknown; form: string }) {
         <select {...common} defaultValue={v}>
           <option value="">—</option>
           {f.options!.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      );
+    case "lead":
+      // A name saved before that isn't a lead now stays as a choice, so it isn't lost.
+      return (
+        <select {...common} defaultValue={v}>
+          <option value="">{leads.length ? "Pick a lead" : "No leads yet"}</option>
+          {leads.map((n) => <option key={n} value={n}>{n}</option>)}
+          {v && !leads.includes(v) && <option value={v}>{v}</option>}
         </select>
       );
     case "long":
@@ -51,7 +60,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const enabled = ((event.planning_tools as string[] | null) ?? DEFAULT_PLAN_TOOLS).filter((k) => PLAN_TOOLS.some((t) => t.key === k));
   const tools = PLAN_TOOLS.filter((t) => enabled.includes(t.key));
   const tool: PlanTool | undefined = tools.find((t) => t.key === sp.tool) ?? tools[0];
-  const { data: all } = await supabase.from("plan_items").select("id,tool,position,data").eq("event_id", id).order("position");
+  const [{ data: all }, leads] = await Promise.all([
+    supabase.from("plan_items").select("id,tool,position,data").eq("event_id", id).order("position"),
+    orgLeads(supabase, org.id),
+  ]);
   const items = (all ?? []) as Item[];
   const rows = tool ? items.filter((i) => i.tool === tool.key) : [];
 
@@ -140,7 +152,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
                         <tr key={r.id} className={`${r.data.status === "Done" || r.data.status === "Not suitable" ? "is-done" : ""} ${late ? "is-late" : ""}`}>
                           {tool.fields.map((f) => (
                             <td key={f.key} className={f.wide ? "wide" : ""}>
-                              <Input f={f} value={r.data[f.key]} form={formId} />
+                              <Input f={f} value={r.data[f.key]} form={formId} leads={leads} />
                               <Shown f={f} value={r.data[f.key]} />
                             </td>
                           ))}
@@ -165,7 +177,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
                 <tr className="add-row">
                   {tool.fields.map((f) => (
                     <td key={f.key} className={f.wide ? "wide" : ""}>
-                      <Input f={f} value={f.type === "select" && f.key === tool.groupBy ? "" : undefined} form="row-new" />
+                      <Input f={f} value={f.type === "select" && f.key === tool.groupBy ? "" : undefined} form="row-new" leads={leads} />
                     </td>
                   ))}
                   <td className="row-actions">

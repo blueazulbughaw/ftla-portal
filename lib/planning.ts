@@ -5,7 +5,7 @@
 // Every row is stored in the plan_items table as { tool, data }.
 // ============================================================
 
-export type FieldType = "text" | "long" | "date" | "number" | "money" | "url" | "email" | "select" | "check";
+export type FieldType = "text" | "long" | "date" | "number" | "money" | "url" | "email" | "select" | "check" | "lead";
 export type Field = { key: string; label: string; type: FieldType; options?: string[]; wide?: boolean };
 export type PlanTool = {
   key: string;
@@ -29,7 +29,8 @@ export const PLAN_TOOLS: PlanTool[] = [
     help: "Who is doing what, by when, and what each task is waiting on.",
     fields: [
       { key: "task", label: "Task", type: "text", wide: true },
-      { key: "owner", label: "Assigned to", type: "text" },
+      // Picked from the community's leads (ticked Lead in Members & Roles).
+      { key: "owner", label: "Assigned to", type: "lead" },
       { key: "due", label: "Due by", type: "date" },
       { key: "depends_on", label: "Waiting on", type: "text" },
       { key: "status", label: "Status", type: "select", options: TASK_STATUS },
