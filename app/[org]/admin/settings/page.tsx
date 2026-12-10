@@ -1,4 +1,3 @@
-import DonationFields from "@/components/DonationFields";
 import Notice from "@/components/hub/Notice";
 import { updateOrg } from "@/app/manage/actions";
 import { manageContext } from "@/lib/manage";
@@ -28,9 +27,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
         <label>
           Community Email Domain <span className="soft small">(optional)</span>
           <input name="leader_email_domain" placeholder="faithtech.com" maxLength={100} defaultValue={(org as { leader_email_domain?: string | null }).leader_email_domain ?? ""} />
-          <span className="soft small hint">Only members who sign in with an email at this domain (like name@faithtech.com) can be ticked as Lead and shown in Meet our leaders. Leave empty to allow any email.</span>
         </label>
-        <DonationFields isNonprofit={org.is_nonprofit} links={org.donation_links} />
         <p><button className="btn" disabled={!isOrgAdmin}>Save</button></p>
       </form>
 

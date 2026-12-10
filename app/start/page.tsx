@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import DonationFields from "@/components/DonationFields";
 import Notice from "@/components/hub/Notice";
 import { createOrg } from "@/app/manage/actions";
 import { getUser, supabaseConfigured } from "@/lib/supabase/server";
@@ -46,9 +45,7 @@ export default async function StartCommunity({ searchParams }: { searchParams: P
         <label>
           Community Email Domain <span className="soft small">(optional)</span>
           <input name="leader_email_domain" placeholder="faithtech.com" maxLength={100} />
-          <span className="soft small hint">Only members who sign in with an email at this domain (like name@faithtech.com) can be ticked as Lead and shown in Meet our leaders. Leave empty to allow any email.</span>
         </label>
-        <DonationFields />
         <p><button className="btn">Start my community</button></p>
       </form>
     </main>

@@ -77,15 +77,6 @@ export async function slugify(s: string) {
   return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
 
-function donationLinks(f: FormData) {
-  const labels = f.getAll("donate_label").map(String);
-  const urls = f.getAll("donate_url").map(String);
-  return urls
-    .map((u, i) => ({ label: (labels[i] || "Donate").trim().slice(0, 60), url: u.trim() }))
-    .filter((d) => d.url)
-    .map((d) => ({ ...d, url: /^https?:\/\//i.test(d.url) ? d.url : `https://${d.url}` }));
-}
-
 // ---------- Organizations ----------
 
 // Organizations live at /<slug>, so these addresses are kept for the site's own pages.
@@ -110,7 +101,6 @@ export async function createOrg(formData: FormData) {
   if (RESERVED_SLUGS.includes(slug)) back("/start", `"${slug}" is used by the site itself. Pick another web address.`, "error");
   const { data: existing } = await supabase.from("organizations").select("id").eq("slug", slug).maybeSingle();
   if (existing) back("/start", `The web address "${slug}" is already taken by another community. Try another.`, "error");
-  const nonprofit = formData.get("is_nonprofit") === "yes";
   const { data: org, error } = await supabase
     .from("organizations")
     .insert({
@@ -119,8 +109,6 @@ export async function createOrg(formData: FormData) {
       about: str(formData, "about", 2000),
       website: url(formData, "website"),
       contact_email: opt(formData, "contact_email", 200),
-      is_nonprofit: nonprofit,
-      donation_links: nonprofit ? donationLinks(formData) : [],
       created_by: user.id,
     })
     .select("id, slug")
@@ -139,7 +127,6 @@ export async function updateOrg(formData: FormData) {
   const { supabase } = await signedIn();
   const id = str(formData, "org_id", 60);
   const slug = str(formData, "org_slug", 60);
-  const nonprofit = formData.get("is_nonprofit") === "yes";
   const { error } = await supabase
     .from("organizations")
     .update({
@@ -147,8 +134,6 @@ export async function updateOrg(formData: FormData) {
       about: str(formData, "about", 2000),
       website: url(formData, "website"),
       contact_email: opt(formData, "contact_email", 200),
-      is_nonprofit: nonprofit,
-      donation_links: nonprofit ? donationLinks(formData) : [],
     })
     .eq("id", id);
   if (error) back(`/${slug}/admin/settings`, `Couldn't save: ${error.message}`, "error");
