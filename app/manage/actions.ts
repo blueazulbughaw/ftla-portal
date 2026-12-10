@@ -70,7 +70,7 @@ async function leadDomainProblem(supabase: Awaited<ReturnType<typeof createClien
   const { data } = await supabase.from("organizations").select("leader_email_domain").eq("id", orgId).maybeSingle();
   const domain = (data as { leader_email_domain?: string | null } | null)?.leader_email_domain;
   if (!domain) return null;
-  return (email ?? "").toLowerCase().endsWith(`@${domain}`) ? null : `Leads must sign in with an @${domain} email. Ask them to sign in with their ${domain} account, or change the leaders' email domain in Community Settings.`;
+  return (email ?? "").toLowerCase().endsWith(`@${domain}`) ? null : `Leads must sign in with an @${domain} email. Ask them to sign in with their ${domain} account, or change the Community Email Domain in Community Settings.`;
 }
 
 export async function slugify(s: string) {
