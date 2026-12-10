@@ -4,6 +4,7 @@ import { formatLong } from "@/lib/events";
 import { eventHref, past as pastOf, upcoming as upcomingOf, type FullEvent, type Org } from "@/lib/data";
 import { cleanHtml, type Section } from "@/lib/home";
 import VideoEmbed from "@/components/VideoEmbed";
+import { byLeaderOrder } from "@/lib/leaders";
 
 const Head = ({ s }: { s: Section }) => (
   <>
@@ -27,7 +28,8 @@ function PortalButton({ org }: { org: Org }) {
 }
 
 /** A member ticked as Lead, as the homepage shows them. */
-export type Leader = { name: string; title: string | null; avatar: string | null };
+/** share_token: opens their profile card. Missing before the 2026-12-leader-cards.sql update. */
+export type Leader = { name: string; title: string | null; avatar: string | null; share_token?: string | null };
 
 // An organization's homepage, drawn section by section in the order its team chose.
 // `leaders`: the members ticked as Lead, for the Team section (null before its database update).
@@ -129,24 +131,29 @@ export default function OrgHome({ org, sections, events, leaders = null }: { org
             );
           case "people": {
             // The members ticked as Lead, with their titles. Names typed by hand only before the database update.
-            const people = leaders ? leaders.map((l) => ({ name: l.name, role: l.title, avatar: l.avatar })) : (s.items ?? []).map((l) => ({ name: l.title, role: l.body ?? null, avatar: null }));
+            // City Lead and City Co-Lead first, then Meetup, Communications, Create and Prayer.
+            const people = leaders ? byLeaderOrder(leaders, (l) => l.title, (l) => l.name).map((l) => ({ name: l.name, role: l.title, avatar: l.avatar, token: l.share_token ?? null })) : (s.items ?? []).map((l) => ({ name: l.title, role: l.body ?? null, avatar: null, token: null }));
             if (!people.length) return null;
             return (
               <section key={s.id} className="wrap section">
                 <Head s={s} />
                 <ul className="leaders">
-                  {people.map((l, i) => (
-                    <li key={i}>
-                      {l.avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={l.avatar} alt="" className="avatar avatar-photo" width={48} height={48} />
-                      ) : (
-                        <span className="avatar">{l.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</span>
-                      )}
-                      <b>{l.name}</b>
-                      {l.role && <span className="soft">{l.role}</span>}
-                    </li>
-                  ))}
+                  {people.map((l, i) => {
+                    // Photo, name and title; the card opens the lead's profile card when they have one.
+                    const inner = (
+                      <>
+                        {l.avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={l.avatar} alt="" className="leader-photo" width={88} height={88} />
+                        ) : (
+                          <span className="leader-photo leader-initials" aria-hidden="true">{l.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</span>
+                        )}
+                        <b>{l.name}</b>
+                        {l.role && <span className="soft small">{l.role}</span>}
+                      </>
+                    );
+                    return <li key={i}>{l.token ? <a href={`/c/${l.token}`} className="leader-card">{inner}</a> : <div className="leader-card">{inner}</div>}</li>;
+                  })}
                 </ul>
               </section>
             );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { byLeaderOrder } from "@/lib/leaders";
 import CommunityTabs from "@/components/hub/CommunityTabs";
 import Hero from "@/components/hub/Hero";
 import Avatar from "@/components/hub/Avatar";
@@ -16,7 +17,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const { supabase, needsSetup, profile } = await hubContext("/hub/directory");
   const { data } = needsSetup ? { data: [] } : await supabase.rpc("directory_search", { q: q.trim().slice(0, 60) });
   const people = (data ?? []) as Member[];
-  const leaders = people.filter((p) => p.title);
+  const leaders = byLeaderOrder(people.filter((p) => p.title), (p) => p.title, (p) => p.display_name);
   const members = people.filter((p) => !p.title);
 
   const Card = ({ p }: { p: Member }) => (
