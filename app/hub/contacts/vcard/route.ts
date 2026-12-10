@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     [
       "BEGIN:VCARD",
       "VERSION:3.0",
-      `FN:${esc(c.display_name ?? "FaithTech LA contact")}`,
+      `FN:${esc(c.display_name ?? "Community contact")}`,
       c.contact_email && `EMAIL:${esc(c.contact_email)}`,
       c.phone && `TEL:${esc(c.phone)}`,
       c.linkedin_url && `URL:${esc(c.linkedin_url)}`,

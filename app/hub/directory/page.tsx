@@ -14,8 +14,15 @@ type Member = { display_name: string; avatar_url: string | null; headline: strin
 // Community leaders (people an admin gave a title) come first.
 export default async function Directory({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const { supabase, needsSetup, profile } = await hubContext("/hub/directory");
-  const { data } = needsSetup ? { data: [] } : await supabase.rpc("directory_search", { q: q.trim().slice(0, 60) });
+  const { supabase, needsSetup, profile, full } = await hubContext("/hub/directory");
+  const term = q.trim().slice(0, 60);
+  // Only current members of the community this hub is showing.
+  let data: unknown[] | null = [];
+  if (!needsSetup) {
+    const scoped = await supabase.rpc("directory_search", { q: term, o: full.org.id ?? null });
+    // Before the 2026-12-directory-members-only.sql update the function takes only the search text.
+    data = scoped.error ? (await supabase.rpc("directory_search", { q: term })).data : scoped.data;
+  }
   const people = (data ?? []) as Member[];
   const leaders = byLeaderOrder(people.filter((p) => p.title), (p) => p.title, (p) => p.display_name);
   const members = people.filter((p) => !p.title);

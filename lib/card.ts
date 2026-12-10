@@ -35,7 +35,7 @@ const esc = (s: string) => s.replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\r?\n/
 
 /** One vCard 3.0 entry phones and email apps can import. */
 export function vcard(c: Card): string {
-  const name = c.display_name ?? "FaithTech LA contact";
+  const name = c.display_name ?? "Community contact";
   const parts = name.trim().split(/\s+/);
   const last = parts.length > 1 ? parts.pop()! : "";
   return [

@@ -23,7 +23,7 @@ export default async function ShareCard({ params }: { params: Promise<{ token: s
   return (
     <main className="wrap narrow section">
       <div className="block share-card">
-        <p className="label">FaithTech LA contact card</p>
+        <p className="label">Contact card</p>
         {full && !isMe && <p className="notice small">Admin view: you see everything on this profile, including what isn&apos;t shared with other members.</p>}
         <div className="who-row">
           <Avatar name={card.display_name} url={card.avatar_url} size={72} />
